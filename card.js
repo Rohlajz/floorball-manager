@@ -71,10 +71,10 @@ function playerCard(p){
  <div class="phead">${face(p,72)}<span class="jersey">${p.num?'#'+p.num:'–'}</span><div><h2>${p.name}</h2><small>${mine?G.clubs[0].name:market?(listed.club===null?'Free for transfer':`${G.clubs[listed.club].name} · for ${listed.type}`):other?other.name:'Youth team'}</small></div><button data-close="1" aria-label="Close">✕</button></div>
  ${photoControls(p)}
  <div class="facts">${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${fact(p.real?'Age':'Birth year',p.real?p.age:`${born} (${p.age})`)}${fact('Post',p.real?(p.gk?'Goalkeeper':forward(p)?'Forward':'Defender'):post)}${p.real?'':(p.gk?'':fact('Stick handling',HAND[p.hand]))+fact('Height',b.h+' cm')+fact('Weight',b.w+' kg')+fact('City',b.city)+fact('Nationality','Czech')+fact('Member since',born+b.joined)}</div>
- ${p.renamed?'<small>You renamed this player. Ratings, skills and results are game values.</small>':p.real?'<small>A real player: name, age and any listed post come from ceskyflorbal.cz or the club website. Team strength follows real results; each player’s rating, skills, stick hand and match results in this game are invented.</small>':''}
+ ${p.renamed?'<small>You renamed this player. Ratings, skills and results are game values.</small>':''}
  <h3>Career</h3>${careerTable(p)}
  <h3>Game attributes</h3>
- <p>Rating <b class="${grade(rating(p))}">${rating(p)}</b> · Potential <b class="${grade(Math.max(p.pot,rating(p)))}">${market||other?potText(p):Math.max(p.pot,rating(p))}</b><br>${market?`Wage ${eur(wage(p))} per round · `:''}Value ${eur(value(p))}</p>
+ <p>Rating <b class="${grade(rating(p))}">${rating(p)}</b> · Potential <b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b><br>${market?`Wage ${eur(wage(p))} per round · `:''}Value ${eur(value(p))}</p>
  ${stat('Fitness',`<span class="${grade(p.fit)}">${p.fit}</span>`)}
  ${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]])])}</div></div>`;
 }

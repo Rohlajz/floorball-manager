@@ -30,10 +30,17 @@ function buildLines(list,score=rating){
  sorted.filter(p=>p.gk).slice(0,2).forEach((p,k)=>{out[GK1+k]=p;});
  return out;
 }
-// playing out of position costs a little of every skill
+// playing out of position costs rating points: less for the young, who adapt faster,
+// and more for a forward in defence or a defender in attack
+const AGE_COST=[[20,2],[25,3],[30,4],[99,5]],SWAP_COST=3;
+function posCost(p,slot){
+ if(slot>=GK1||p.pos===POS[slot%5])return 0;
+ const back=pos=>pos.endsWith('D');
+ return AGE_COST.find(([age])=>p.age<=age)[1]+(back(p.pos)!==back(POS[slot%5])?SWAP_COST:0);
+}
 function atPos(p,slot){
- if(slot>=GK1||p.pos===POS[slot%5])return p;
- const q={...p};for(const s of SKILLS)q[s]=Math.round(q[s]*.92);return q;
+ const cost=posCost(p,slot);if(!cost)return p;
+ const q={...p};for(const s of SKILLS)q[s]=Math.max(1,q[s]-cost);return q;
 }
 // gives older careers positions, sticks and full squads
 // the club carries MAX players: 3 goalkeepers and the rest skaters; extras are weaker reserves.
@@ -72,14 +79,19 @@ const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="
 function lineupEditor(){
  const menu=(label,slot)=>{
   const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
-  // position top left (orange when he plays somewhere else), rating top right; drag by the top or the face
+  // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
-  return`<label class="slot pcard${now?'':' vacant'}" data-drop="${slot}"><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now?'⠿':''}</i><b class="povr">${now?rating(now):'–'}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick"><span>${now?now.name:'empty'}</span><select data-slot="${slot}" aria-label="${label}"><option value="">empty</option>${list.map(p=>`<option value="${p.id}"${p===now?' selected':''}>${p.name}</option>`).join('')}</select></span>${now?fitBar(now.fit):''}</label>`;
+  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick"><span ${drag}>${now?now.name:'empty'}</span></span>${now?fitBar(now.fit):''}</div>`;
  };
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>menu(pos,slotAt(line,pos))).join('')}</div>`;
  let h='<div class="card lines">';
  for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
- return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${menu('GK',GK1)}${menu('GK 2',GK1+1)}</div></div>`;
+ return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${menu('GK',GK1)}${menu('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
+}
+// with switching on, the two goalkeepers trade places after every match
+function rotateKeepers(){
+ const a=G.lineup[GK1],b=G.lineup[GK1+1];
+ if(G.rotateGK&&a&&b){G.lineup[GK1]=b;G.lineup[GK1+1]=a;}
 }
 // choosing a player who already has a place swaps the two
 function setSlot(slot,id){
@@ -111,7 +123,8 @@ function moveGhost(){
 if(document.addEventListener){
  document.addEventListener('pointerdown',e=>{
   const from=e.target.closest('[data-drag]');
-  if(!from||e.button)return;
+  // the Sell button on a player's row is for clicking only
+  if(!from||e.button||e.target.closest('[data-sell]'))return;
   // a finger on a name scrolls the page; the dotted grip drags
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();

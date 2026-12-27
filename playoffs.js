@@ -1,5 +1,5 @@
-// the post-season as Český florbal runs it: play-off, play-up, play-down and baráž
-const STAGES=['1st round','2nd round','3rd round','Finals and first baráž','Last baráž'];
+// the post-season as Český florbal runs it: play-off, play-up, play-down
+const STAGES=['1st round','2nd round','3rd round','Finals and first play-down','Play-down'];
 // games the higher seed plays at home, by series type
 const PATTERN={bo1:[1],bo3:[1,0,1],bo5:[1,1,0,0,1],bo7:[1,1,0,0,1,0,1],baraz:[1,0,1,0,1]};
 const need=s=>(PATTERN[s.type].length+1)/2;
@@ -55,13 +55,13 @@ function buildStage(n){
  if(n===0){
   for(const id of['L1','L2']){
    const s=S[id];
-   out.push(series(id+'-R0',id,'Round of 16','bo3',s[6],s[9]),series(id+'-R1',id,'Round of 16','bo3',s[7],s[8]),
-    series(id+'-PD0',id,id==='L1'?'Play-down, round 1':'Play-down','bo7',s[10],s[13]),series(id+'-PD1',id,id==='L1'?'Play-down, round 1':'Play-down','bo7',s[11],s[12]));
+   out.push(series(id+'-R0',id,'Preliminary round','bo3',s[6],s[9]),series(id+'-R1',id,'Preliminary round','bo3',s[7],s[8]),
+    series(id+'-PD0',id,'Play-down semifinal','bo7',s[10],s[13]),series(id+'-PD1',id,'Play-down semifinal','bo7',s[11],s[12]));
   }
   for(const id of['L3W','L3E']){
    const s=S[id],q=quarterFinals(id,'bo5',s.slice(0,4),s.slice(4,8));
    if(!q)return null;
-   out.push(...q,series(id+'-PD0',id,'Play-down','bo7',s[8],s[11]),series(id+'-PD1',id,'Play-down','bo7',s[9],s[10]));
+   out.push(...q,series(id+'-PD0',id,'Play-down semifinal','bo7',s[8],s[11]),series(id+'-PD1',id,'Play-down semifinal','bo7',s[9],s[10]));
   }
   out.push(...playUpRoundOne());
  }
@@ -72,7 +72,7 @@ function buildStage(n){
    out.push(...q);
   }
   const d=bySeed('L1',[L('L1-PD0'),L('L1-PD1')]);
-  out.push(series('L1-PD2','L1','Play-down, round 2','bo7',d[0],d[1]));
+  out.push(series('L1-PD2','L1','Play-down final','bo7',d[0],d[1]));
   for(const id of['L3W','L3E']){
    const t=bySeed(id,[0,1,2,3].map(i=>W(`${id}-QF${i}`)));
    out.push(series(id+'-SF0',id,'Semi-final','bo5',t[0],t[3]),series(id+'-SF1',id,'Semi-final','bo5',t[1],t[2]));
@@ -95,11 +95,11 @@ function buildStage(n){
  if(n===3){
   out.push(series('L1-F','L1','Superfinále','bo1',...bySeed('L1',[W('L1-SF0'),W('L1-SF1')])));
   out.push(series('L2-F','L2','Final','bo5',...bySeed('L2',[W('L2-SF0'),W('L2-SF1')])));
-  out.push(series('B2-0','B2','Baráž 1. liga / Národní liga','bo5',W('L2-PD0'),L('L3W-F')),series('B2-1','B2','Baráž 1. liga / Národní liga','bo5',W('L2-PD1'),L('L3E-F')));
+  out.push(series('B2-0','B2','Play-down 1. liga / Národní liga','bo5',W('L2-PD0'),L('L3W-F')),series('B2-1','B2','Play-down 1. liga / Národní liga','bo5',W('L2-PD1'),L('L3E-F')));
   [['L3W-PD0','PU3-0'],['L3W-PD1','PU3-1'],['L3E-PD0','PU3-2'],['L3E-PD1','PU3-3']]
-   .forEach(([pd,pu],i)=>out.push(series('B3-'+i,'B3','Baráž Národní liga / Divize','baraz',W(pd),L(pu))));
+   .forEach(([pd,pu],i)=>out.push(series('B3-'+i,'B3','Play-down Národní liga / Divize','baraz',W(pd),L(pu))));
  }
- if(n===4)out.push(series('B1','B1','Baráž Superliga / 1. liga','bo5',W('L1-PD2'),L('L2-F')));
+ if(n===4)out.push(series('B1','B1','Play-down Superliga / 1. liga','bo5',W('L1-PD2'),L('L2-F')));
  return out;
 }
 function simulateGame(s){
@@ -135,14 +135,11 @@ function playoffResult(s,iWon){
 const champion=()=>{const f=G.po&&find('L1-F');return f&&over(f)?winner(f):null;};
 const playoffPrize=()=>Math.round((allSeries().filter(s=>over(s)&&winner(s)===0&&s.league[0]!=='B').length*.02+(champion()===0?.2:0))*myT()/100)*100;
 const clubName=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
-// shows the series that belong to the chosen division, and the baráž next to it
+// shows the series that belong to the chosen division, and the play-down next to it
 function playoffCard(d){
  if(!G.po)return'';
  const wanted=d.tier===4?['L4','B3']:d.tier===3?[d.id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
  const mine=G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name} (${G.po.seeds[G.clubs[i].div].indexOf(i)+1}.)</button>`).join('')}</div></div>`:'';
- const stages=G.po.stages.map((st,n)=>{
-  const list=st.filter(s=>wanted.includes(s.league));
-  return list.length?`<h3>${STAGES[n]}</h3><table>${list.map(s=>`<tr><td><small>${s.name}</small><br>${clubName(s.a)}<br>${clubName(s.b)}</td><td><br><b>${s.wa}</b><br><b>${s.wb}</b></td></tr>`).join('')}</table>`:'';
- }).reverse().join('');
- return mine+`<div class="card scroll"><h2>${d.name}: after the season</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${(G.poView||'bracket')===v?'on':''}">${t}</button>`).join('')}</div>${champion()!==null&&d.tier===1?`<p><b>Champion: ${clubName(champion())}</b></p>`:''}${G.poView==='list'?stages:bracketView(d)}</div>`;
+ const list=G.poView==='list'?bracketList(d):'';
+ return mine+`<div class="card scroll"><h2>${d.name}: after the season</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${(G.poView||'bracket')===v?'on':''}">${t}</button>`).join('')}</div>${champion()!==null&&d.tier===1?`<p><b>Champion: ${clubName(champion())}</b></p>`:''}${G.poView==='list'?list:bracketView(d)}</div>`;
 }

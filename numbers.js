@@ -40,7 +40,7 @@ const POSORDER=['GK','LD','RD','LW','C','RW'];
 const SORTS={pos:['Position',(a,b)=>POSORDER.indexOf(a.pos)-POSORDER.indexOf(b.pos)],
  age:['Age',(a,b)=>a.age-b.age],
  rating:['Rating',(a,b)=>rating(b)-rating(a)],
- pot:['Potential',(a,b)=>Math.max(b.pot,rating(b))-Math.max(a.pot,rating(a))]};
+ pot:['Potential',(a,b)=>potRange(b)[1]-potRange(a)[1]||potRange(b)[0]-potRange(a)[0]]};
 let sortBy='pos',sortBack=false;
 function chooseSort(k){sortBack=sortBy===k&&!sortBack;sortBy=k;}
 // where a player is in the lineup: lines first, then goalkeepers, and those without a place always last

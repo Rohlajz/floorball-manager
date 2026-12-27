@@ -6,8 +6,34 @@ const JR_GROUPS={
  A:{name:'1. liga juniorů A',teams:'TJ Sokol Královské Vinohrady;FBŠ Slavia Plzeň;FbC Plzeň;Wizards Praha 10;FBC Liberec;FBC Česká Lípa;GMS Florbal Chomutov;Florbal Ústí;FBC Došwich Milevsko;FBC Štíři České Budějovice;Floorball Club Falcon;SK Slavia Praha Florbal'},
  B:{name:'1. liga juniorů B',teams:'Hattrick Brno;Torpedo Havířov;Zlín Lions;FBS Olomouc;BA Sokoli Pardubice;Florbal Primátor Náchod;Florbal Respect Hradec Králové;TJ Znojmo;FBC Přerov;FBC Vikings Kopřivnice;FBC Intevo Třinec;Hornets Brno'}
 };
+// How strong each junior side is follows its junior league, not its men's team, so that the groups stay
+// close. These six lead the CE liga.
+const JR_STRONG=['ACEMA Sparta Praha','FAT PIPE Florbal Chodov','Florbal MB','Tatran Střešovice','Kanonýři Kladno','FbŠ Florbal Bohemians'];
+function youthBase(i){
+ const c=G.clubs[i],listed=k=>JR_GROUPS[k].teams.split(';').includes(c.name);
+ if(listed('CE'))return JR_STRONG.includes(c.name)?56:52;
+ // a little of the men's strength still shows
+ const lean=clamp(Math.round(((c.level||50)-50)/10),-2,2);
+ return(listed('A')||listed('B')?47:40)+lean;
+}
+// move a club's juniors so that its best six come out at the level its league calls for; your own
+// players are only ever raised, and only once
+function balanceYouth(own){
+ G.clubs.forEach((c,i)=>{
+  if((!i&&!own)||!c.youth?.length)return;
+  const target=youthBase(i)+(i?rnd(3)-1:0);
+  for(let pass=0;pass<2;pass++){
+   const d=Math.round(target-youthStrength(c));
+   if(!d||(!i&&d<0))break;
+   for(const p of c.youth){
+    for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=clamp(p[k]+d,20,95);
+    p.pot=Math.max(rating(p),Math.min(95,p.pot+d));
+   }
+  }
+ });
+}
 const WEST=['Prague','Central Bohemia','South Bohemia','Plzeň','Karlovy Vary','Ústí nad Labem','Liberec'];
-let jrView='mine';
+let jrView='mine',jrMode=null;
 
 function buildJuniors(){
  const used=new Set(),groups={};
@@ -18,6 +44,7 @@ function buildJuniors(){
  let spare=1;
  for(const list of Object.values(groups))list.forEach((i,k)=>{if(i<0){while(used.has(spare))spare++;list[k]=spare;used.add(spare);}});
  G.clubs.forEach(c=>c.yt={p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0});
+ balanceYouth(!G.jrBal);G.jrBal=1;
  G.jr={season:G.season,groups,round:0,stage:0,series:[],done:[],champion:null,second:null};
 }
 const jrGroupOf=i=>Object.keys(G.jr.groups).find(k=>G.jr.groups[k].includes(i));
@@ -47,7 +74,9 @@ const jrSeries=(a,b,need,bracket)=>({a,b,wa:0,wb:0,need,bracket});
 const jrOver=s=>s.wa===s.need||s.wb===s.need;
 const jrWin=s=>s.wa===s.need?s.a:s.b;
 const jrLose=s=>s.wa===s.need?s.b:s.a;
-const JR_STAGES=['','Round 1','Round of 16','Quarter-finals','Semi-finals','Final'];
+const JR_STAGES=['','1st round','Round of 16','Quarterfinal','Semifinal','Final'];
+// the two brackets: how many series each round holds
+const JR_PARTS={title:{name:'Play-off',slots:[0,8,8,4,2,1]},B:{name:'Play-off for the 1. liga winner',slots:[0,0,0,4,2,1]}};
 // best placed first: by CE liga position, then 1. liga position and points
 function jrSeed(i){
  const k=jrGroupOf(i),place=jrTable(k).indexOf(i);
@@ -78,7 +107,7 @@ function jrNextStage(){
  }else if(jr.stage===3){
   jr.series=[...jrSeeded(main.map(jrWin),2,'title'),...jrSeeded(main.map(jrLose),2,'B')];
  }else if(jr.stage<=5){
-  jr.series=[...jrSeeded(main.map(jrWin),3,'title'),...jrSeeded(other.map(jrWin),jr.stage===5?3:2,'B')];
+  jr.series=[...jrSeeded(main.map(jrWin),3,'title'),...jrSeeded(other.map(jrWin),3,'B')];
  }else{
   jr.champion=jrWin(main[0]);jr.second=jrWin(other[0]);jr.series=[];
  }
@@ -107,17 +136,38 @@ function jrAdvance(){
 }
 // careers saved before these leagues existed catch up
 function addJuniors(){
- if(G.jr&&G.jr.season===G.season)return;
+ if(G.jr&&G.jr.season===G.season){
+  if(!G.jrBal){balanceYouth(true);G.jrBal=1;}
+  return;
+ }
  buildJuniors();jrAdvance();
 }
 function jrTeam(i){return`<button class="name" data-youth="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name} U19</button>`;}
+function jrColumns(key){
+ const jr=G.jr,built=[...jr.done,...(jr.series.length?[{stage:jr.stage,series:jr.series}]:[])];
+ return layoutColumns(JR_PARTS[key].slots.map((slots,st)=>{
+  const found=built.find(b=>b.stage===st);
+  return{title:JR_STAGES[st],list:found?found.series.filter(s=>s.bracket===key):Array(slots).fill(null)};
+ }).filter(c=>c.list.length));
+}
+// one play-off page: CE liga and both 1. liga groups all play into it
+function jrPlayoff(){
+ const jr=G.jr,mode=G.poView||'bracket',kind={over:jrOver,winner:jrWin};
+ return`<div class="card scroll"><h2>Junior play-off</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>
+  <p><small>CE liga and both 1. liga groups share this play-off. The teams knocked out in the round of 16 play on for the 1. liga title.</small></p>
+  ${jr.champion===null?'':`<p><b>Czech junior champions: ${G.clubs[jr.champion].name}</b><br>1. liga juniorů winners: ${G.clubs[jr.second].name}</p>`}
+  ${!jr.stage?`<p><small>The play-offs have not started. The teams will be filled in after ${JR_ROUNDS} rounds.</small></p>`:''}
+  ${Object.keys(JR_PARTS).map(k=>mode==='list'?drawList(JR_PARTS[k].name,jrColumns(k),false):drawBracket(JR_PARTS[k].name,jrColumns(k),false,kind)).join('')}
+  ${mode==='list'&&!jr.stage?'<p>No series yet.</p>':''}</div>`;
+}
+// the same colours as the senior tables: green goes straight to the round of 16, blue plays round 1 first
+const JR_KEYS={CE:[['up','1–8: round of 16'],['mid','9–12: 1st round']],A:[['mid','1–6: 1st round']],B:[['mid','1–6: 1st round']]};
+const jrZone=(group,k)=>group==='CE'?(k<8?'up':'mid'):k<6?'mid':'';
 function jrCompetition(){
- const jr=G.jr,mineGroup=jrGroupOf(0),view=jrView==='mine'?(jr.stage?'PO':mineGroup):jrView;
- const tabs=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B'],['PO','Play-off']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
- if(view!=='PO')return tabs+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${jr.round}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
-  <small>${view==='CE'?'1–8 go to the round of 16, 9–12 play round 1.':'1–6 play round 1.'} No team is relegated.</small></div>`;
- const block=(st,list)=>['title','B'].map(b=>{const part=list.filter(s=>s.bracket===b);if(!part.length)return'';
-  return`<h3>${JR_STAGES[st]}${b==='B'?' B (1. liga title)':''} <small>${part[0].need} wins</small></h3><table>${part.map(s=>`<tr class="${s.a===0||s.b===0?'me':''}"><td class="left">${jrTeam(s.a)}</td><td><b>${s.wa}:${s.wb}</b></td><td class="left">${jrTeam(s.b)}</td></tr>`).join('')}</table>`;}).join('');
- const stages=[...jr.done,...(jr.series.length?[{stage:jr.stage,series:jr.series}]:[])].reverse();
- return tabs+`<div class="card scroll"><h2>Junior play-off</h2>${jr.champion===null?'':`<p><b>Czech junior champions: ${G.clubs[jr.champion].name}</b><br>1. liga juniorů winners: ${G.clubs[jr.second].name}</p>`}${stages.length?stages.map(s=>block(s.stage,s.series)).join(''):`<p>Starts after ${JR_ROUNDS} rounds.</p>`}</div>`;
+ const jr=G.jr,view=jrView==='mine'?jrGroupOf(0):jrView,mode=jrMode||(jr.stage?'po':'table');
+ const tabs=`<div class="row">${[['table','Tables'],['po','Playoff bracket']].map(([v,t])=>`<button data-jrm="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(mode==='po')return tabs+jrPlayoff();
+ const groups=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ return tabs+groups+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${jr.round}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
+  <small>${JR_KEYS[view].map(([c,t])=>`<i class="key ${c}"></i>${t}`).join(' · ')}. No team is relegated.</small></div>`;
 }

@@ -1,7 +1,7 @@
 // A small turning model of a club's hall on the team card. One seat is drawn for every place in the
 // capacity; the layout of the stands is made up by the game and is not the real building.
 let mini=null;
-const hall3d=i=>`<figure class="hall3d" data-hall="${i}"><figcaption>3D model in the colours of the club logo, one seat for each place. The layout is illustrative, not the real building.</figcaption></figure>`;
+const hall3d=i=>`<figure class="hall3d" data-hall="${i}"></figure>`;
 // The two main colours of a picture, from its RGBA pixels. Strong colours count for more than
 // white, black and grey, so a white background does not win.
 function mainColours(px){

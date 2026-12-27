@@ -7,7 +7,7 @@ function makeYouth(level,gk){
  p.age=15+rnd(4);p.pot=Math.min(95,rating(p)+12+rnd(28));return p;
 }
 // your academy decides how good your newcomers are
-const youthLevel=i=>i===0?32+G.fac.academy*4+Math.round(staffPower('yscout')*2):G.clubs[i].level-18;
+const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*4+Math.round(staffPower('yscout')*2):0);
 function fillYouth(c,i){
  while(c.youth.length<YOUTH_START)c.youth.push(makeYouth(youthLevel(i),c.youth.filter(p=>p.gk).length<2));
 }
@@ -27,8 +27,8 @@ function youthRound(){
  G.clubs.forEach((c,i)=>{
   const chance=i===0?(.3+G.fac.academy*.07)*(1+staffPower('youth')*.07+staffPower('yassist')*.04):.35;
   for(const p of c.youth){
-   if(rating(p)<p.pot&&Math.random()<chance*(i===0&&p.gk?1+staffPower('ygk')*.1:1))develop(p);
-   if(i===0&&p.phy<95&&Math.random()<staffPower('yfit')*.03)p.phy++;
+   if(rating(p)<p.pot&&Math.random()<chance*.3*(i===0&&p.gk?1+staffPower('ygk')*.1:1))develop(p);
+   if(i===0&&p.phy<95&&Math.random()<staffPower('yfit')*.01)p.phy++;
   }
  });
 }
@@ -60,7 +60,7 @@ function youthScreen(){
   :`<td><button data-scout="${p.id}" ${G.money>=value(p)&&G.budget.transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button></td>`;
  return`${jrCompetition()}
  <div class="card scroll"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2>
- <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th><th></th></tr>${[...c.youth].sort((a,b)=>b.pot-a.pot).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button> <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${p.pot}</td>${action(p)}</tr>`).join('')}</table></div>
+ <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th><th></th></tr>${[...c.youth].sort((a,b)=>potRange(b)[1]-potRange(a)[1]).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button> <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td>${action(p)}</tr>`).join('')}</table></div>
  <small>${i===0?'Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.':'Signing a player from another club puts him in your youth team.'} Click a team in the league to see its players.</small>`;
 }
 function youthAction(d){

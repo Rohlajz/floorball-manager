@@ -4,10 +4,10 @@ const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,30
 let seatPick={type:'seated',count:'100'};
 const FACILITIES={
  training:{name:'Training centre',cost:[6000,12000,22000,38000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*25}%`},
- gym:{name:'Gym',cost:[4000,8000,15000,26000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*5}% chance per player and match`},
- analysis:{name:'Video analysis room',cost:[5000,9000,17000,30000],about:'Players learn to read the game.',effect:l=>`${(l-1)*5}% chance to gain intelligence after a match`},
+ gym:{name:'Gym',cost:[4000,8000,15000,26000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*1.5}% chance per player and match`},
+ analysis:{name:'Video analysis room',cost:[5000,9000,17000,30000],about:'Players learn to read the game.',effect:l=>`${(l-1)*1.5}% chance to gain intelligence after a match`},
  medical:{name:'Fitness and medical',cost:[5000,10000,18000,32000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${(l-1)*2} · recovery ${30+(l-1)*8}% per round`},
- academy:{name:'Youth academy',cost:[7500,15000,25000,45000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${30+l*7}% per round`},
+ academy:{name:'Youth academy',cost:[7500,15000,25000,45000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${Math.round((30+l*7)*.3)}% per round`},
  scouting:{name:'Scouting network',cost:[4500,9000,16000,28000],about:'Scouts find more free agents.',effect:l=>`${10+(l-1)*5} free agents on the list`},
  shop:{name:'Fan shop',cost:[5500,11000,20000,35000],about:'Shirts and scarves earn money every round.',effect:l=>`${eur(shopMoney(l))} per round`},
  cafe:{name:'Café and catering',cost:[3500,7500,14000,24000],about:'Spectators spend money at home matches.',effect:l=>`${eur(cafeMoney(l))} per home match`},
@@ -45,7 +45,7 @@ function buildSeats(){
 // extra development from the gym and the analysis room
 function facilityTraining(p){
  for(const[f,skill]of[['gym','phy'],['analysis','int']])
-  if(p.age<=30&&p[skill]<95&&Math.random()<(G.fac[f]-1)*.05)p[skill]++;
+  if(p.age<=30&&p[skill]<95&&Math.random()<(G.fac[f]-1)*.015)p[skill]++;
 }
 function facilityCards(){
  const c=crowd(),type=SEAT_TYPES[seatPick.type],n=Math.max(0,Math.min(+seatPick.count,MAX_SEATS-capacity())),cost=n*type.cost;

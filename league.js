@@ -27,7 +27,7 @@ const byPoints=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
 const table=(id=G.clubs[0].div)=>members(id).map(i=>G.clubs[i]).sort(byPoints);
 // coloured places in a table, and what they lead to
 function zones(d){
- if(d.tier<=2)return{of:i=>i<6?'up':i<10?'mid':'risk',keys:[['up','1–6: quarter-finals'],['mid','7–10: round of 16'],['risk','11–14: play-down']]};
+ if(d.tier<=2)return{of:i=>i<6?'up':i<10?'mid':'risk',keys:[['up','1–6: quarter-finals'],['mid','7–10: preliminary round'],['risk','11–14: play-down']]};
  if(d.tier===3)return{of:i=>i<8?'up':'risk',keys:[['up','1–8: play-off'],['risk','9–12: play-down']]};
  return{of:i=>i===0?'up':i<6?'mid':i>=10?'down':i===9?'risk':'',keys:[['up','1st: play-up round 2'],['mid','2–5: play-up (and the two best 6th)'],['risk','10th: the four worst go down'],['down','11–12: go down']]};
 }

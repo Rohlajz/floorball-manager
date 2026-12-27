@@ -83,7 +83,7 @@ function staffTalkCard(){
 const fireStaff=role=>{delete G.staff[role];};
 function staffTraining(p){
  for(const[role,skill]of[['fitness','phy'],['analyst','int']])
-  if(p.age<=30&&p[skill]<95&&Math.random()<staffPower(role)*.03)p[skill]++;
+  if(p.age<=30&&p[skill]<95&&Math.random()<staffPower(role)*.01)p[skill]++;
 }
 const staffStarText=q=>'★'.repeat(q)+'☆'.repeat(STARS-q);
 const staffOverall=m=>Math.round(m.stats.reduce((s,v)=>s+v,0)/m.stats.length);

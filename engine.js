@@ -7,9 +7,7 @@ const FORMATIONS={
  '2-2-1':[[430,0],[140,-90],[140,90],[290,-170],[290,170]],
  '1-2-2':[[140,0],[260,-150],[260,150],[430,-90],[430,90]],
  // one back, three across the middle, one up front
- '1-3-1':[[440,0],[140,0],[270,0],[290,-170],[290,170]],
- // wings wide and high, the center just behind them, defenders between
- W:[[350,0],[180,-90],[180,90],[440,-190],[440,190]]};
+ '1-3-1':[[440,0],[140,0],[270,0],[290,-170],[290,170]]};
 const MENTALITY={Defensive:-70,Balanced:0,Attacking:90};
 const SHOOTING={Patient:{range:210,rate:1.8},Normal:{range:280,rate:2.2},'On sight':{range:390,rate:2.6}};
 let players=[],ball,score=[0,0],time=LENGTH,state='off',wait=0,msg='',tally,events=[];
@@ -112,7 +110,7 @@ function ai(p,dt){
  }
  const mates=players.filter(q=>q.t===p.t&&!q.gk).sort((a,b)=>dist(a,ball)-dist(b,ball));
  const rank=mates.indexOf(p),press=tac.press,ownHalf=(ball.x-W/2)*dir<0;
- const spot=FORMATIONS[tac.formation][p.i],side=spot[1]*dir,shift=(MENTALITY[tac.mentality])+(o&&o.t===p.t?150:0);
+ const spot=(FORMATIONS[tac.formation]||FORMATIONS['2-1-2'])[p.i],side=spot[1]*dir,shift=(MENTALITY[tac.mentality])+(o&&o.t===p.t?150:0);
  let chase=rank===0;
  if(o&&o.t===p.t)chase=false;
  else if(press==='Low'&&!ownHalf&&o)chase=false;

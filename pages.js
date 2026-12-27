@@ -1,7 +1,7 @@
 // home page and inbox
 let openMsg=null,msgFilter='all',clubTab='finances';
 const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
-const navButtons=()=>[...PAGES,...(isOwner?[['Settings','✎']]:[]),['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>';
+const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>';
 function clubPage(){
  return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+financeCard()+overviewCards():facilityCards());
 }
@@ -19,9 +19,9 @@ function heroCard(){
 }
 const msgRow=m=>`<button class="msg ${m.read?'':'new'} ${openMsg===m.id?'on':''}" data-msg="${m.id}"><i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><b>${m.title}</b><small>${m.from} · ${m.when}</small></button>`;
 const cardHead=(title,tabName,label)=>`<div class="cardhead"><h2>${title}</h2>${tabName?`<button class="link" data-tab="${tabName}">${label}</button>`:''}</div>`;
-function fixtureList(){
+function fixtureList(all){
  const played=new Map(G.results.filter(r=>r.round!==null).map(r=>[r.round,r]));
- const row=(label,i,home,result,cls='',att)=>`<tr class="${cls}"><td>${label}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${att??''}</td></tr>`;
+ const row=(label,i,home,result,cls='',att)=>`<tr class="${cls}${/^R\d/.test(label)?'':' po'}"><td>${label}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;
  const score=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?' OT':''}</b>`;
  const rows=[];
  // the whole regular season, then every play-off game, then the next one
@@ -34,8 +34,8 @@ function fixtureList(){
  if(next)rows.push(row(next.series.name,next.opp,next.home,'','me'));
  // twelve matches by default: the last six played and the six that follow
  const done=Math.min(G.round,roundsTotal())+G.results.filter(r=>r.round===null).length;
- const from=Math.max(0,Math.min(done-6,rows.length-12)),shown=fixturesAll?rows:rows.slice(from,from+12);
- return`<table><tr><th></th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
+ const from=Math.max(0,Math.min(done-6,rows.length-12)),shown=all?rows:rows.slice(from,from+12);
+ return`<table class="fx"><tr><th></th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
  const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
@@ -44,7 +44,7 @@ function homePage(){
   <section class="card">${cardHead('Messages','Messages','Open inbox')}${G.messages.slice(0,4).map(msgRow).join('')}</section>
   <section class="card">${cardHead('Media')}${G.media.slice(0,4).map((n,i)=>`<article class="news"><span class="thumb t${i%3}"></span><div><small>${n.tag}</small><b>${n.title}</b><p>${n.body}</p></div></article>`).join('')}</section>
   <section class="card scroll">${cardHead(`<button class="headlink" data-tab="Leagues" data-full="1" title="Open the full table">${d.name} ›</button>`)}<table><tr><th>Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${t.map((c,i)=>`<tr class="${c===me?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.gf}:${c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table></section>
-  <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-expanded="${fixturesAll}" title="${fixturesAll?'Show 12 matches':'Show the whole season'}">Fixtures ${fixturesAll?'▴':'›'}</button>`)}${fixtureList()}</section>
+  <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-haspopup="dialog" title="Show the whole season">Fixtures ›</button>`)}${fixtureList()}</section>
  </div>`;
 }
 function messagesPage(){
@@ -63,6 +63,10 @@ function messagesPage(){
 }
 // Leagues page: a bubble with the countries, then one with that country's leagues from top to bottom
 const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland'];
+// the whole season in a bubble over the home page
+function seasonFixtures(){
+ return`<div class="shade" data-close="1"><div class="bubble season" role="dialog" aria-label="Season fixtures"><div class="bhead"><h2>Fixtures · season ${G.season}</h2><button data-close="1" aria-label="Close">✕</button></div>${fixtureList(true)}</div></div>`;
+}
 function leaguePicker(){
  const d=divOf(shownDiv)||myDiv();
  const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
@@ -74,10 +78,10 @@ function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
  // the table, or the play-off bracket; during the play-offs the bracket comes first
  const view=leagueView||(G.po?'bracket':'table');
- const bar=`<div class="row"><button class="go" data-leagues="1">${COUNTRY} · ${d.name} ▾</button></div><div class="row sub">${[['table','Table'],['bracket','Playoff bracket']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
  // an opponent you still have to choose is offered above the table too
  const pick=G.po&&G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`:'';
- return bar+pick+`<div class="card scroll"><h2>${d.name}</h2><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div>
-  <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`;
+ return bar+pick+`<div class="card scroll"><h2>${d.name}</h2>
+  <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div></div>`;
 }
