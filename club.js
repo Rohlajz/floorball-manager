@@ -14,7 +14,7 @@ function czechNames(){
 const KEY='floorball-manager-v1',MAX=30,SKATERS=5;
 const SKILLS=['sho','pas','ctl','def','int','phy','dis'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
-let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,sure=false,nextId=1;
+let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,leagueView=null,fixturesAll=false,sure=false,nextId=1;
 
 function makePlayer(level,gk){
  const a=()=>Math.round(clamp(level+rnd(25)-12,25,95));
@@ -225,7 +225,7 @@ function render(){
  if(tab==='Squad'&&squadTab==='numbers')h+=numbersScreen();
  if(tab==='Squad'&&squadTab==='lineup'){
   h+=`<div class="row"><button data-auto="1">Pick best lineup</button><small>${ready()?'Lineup ready':'Fill every place with a different player'}. Playing out of position costs 8% of each skill.</small></div><div class="squadgrid">${lineupEditor()}
-  <div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th><th></th></tr>${sorted(G.squad).map(p=>`<tr class="${G.lineup.includes(p.id)?'me':''}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${Math.max(p.pot,rating(p))}</td><td>${fitBar(p.fit)}</td><td><button data-sell="${p.id}" ${canSell(p)?'':'disabled'}>Sell ${eur(value(p)*.8)}</button></td></tr>`).join('')}</table></div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 skaters. Click a name to see the player card.</small>`;
+  <div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th><th></th></tr>${sorted(G.squad).map(p=>`<tr class="${G.lineup.includes(p.id)?'me':''}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${Math.max(p.pot,rating(p))}</td><td>${fitBar(p.fit)}</td><td><button data-sell="${p.id}" ${canSell(p)?'':'disabled'}>Sell<small>${eur(value(p)*.8)}</small></button></td></tr>`).join('')}</table></div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 skaters. Click a name to see the player card.</small>`;
  }
  if(tab==='Transfers')h+=transferTabs()+(trTab==='staff'?staffMarket():transferPage());
  if(tab==='Club')h+=clubPage();
@@ -246,7 +246,7 @@ const canSell=p=>!p.loan&&G.squad.filter(q=>q.gk===p.gk).length>(p.gk?2:LINES*5)
 
 $('office').oninput=e=>{
  if(e.target.dataset.budget){budgetInput(e.target);return;}
- const t=e.target.dataset.talk;if(t){talk[t]=e.target.value;for(const el of $('view').querySelectorAll(`[data-talk="${t}"]`))if(el!==e.target)el.value=e.target.value;return;}
+ const t=e.target.dataset.talk;if(t){talk[t]=fromEur(e.target.value);for(const el of $('view').querySelectorAll(`[data-talk="${t}"]`))if(el!==e.target)el.value=e.target.value;return;}
  if(!e.target.dataset.search)return;
  mf.q=e.target.value;$('trResults').innerHTML=transferResults();
 };
@@ -255,9 +255,8 @@ $('office').onchange=e=>{
  if(d.photo){uploadPhoto(+d.photo,e.target.files[0]);return;}
  if(d.rateteam){rateTeam=e.target.value;rateNote='';render();return;}
  if(d.budget){save();render();return;}
- if(d.talk){talk[d.talk]=e.target.value;return;}
+ if(d.talk){if(talk)talk[d.talk]=fromEur(e.target.value);return;}
  if(d.trrole){trRole=e.target.value;render();return;}
- if(d.splen){sponsorPick[d.splen].years=+e.target.value;render();return;}
  if(d.logoteam){logoTeam=e.target.value;return;}
  if(d.scout){scoutBrief[d.scout]=e.target.value;render();return;}
  if(d.mf)mf[d.mf]=e.target.value;else if(d.seat)seatPick[d.seat]=e.target.value;else return;
@@ -272,7 +271,8 @@ $('office').onclick=e=>{
  if(d.take){const[div,name]=d.take.split('|');startCareer(name,div,false);}
  else if(d.own){if(!createOwn())return;}
  else if(d.cancel)choosing=false;
- else if(d.tab){tab=d.tab;card=teamShown=talk=null;youthClub=0;leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;}
+ else if(d.fixtures)fixturesAll=!fixturesAll;
+ else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=0;leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
  else if(d.leagues)leaguePick='league';
  else if(d.country)leaguePick='league';
  else if(d.youth!==undefined||d.promote||d.release||d.scout)youthAction(d);
@@ -292,6 +292,7 @@ $('office').onclick=e=>{
  else if(d.club)clubTab=d.club;
  else if(d.sort)chooseSort(d.sort);
  else if(d.view)G.poView=d.view;
+ else if(d.lview)leagueView=d.lview;
  else if(d.go){playMatch(d.go);if(d.go!=='instant')return;}
  else if(d.auto)autoPick();
  else if(d.pick)choose(+d.pick);
@@ -307,7 +308,7 @@ $('office').onclick=e=>{
  else if(d.photodel){const p=[...G.squad,...G.clubs.flatMap(c=>c.players||[]),...G.market].find(p=>p.id===+d.photodel);if(p)removePhoto(p.name);return;}
  else if(d.logoup){uploadLogo();return;}
  else if(d.logodel){removeLogo(d.logodel);return;}
- else if(d.spick){const[k,i]=d.spick.split('|');sponsorPick[k].i=+i;}
+ else if(d.spick){const[k,i]=d.spick.split('|');sponsorPick[k]=+i;}
  else if(d.spsign)signSponsors();
  else if(d.stab)staffTab=d.stab;
  else if(d.findstaff){tab='Transfers';trTab='staff';trRole=d.findstaff;talk=null;}
@@ -322,7 +323,7 @@ $('office').onclick=e=>{
  else if(d.build)buildSeats();
  else if(d.mfclear)mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
  else if(d.next){
-  const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize();hallSeason(pos);newLedger();const back=returnLoanedOut();for(const d of Object.values(G.sponsors||{}))d.earned=0;book('prize',won);G.season++;renewStaff();
+  const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize();hallSeason(pos);newLedger();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);G.season++;renewStaff();
   for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
    if(p.age>27)p.pot=rating(p);}
   const home=back+returnLoans()+releaseExpired();const moved=promoteAndRelegate(),gone=home+youthNewSeason();adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();setBudget();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${G.season} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);

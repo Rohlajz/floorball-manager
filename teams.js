@@ -53,14 +53,14 @@ function teamCard(i){
   const o=listed.get(p.id),why=o?blocked(o):'Not for sale or loan';
   return`<button class="mini${why?'':' blue'}" data-teamtalk="${p.id}" ${why?`disabled title="${why}"`:`title="Listed for ${o.type}"`}>Negotiate</button>`;};
  const row=p=>{const s=mine?points(p):null;return`<tr><td class="no">${p.num||'–'}</td><td class="left">${face(p,28)}<button class="name" data-card="${p.id}">${p.name}</button>${p.real?'':' <span class="nat">CZ</span>'}</td>
- <td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}<small>${p.hand}</small></span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td>
+ <td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}${p.gk?'':`<small>${p.hand}</small>`}</span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td>
  ${mine?`<td>${s.z}</td><td>${p.gk?'':s.b}</td>`:`<td>${potText(p)}</td><td>${eur(value(p))}</td>`}<td>${status(p)}</td></tr>`;};
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${c.name}">
  <div class="tc-head">${crest(c.name,54)}<div><h2>${c.name}</h2><small>${mine?'Your club · ':''}${t.town||'Town not known'} · ${d.name} · strength ${strength} · ${place}. place, ${c.pts} pts</small></div><button data-close="1" aria-label="Close">✕</button></div>
  <details class="tc-info"><summary><span>Club info</span><span>squad strength ${Math.round(strength)}</span></summary>
  <div class="tc-tiles">${tile('Country',COUNTRY)}${tile('Region',t.region||'Not known')}${tile('Town',t.town||'Not known')}${tile('Founded',t.year||(mine&&c.own!==false?'Your own club':'Not checked yet'))}</div></details>
  <div class="tc-tiles">${tile('Position',place+'. place')}${tile('Points',c.pts,`(${c.p} games)`)}${tile('Score',c.gf+':'+c.ga)}${tile('Strength',strength)}${tile('Squad value',eur(list.reduce((s,p)=>s+value(p),0)))}</div>
- <div class="tc-tiles">${tile('Stadium',hallName(i))}${tile('Capacity',clubCapacity(i))}${tile('Average attendance',clubCrowd(i)??'–',clubCrowd(i)===null?'no home games yet':`(${Math.round(clubCrowd(i)/clubCapacity(i)*100)}%)`)}</div>
+ <div class="tc-tiles">${tile('Stadium',hallName(i))}${tile('Capacity',clubCapacity(i))}${tile('Average attendance',clubCrowd(i)??'–',clubCrowd(i)===null?'no home games yet':crowdIsReal(i)?'(real, 2026/27)':`(${Math.round(clubCrowd(i)/clubCapacity(i)*100)}%)`)}</div>
  ${hall3d(i)}
  ${mine?'':`<p class="tc-line"><small>Against us this season</small>${met.length?`<b>${won}–${met.length-won}</b>${met.map(r=>`<i class="${r.x>r.y?'w':'l'}">${r.home?'H':'A'} ${r.x}:${r.y}</i>`).join('')}`:'<span>not played yet</span>'}</p>`}
  ${fx}

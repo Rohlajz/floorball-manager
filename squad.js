@@ -58,10 +58,10 @@ function fillSquads(){
  G.clubs.slice(1).forEach(c=>{if(c.players){give(c.players);if(realOnly(c))callUp(G.clubs.indexOf(c),c.players);topUp(c.players,c.level);}});
  if(G.lineup.length!==DRESSED)autoPick();
 }
-const posTag=(p,slot)=>`${p.pos}${slot!==undefined&&slot<GK1&&p.pos!==POS[slot%5]?' (out of position)':''} · ${p.hand} stick`;
+const posTag=(p,slot)=>`${p.pos}${slot!==undefined&&slot<GK1&&p.pos!==POS[slot%5]?' (out of position)':''} ${p.gk?'':`· ${p.hand} stick`}`;
 // read-only lines, for the team card
 function lineupList(list){
- const row=(label,p,slot)=>`<tr><td>${label}</td><td>${p?`${tagName(p)} <small>${p.hand} · ${rating(p)}${slot<GK1&&p.pos!==POS[slot%5]?' · plays '+p.pos:''}</small>`:'–'}</td></tr>`;
+ const row=(label,p,slot)=>`<tr><td>${label}</td><td>${p?`${tagName(p)} <small>${p.gk?'':p.hand+' · '}${rating(p)}${slot<GK1&&p.pos!==POS[slot%5]?' · plays '+p.pos:''}</small>`:'–'}</td></tr>`;
  let h='<h3>Starting lineup</h3><table>'+row('GK',list[GK1],GK1)+row('GK 2',list[GK1+1],GK1+1)+'</table>';
  for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1}</h3><table>${SHOW.map(pos=>row(pos,list[slotAt(l,pos)],slotAt(l,pos))).join('')}</table>`;
  return h;
@@ -123,7 +123,7 @@ if(document.addEventListener){
   drag.x=e.clientX;drag.y=e.clientY;
   if(!drag.ghost){
    if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;
-   drag.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{className:'ghost',textContent:drag.number?'':`${tagName(drag.p)} · ${drag.p.pos} ${drag.p.hand} · ${rating(drag.p)}`}));
+   drag.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{className:'ghost',textContent:drag.number?'':`${tagName(drag.p)} · ${drag.p.pos}${drag.p.gk?'':' '+drag.p.hand} · ${rating(drag.p)}`}));
    // a number being moved is just its shirt
    if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num);}
    // show where this player can go

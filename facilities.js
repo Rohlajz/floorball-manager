@@ -24,19 +24,19 @@ function addFacilities(){
 // how many would like to come: by league, a bit more for a winning side
 function demand(){
  const c=G.clubs[0],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
- return Math.round({1:1500,2:900,3:550,4:350}[myDiv().tier]*form*(1+(G.fac.parking-1)*.1));
+ return Math.round(crowdBase(c)*form*(1+(G.fac.parking-1)*.1));
 }
 function crowd(){
  const d=demand(),vip=Math.min(G.seats.vip,Math.round(d*.06)),seated=Math.min(G.seats.seated,d-vip),standing=Math.min(G.seats.standing,d-vip-seated);
  return{vip,seated,standing,total:vip+seated+standing};
 }
-// the first 300 spectators pay the full price, later ones a little less
+// an average crowd for your league brings in the planned ticket money; above that, later ones pay a little less
 function ticketMoney(){
- const c=crowd(),unit=2*SHARE.tickets*myT()/roundsTotal()/300;
+ const c=crowd(),full=TIER_CROWD[myDiv().tier],unit=2*SHARE.tickets*myT()/roundsTotal()/full;
  const weighted=Object.entries(SEAT_TYPES).reduce((s,[k,t])=>s+c[k]*t.price,0);
- return Math.round(unit*weighted*(c.total>300?(300+(c.total-300)*.6)/c.total:1));
+ return Math.round(unit*weighted*(c.total>full?(full+(c.total-full)*.6)/c.total:1));
 }
-const cafeMoney=l=>Math.round((l-1)*.025*myT()/roundsTotal()*Math.min(3,crowd().total/300));
+const cafeMoney=l=>Math.round((l-1)*.025*myT()/roundsTotal()*Math.min(3,crowd().total/TIER_CROWD[myDiv().tier]));
 function buildSeats(){
  const type=SEAT_TYPES[seatPick.type],n=Math.min(+seatPick.count,MAX_SEATS-capacity()),cost=n*type.cost;
  if(n<=0||G.money<cost)return;

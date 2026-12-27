@@ -60,7 +60,7 @@ function youthScreen(){
   :`<td><button data-scout="${p.id}" ${G.money>=value(p)&&G.budget.transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button></td>`;
  return`${jrCompetition()}
  <div class="card scroll"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2>
- <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th><th></th></tr>${[...c.youth].sort((a,b)=>b.pot-a.pot).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button> <small>${p.pos} ${p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${p.pot}</td>${action(p)}</tr>`).join('')}</table></div>
+ <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th><th></th></tr>${[...c.youth].sort((a,b)=>b.pot-a.pot).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button> <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${p.pot}</td>${action(p)}</tr>`).join('')}</table></div>
  <small>${i===0?'Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.':'Signing a player from another club puts him in your youth team.'} Click a team in the league to see its players.</small>`;
 }
 function youthAction(d){

@@ -28,7 +28,7 @@ function draft(key,pickers,pool){
   let o=G.po.picks[key+n];
   if(o===undefined){
    if(left.length===1)o=left[0];
-   else if(p===0){G.po.choice={key:key+n,options:[...left]};return null;}
+   else if(p===0&&!G.po.preview){G.po.choice={key:key+n,options:[...left]};return null;}
    else o=[...left].sort((a,b)=>G.clubs[a].level-G.clubs[b].level)[0];
    G.po.picks[key+n]=o;
   }
@@ -144,5 +144,5 @@ function playoffCard(d){
   const list=st.filter(s=>wanted.includes(s.league));
   return list.length?`<h3>${STAGES[n]}</h3><table>${list.map(s=>`<tr><td><small>${s.name}</small><br>${clubName(s.a)}<br>${clubName(s.b)}</td><td><br><b>${s.wa}</b><br><b>${s.wb}</b></td></tr>`).join('')}</table>`:'';
  }).reverse().join('');
- return mine+`<div class="card scroll"><h2>${d.name}: after the season</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${(G.poView||'list')===v?'on':''}">${t}</button>`).join('')}</div>${champion()!==null&&d.tier===1?`<p><b>Champion: ${clubName(champion())}</b></p>`:''}${G.poView==='bracket'?bracketView(d):stages}</div>`;
+ return mine+`<div class="card scroll"><h2>${d.name}: after the season</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${(G.poView||'bracket')===v?'on':''}">${t}</button>`).join('')}</div>${champion()!==null&&d.tier===1?`<p><b>Champion: ${clubName(champion())}</b></p>`:''}${G.poView==='list'?stages:bracketView(d)}</div>`;
 }

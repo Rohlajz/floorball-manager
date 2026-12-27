@@ -40,7 +40,8 @@ small{opacity:.7}
 .bubble .tier{margin-top:8px}.bubble .tier>div{padding:0!important}
 .player td{white-space:normal}
 .bracket{position:relative;margin-bottom:8px}
-.bracket svg{position:absolute;left:0;top:0;fill:none;stroke:#ffffff55;stroke-width:1.5}
+.bracket>svg{position:absolute;left:0;top:0;fill:none;stroke:#ffffff55;stroke-width:1.5}
+.bbox .crest{width:15px;height:15px;margin-right:4px}
 .bracket em{position:absolute;top:0;width:172px;font-size:12px;font-style:normal;opacity:.7;white-space:nowrap}
 .bbox{position:absolute;width:172px;height:66px;box-sizing:border-box;padding:3px 8px;background:#14202e;border:1px solid #ffffff24;border-radius:8px;font-size:13px;line-height:19px;overflow:hidden}
 .bbox small{display:block;font-size:11px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -82,7 +83,10 @@ td .grip{display:inline-block;padding:3px 8px 3px 0}
 .num.free path{fill:none;stroke:#ffffff55;stroke-dasharray:4 3}.num.free text{fill:#ffffff88}.num.free small{opacity:.45}
 .ghost.shirtghost{background:none;padding:0;transform:translate(-50%,-60%)}
 .num.over{outline:2px solid #ffc400;background:#ffc40022}
-td.pos{font-weight:700}
+td.pos{font-weight:700}td.place{white-space:nowrap;font-size:12px}
+.squadgrid th:nth-child(3),.squadgrid td.place{text-align:center}
+.squadgrid button[data-sell]{padding:2px 7px;line-height:1.2;white-space:nowrap}.squadgrid button[data-sell] small{display:block;font-size:11px;font-weight:600}
+@media (min-width:1000px){.squadgrid>*:last-child .card{padding-left:8px;padding-right:6px}.squadgrid .fit{min-width:32px}.squadgrid .sorthead,.squadgrid th{letter-spacing:0}.squadgrid td .grip{padding-right:4px}}
 .squadgrid td:first-child,.squadgrid th:first-child{width:99%}
 .squadgrid th:nth-child(2),.squadgrid td:nth-child(2){width:1%;white-space:nowrap}
 .squadgrid td:nth-child(2),.squadgrid th:nth-child(2){text-align:left}
@@ -165,6 +169,7 @@ button.on,button.go{background:var(--accent);color:var(--ink);border-color:trans
 .name{text-decoration:none;font-weight:inherit}.name:hover{text-decoration:underline}
 .sorthead.on{background:none;color:var(--accent)}
 .link{color:var(--accent);padding:0;font-size:12px}
+.cardhead .headlink{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.cardhead .headlink:hover,.cardhead .headlink:focus-visible{color:var(--accent)}
 td,th{border-bottom:1px solid var(--line);padding:7px 8px}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 th .sorthead{font-size:11px;text-transform:uppercase;letter-spacing:.06em}
@@ -227,6 +232,7 @@ nav .newcareer{margin-top:18px;font-weight:500;font-size:13px}@media (max-width:
 .thumb{width:64px;height:52px;flex:none;border-radius:10px;background:linear-gradient(135deg,#2b6cb0,#1a2537)}
 .thumb.t1{background:linear-gradient(135deg,#c77b17,#1a2537)}.thumb.t2{background:linear-gradient(135deg,#2f8f63,#1a2537)}
 .res.w{color:var(--win)}.res.l{color:var(--loss)}
+.card .cin{color:var(--win)}.card .cout{color:var(--loss)}
 #match{padding:12px}
 @media (max-width:900px){.dash,.mail{grid-template-columns:minmax(0,1fr)}.mail .list{max-height:300px}}
 @media (max-width:760px){

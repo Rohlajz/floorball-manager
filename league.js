@@ -2,8 +2,8 @@
 const DIVS=[
  {id:'L1',name:'Superliga',tier:1,size:14},
  {id:'L2',name:'1. liga',tier:2,size:14},
- {id:'L3W',name:'Národní liga West',tier:3,size:12},
- {id:'L3E',name:'Národní liga East',tier:3,size:12},
+ {id:'L3W',name:'Národní Liga Západ',tier:3,size:12},
+ {id:'L3E',name:'Národní Liga Východ',tier:3,size:12},
  ...[...'ABCDE'].map(x=>({id:'L4'+x,name:'Divize '+x,tier:4,size:12}))];
 // by tier: typical player rating
 const LEVEL={1:74,2:65,3:57,4:49};

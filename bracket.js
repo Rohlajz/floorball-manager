@@ -14,7 +14,9 @@ function bracketParts(d){
 function bracketColumns(part){
  const cols=STAGES.map((title,n)=>{
   const built=G.po.stages[n];
-  return{title,list:built?built.filter(part.pick):Array(part.slots?.[n]||0).fill(null)};
+  const found=built&&built.filter(part.pick);
+  // before the play-offs only the shape is shown, no teams
+  return{title,list:found?(G.po.preview?found.map(()=>null):found):Array(part.slots?.[n]||0).fill(null)};
  }).filter(c=>c.list.length);
  const meets=(p,c)=>p&&c&&[p.a,p.b].some(t=>t===c.a||t===c.b);
  // from the last column backwards, put series next to the ones they lead to
@@ -39,6 +41,16 @@ function bracketBox(s,x,y){
  if(!s)return`<div class="bbox tbd" style="${style}"><small>To be decided</small></div>`;
  const row=(i,w)=>`<div class="${over(s)&&winner(s)!==i?'out':''}"><span>${clubName(i)}</span><b>${w}</b></div>`;
  return`<div class="bbox${s.a===0||s.b===0?' own':''}" style="${style}"><small>${s.name}</small>${row(s.a,s.wa)}${row(s.b,s.wb)}</div>`;
+}
+// before the play-offs: the shape of the bracket with every series still open
+function bracketPreview(d){
+ const real=G.po,seeds={};
+ for(const v of DIVS)seeds[v.id]=table(v.id).map(c=>G.clubs.indexOf(c));
+ G.po={v:2,seeds,stages:[],picks:{},choice:null,done:false,preview:true};
+ try{
+  G.po.stages=[buildStage(0)];
+  return`<div class="card scroll"><h2>${d.name}: play-off bracket</h2><p><small>The play-offs have not started. The teams will be filled in when the regular season ends.</small></p>${bracketView(d)}</div>`;
+ }finally{G.po=real;}
 }
 function bracketView(d){
  return bracketParts(d).map(part=>{

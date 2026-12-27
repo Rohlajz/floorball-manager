@@ -43,7 +43,12 @@ const SORTS={pos:['Position',(a,b)=>POSORDER.indexOf(a.pos)-POSORDER.indexOf(b.p
  pot:['Potential',(a,b)=>Math.max(b.pot,rating(b))-Math.max(a.pot,rating(a))]};
 let sortBy='pos',sortBack=false;
 function chooseSort(k){sortBack=sortBy===k&&!sortBack;sortBy=k;}
-const sorted=list=>[...list].sort((a,b)=>(sortBack?-1:1)*SORTS[sortBy][1](a,b)||rating(b)-rating(a));
+// where a player is in the lineup: lines first, then goalkeepers, and those without a place always last
+const placeRank=p=>{const s=G.lineup.indexOf(p.id);return s<0?null:s>=GK1?100+s:Math.floor(s/5)*10+SHOW.indexOf(POS[s%5]);};
+const placeName=p=>{const s=G.lineup.indexOf(p.id);return s<0?'–':s>=GK1?(s>GK1?'GK 2':'GK'):`Line ${Math.floor(s/5)+1} · ${POS[s%5]}`;};
+SORTS.line=['Line',(a,b)=>(placeRank(a)??0)-(placeRank(b)??0)];
+const unplaced=(a,b)=>sortBy==='line'?(placeRank(a)===null)-(placeRank(b)===null):0;
+const sorted=list=>[...list].sort((a,b)=>unplaced(a,b)||(sortBack?-1:1)*SORTS[sortBy][1](a,b)||rating(b)-rating(a));
 // the arrow says whether the values go up or down the list
 const arrow=()=>(sortBy==='rating'||sortBy==='pot')!==sortBack?'↓':'↑';
 // a column headline that sorts the list by itself

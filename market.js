@@ -88,7 +88,7 @@ function addMarket(){
 // one slider for both: left is money for transfers, right is money for wages
 function budgetCard(){
  const{low,high}=budgetLimits(),r=roundsTotal(),used=wageBill(),free=G.budget.wage-used;
- return`<div class="card budgets"><h2>Your budgets</h2><p>Drag left for more transfer money, right for higher wages. 1 € more per round in wages costs ${eur(r)} of transfer money.</p>
+ return`<div class="card budgets"><h2>Your budgets</h2><p>Drag left for more transfer money, right for higher wages. 1 € more per round in wages costs ${eur(r*MONEY)} of transfer money.</p>
  <div class="bud"><div class="budhead"><div><small>Transfer budget</small><b id="v-transfer">${eur(G.budget.transfer)}</b></div><div class="right"><small>Wage budget per round</small><b id="v-wage">${eur(G.budget.wage)}</b></div></div>
  <input id="b-split" type="range" data-budget="wage" aria-label="Split between transfer budget and wage budget" min="${low}" max="${high}" step="1" value="${G.budget.wage}" ${high>low?'':'disabled'}>
  <div class="budends"><span>◀ Transfers</span><span>Wages ▶</span></div></div>
@@ -108,7 +108,7 @@ function transferResults(){
  const found=offers().filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
   &&(mf.type==='all'||o.type===mf.type)&&(mf.pos==='all'||o.p.pos===mf.pos)
   &&words.every(w=>plain(o.p.name+' '+(o.club===null?'free agent':G.clubs[o.club].name)).includes(w))
-  &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||wage(o.p)<=+mf.maxWage))
+  &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(wage(o.p))<=+mf.maxWage))
   .sort((a,b)=>rating(b.p)-rating(a.p));
  const TYPE={free:'Free agent',sale:'For sale',loan:'For loan'};
  return`<small>Transfer budget ${eur(G.budget.transfer)} · wages ${eur(wageBill())} of ${eur(G.budget.wage)} per round · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>

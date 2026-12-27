@@ -32,7 +32,10 @@ function fixtureList(){
  for(const r of G.results.filter(r=>r.round===null))rows.push(row(r.label,r.opp,r.home,score(r),'',r.att??'–'));
  const next=G.round>=roundsTotal()?nextGame():null;
  if(next)rows.push(row(next.series.name,next.opp,next.home,'','me'));
- return`<table><tr><th></th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${rows.join('')}</table>`;
+ // twelve matches by default: the last six played and the six that follow
+ const done=Math.min(G.round,roundsTotal())+G.results.filter(r=>r.round===null).length;
+ const from=Math.max(0,Math.min(done-6,rows.length-12)),shown=fixturesAll?rows:rows.slice(from,from+12);
+ return`<table><tr><th></th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
  const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
@@ -40,8 +43,8 @@ function homePage(){
  <div class="dash">
   <section class="card">${cardHead('Messages','Messages','Open inbox')}${G.messages.slice(0,4).map(msgRow).join('')}</section>
   <section class="card">${cardHead('Media')}${G.media.slice(0,4).map((n,i)=>`<article class="news"><span class="thumb t${i%3}"></span><div><small>${n.tag}</small><b>${n.title}</b><p>${n.body}</p></div></article>`).join('')}</section>
-  <section class="card scroll">${cardHead(d.name,'Leagues','Full table')}<table><tr><th>Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${t.map((c,i)=>`<tr class="${c===me?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.gf}:${c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table></section>
-  <section class="card scroll">${cardHead('Fixtures')}${fixtureList()}</section>
+  <section class="card scroll">${cardHead(`<button class="headlink" data-tab="Leagues" data-full="1" title="Open the full table">${d.name} ›</button>`)}<table><tr><th>Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${t.map((c,i)=>`<tr class="${c===me?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.gf}:${c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table></section>
+  <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-expanded="${fixturesAll}" title="${fixturesAll?'Show 12 matches':'Show the whole season'}">Fixtures ${fixturesAll?'▴':'›'}</button>`)}${fixtureList()}</section>
  </div>`;
 }
 function messagesPage(){
@@ -69,7 +72,12 @@ function leaguePicker(){
 }
 function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
- return playoffCard(d)+`<div class="row"><button class="go" data-leagues="1">${COUNTRY} · ${d.name} ▾</button></div>
-  <div class="card scroll"><h2>${d.name}</h2><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div>
+ // the table, or the play-off bracket; during the play-offs the bracket comes first
+ const view=leagueView||(G.po?'bracket':'table');
+ const bar=`<div class="row"><button class="go" data-leagues="1">${COUNTRY} · ${d.name} ▾</button></div><div class="row sub">${[['table','Table'],['bracket','Playoff bracket']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
+ // an opponent you still have to choose is offered above the table too
+ const pick=G.po&&G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`:'';
+ return bar+pick+`<div class="card scroll"><h2>${d.name}</h2><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div>
   <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`;
 }

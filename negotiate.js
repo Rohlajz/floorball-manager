@@ -83,8 +83,8 @@ function renewTalkCard(){
 // the negotiation window, shared by players and staff
 const initials=name=>name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
 function talkWindow({name,sub,badge,asks,fields,years,note}){
- const slider=([key,label,ask])=>{const max=Math.max(10,Math.round(Math.max(ask*2,+talk[key]||0)));
-  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" inputmode="numeric" data-talk="${key}" value="${talk[key]}"><span>€</span></div><input type="range" min="0" max="${max}" step="${Math.max(1,Math.round(max/200))}" value="${talk[key]}" data-talk="${key}" aria-label="${label} slider"></div>`;};
+ const slider=([key,label,ask])=>{const top=eurValue(Math.max(10,ask*2,+talk[key]||0)),step=Math.max(.05,Math.round(top/200*20)/20),shown=talk[key]===''?'':eurValue(+talk[key]);
+  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="any" inputmode="decimal" data-talk="${key}" value="${shown}"><span>€</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider"></div>`;};
  const left=3-talk.tries;
  return`<div class="shade" data-close="1"><div class="talk" role="dialog" aria-label="Negotiations with ${name}">
  <div class="thead"><span class="avatar">${initials(name)}</span><div><h2>${name}</h2><small>${sub}</small></div>${badge}<button class="tclose" data-close="1" aria-label="Close">×</button></div>

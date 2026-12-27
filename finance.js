@@ -2,7 +2,12 @@
 const TURNOVER={1:450000,2:190000,3:90000,4:41000},START_MONEY=8000;
 // shares of that turnover for a mid-table club with a level 1 stadium and fan shop
 const SHARE={sponsors:.35,grants:.25,tickets:.22,shop:.08,prize:.10},RUNNING=.55,WAGES=.34;
-const eur=n=>Math.round(n).toLocaleString('cs-CZ')+' €';
+// every amount is kept in the game's own units and shown as a twentieth of it, in euros
+const MONEY=20;
+const eurValue=n=>n/MONEY;
+const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.round(v);return v.toLocaleString('cs-CZ',{minimumFractionDigits:Number.isInteger(v)?0:2})+'\u00a0€';};
+// a typed number of euros, back in the game's units
+const fromEur=v=>v===''?'':String(Math.round(+v*MONEY));
 const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales'};
 const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades'};
 const myT=()=>TURNOVER[myDiv().tier];
@@ -49,11 +54,12 @@ function turnoverOf(i){
  return Math.round(TURNOVER[d.tier]*Math.min(1.7,Math.max(.6,1+diff*.05))/500)*500;
 }
 function financeCard(){
- const rows=list=>Object.entries(list).map(([k,t])=>`<tr><td>${t}</td><td>${eur(G.ledger[k]||0)}</td></tr>`).join('');
+ const tone=list=>list===INCOME?'cin':'cout';
+ const rows=list=>Object.entries(list).map(([k,t])=>`<tr><td>${t}</td><td class="${tone(list)}">${eur(G.ledger[k]||0)}</td></tr>`).join('');
  const sum=list=>Object.keys(list).reduce((s,k)=>s+(G.ledger[k]||0),0);
- const total=(t,n)=>`<tr><th>${t}</th><th>${eur(n)}</th></tr>`;
+ const total=(t,list)=>`<tr><th>${t}</th><th class="${tone(list)}">${eur(sum(list))}</th></tr>`;
  return`<div class="card finances"><h2>Finances <small>this season</small></h2>
  <small>A mid-table club in the ${myDiv().name} turns over about ${eur(myT())} a season.</small>
- <div class="fin"><table>${total('Income',sum(INCOME))}${rows(INCOME)}</table><table>${total('Spending',sum(COSTS))}${rows(COSTS)}</table></div>
- <b>Balance this season: ${eur(sum(INCOME)-sum(COSTS))}</b></div>`;
+ <div class="fin"><table>${total('Income',INCOME)}${rows(INCOME)}</table><table>${total('Spending',COSTS)}${rows(COSTS)}</table></div>
+ <b>Balance this season: <span class="${sum(INCOME)>=sum(COSTS)?'cin':'cout'}">${eur(sum(INCOME)-sum(COSTS))}</span></b></div>`;
 }
