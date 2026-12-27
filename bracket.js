@@ -1,0 +1,59 @@
+// the post-season drawn as a tree: one column per stage, lines follow the teams
+const BX={w:172,h:66,gap:26,space:10,head:22};
+// series of the chosen division, split into the road to the top and everything else
+function bracketParts(d){
+ const id=d.id,has=(s,list)=>list.includes(s.league);
+ if(d.tier<=2)return[
+  {title:'Play-off',pick:s=>s.league===id&&!s.id.includes('-PD'),slots:[2,4,2,1]},
+  {title:'Play-down and baráž',pick:s=>s.league===id&&s.id.includes('-PD')||has(s,d.tier===1?['B1']:['B1','B2'])}];
+ if(d.tier===3)return[
+  {title:'Play-off',pick:s=>s.league===id&&!s.id.includes('-PD'),slots:[4,2,1]},
+  {title:'Play-down and baráž',pick:s=>s.league===id&&s.id.includes('-PD')||has(s,['B2','B3'])}];
+ return[{title:'Play-up and baráž',pick:s=>has(s,['L4','B3']),slots:[11,8,4]}];
+}
+function bracketColumns(part){
+ const cols=STAGES.map((title,n)=>{
+  const built=G.po.stages[n];
+  return{title,list:built?built.filter(part.pick):Array(part.slots?.[n]||0).fill(null)};
+ }).filter(c=>c.list.length);
+ const meets=(p,c)=>p&&c&&[p.a,p.b].some(t=>t===c.a||t===c.b);
+ // from the last column backwards, put series next to the ones they lead to
+ for(let n=cols.length-2;n>=0;n--){
+  const next=cols[n+1].list,to=s=>{const k=next.findIndex(c=>meets(s,c));return k<0?next.length:k;};
+  cols[n].list=[...cols[n].list].sort((a,b)=>to(a)-to(b));
+ }
+ // each box sits level with those that feed it, without overlapping its neighbours
+ cols.forEach((col,n)=>{
+  let free=BX.head;
+  col.y=col.list.map(s=>{
+   const from=n?cols[n-1].list.map((p,k)=>meets(p,s)?cols[n-1].y[k]:null).filter(y=>y!==null):[];
+   const y=Math.max(free,from.length?from.reduce((a,b)=>a+b)/from.length:free);
+   free=y+BX.h+BX.space;return y;
+  });
+  col.feeds=col.list.map(s=>n?cols[n-1].list.map((p,k)=>meets(p,s)?k:-1).filter(k=>k>=0):[]);
+ });
+ return cols;
+}
+function bracketBox(s,x,y){
+ const style=`left:${x}px;top:${y}px`;
+ if(!s)return`<div class="bbox tbd" style="${style}"><small>To be decided</small></div>`;
+ const row=(i,w)=>`<div class="${over(s)&&winner(s)!==i?'out':''}"><span>${clubName(i)}</span><b>${w}</b></div>`;
+ return`<div class="bbox${s.a===0||s.b===0?' own':''}" style="${style}"><small>${s.name}</small>${row(s.a,s.wa)}${row(s.b,s.wb)}</div>`;
+}
+function bracketView(d){
+ return bracketParts(d).map(part=>{
+  const cols=bracketColumns(part);
+  if(!cols.length)return'';
+  const step=BX.w+BX.gap,width=cols.length*step-BX.gap,height=Math.max(...cols.flatMap(c=>c.y))+BX.h;
+  let lines='',boxes='';
+  cols.forEach((col,n)=>{
+   const x=n*step;
+   boxes+=`<em style="left:${x}px">${col.title}</em>`;
+   col.list.forEach((s,k)=>{
+    boxes+=bracketBox(s,x,col.y[k]);
+    for(const f of col.feeds[k])lines+=`M${x-BX.gap} ${cols[n-1].y[f]+BX.h/2}H${x-BX.gap/2}V${col.y[k]+BX.h/2}H${x}`;
+   });
+  });
+  return`<h3>${part.title}</h3><div class="scroll"><div class="bracket" style="width:${width}px;height:${height}px"><svg width="${width}" height="${height}"><path d="${lines}"/></svg>${boxes}</div></div>`;
+ }).join('');
+}

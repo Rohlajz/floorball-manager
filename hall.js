@@ -1,0 +1,71 @@
+// the club's own history in this career: trophies, records and the players who made it
+const LEGEND_GAMES=50,LEGEND_GOALS=30;
+function addHall(){G.hall=G.hall||{trophies:[],seasons:[],records:{},players:{},streak:0,since:G.season};}
+function setRecord(key,score,text){
+ const old=G.hall.records[key];
+ if(!old||score>old.score)G.hall.records[key]={score,text,season:G.season};
+}
+function hallMatch({marks,made,x,y,opp,home,att}){
+ addHall();
+ const name=G.clubs[opp].name;
+ if(x>y)setRecord('win',(x-y)*100+x,`${x}:${y} against ${name}`);
+ if(y>x)setRecord('loss',(y-x)*100+y,`${x}:${y} against ${name}`);
+ if(home&&att)setRecord('crowd',att,`${att} against ${name}`);
+ G.hall.streak=x>y?G.hall.streak+1:0;
+ if(G.hall.streak)setRecord('streak',G.hall.streak,`${G.hall.streak} ${G.hall.streak>1?'wins':'win'} in a row`);
+ for(const m of marks){
+  const h=G.hall.players[m.p.id]||={games:0,goals:0,assists:0,season:0,first:G.season};
+  h.name=m.p.name;h.pos=m.p.pos;h.games++;h.goals+=m.goals;h.season+=m.goals;h.assists+=made(m.p);h.last=G.season;
+  if(m.goals)setRecord('match',m.goals,`${m.p.name}, ${m.goals} goals against ${name}`);
+ }
+}
+// call before the season is reset
+function hallSeason(pos){
+ addHall();
+ const c=G.clubs[0],league=myDiv().name,won=t=>G.hall.trophies.push({title:t,season:G.season});
+ if(champion()===0)won(`${league} champions`);
+ if(pos===1)won(`${league}, first in the regular season`);
+ if(G.jr?.champion===0)won('Czech junior champions');
+ if(G.jr?.second===0)won('1. liga juniorů winners');
+ G.hall.seasons.push({season:G.season,league,pos,all:seasonSnapshot(),w:c.w+c.ow,l:c.l+c.ol,gf:c.gf,ga:c.ga,pts:c.pts});
+ setRecord('points',c.pts,`${c.pts} points in the ${league}`);
+ setRecord('goals',c.gf,`${c.gf} goals in a regular season`);
+ for(const h of Object.values(G.hall.players)){
+  if(h.season)setRecord('scorer',h.season,`${h.name}, ${h.season} goals in a season`);
+  h.season=0;
+ }
+}
+// every league's final table and play-off series, kept for looking back
+function seasonSnapshot(){
+ const name=i=>G.clubs[i].name;
+ return{tables:Object.fromEntries(DIVS.map(d=>[d.id,table(d.id).map(c=>[c.name,c.p,c.w,c.ow,c.ol,c.l,c.gf,c.ga,c.pts])])),
+  po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[n,s.league,s.name,name(s.a),name(s.b),s.wa,s.wb]))};
+}
+let historyOpen=null;
+function historySeason(){
+ const s=G.hall.seasons.find(s=>s.season===historyOpen?.season);
+ if(!s)return'';
+ if(!s.all)return`<div class="card"><h2>Season ${s.season}</h2><small>The league tables of this season were not saved.</small></div>`;
+ const id=historyOpen.div||DIVS.find(d=>d.name===s.league)?.id||'L1',d=divOf(id),you=G.clubs[0].name;
+ const wanted=d.tier===4?['L4','B3']:d.tier===3?[id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
+ const club=n=>`${crest(n)}${n===you?`<b class="mine">${n}</b>`:n}`;
+ // divisions share one play-up, so show only the series with this division's clubs
+ const own=new Set(s.all.tables[id].map(r=>r[0])),list=s.all.po.filter(m=>wanted.includes(m[1])&&(d.tier<3||own.has(m[3])||own.has(m[4])));
+ const stages=STAGES.map((t,n)=>{const rows=list.filter(m=>m[0]===n);return rows.length?`<h3>${t}</h3><table>${rows.map(([,,name,a,b,wa,wb])=>`<tr><td class="left"><small>${name}</small><br>${club(a)}<br>${club(b)}</td><td><br><b>${wa}</b><br><b>${wb}</b></td></tr>`).join('')}</table>`:'';}).join('');
+ return`<div class="card scroll"><h2>Season ${s.season}</h2><div class="row">${DIVS.map(v=>`<button data-hdiv="${v.id}" class="${v.id===id?'on':''}">${v.name}</button>`).join('')}</div>
+ <h3>Regular season</h3><table><tr><th class="left">Team</th><th>P</th><th>W</th><th>OW</th><th>OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${s.all.tables[id].map(([n,p,w,ow,ol,l,gf,ga,pts],i)=>`<tr class="${n===you?'me':''}"><td class="left">${i+1}. ${club(n)}</td><td>${p}</td><td>${w}</td><td>${ow}</td><td>${ol}</td><td>${l}</td><td>${gf}:${ga}</td><td>${pts}</td></tr>`).join('')}</table></div>
+ <div class="card scroll"><h2>${d.name}: play-offs, season ${s.season}</h2>${stages||'<small>No play-off series.</small>'}</div>`;
+}
+const RECORDS={win:'Biggest win',loss:'Heaviest defeat',streak:'Longest winning run',crowd:'Biggest home crowd',match:'Most goals by one player in a match',scorer:'Most goals by one player in a season',points:'Most points in a season',goals:'Most goals in a season'};
+function hallPage(){
+ addHall();
+ const H=G.hall,legend=h=>h.games>=LEGEND_GAMES||h.goals>=LEGEND_GOALS;
+ const players=Object.values(H.players).sort((a,b)=>legend(b)-legend(a)||b.goals-a.goals||b.games-a.games),legends=players.filter(legend).length;
+ const table=(head,rows,empty)=>rows.length?`<table><tr>${head}</tr>${rows.join('')}</table>`:`<small>${empty}</small>`;
+ return`<div class="card"><h2>Trophy cabinet <small>${G.clubs[0].name} · this career, since season ${H.since}</small></h2>
+ ${H.trophies.length?`<div class="cups">${H.trophies.map(t=>`<div><span aria-hidden="true">🏆</span><b>${t.title}</b><small>Season ${t.season}</small></div>`).join('')}</div>`:'<small>The cabinet is empty. Win a league or a junior title to fill it.</small>'}</div>
+ <div class="card scroll"><h2>Club records</h2><table>${Object.entries(RECORDS).map(([k,t])=>`<tr><td class="left">${t}</td><td class="left">${H.records[k]?`<b>${H.records[k].text}</b> <small>season ${H.records[k].season}</small>`:'–'}</td></tr>`).join('')}</table></div>
+ <div class="card scroll"><h2>Player legends <small>${legends}</small></h2><small>A player becomes a legend after ${LEGEND_GAMES} games or ${LEGEND_GOALS} goals for your club. Legends stay here after they leave.</small>
+ ${table('<th class="left">Player</th><th>Position</th><th>Games</th><th>Goals</th><th>Assists</th><th></th>',players.slice(0,15).map(h=>`<tr><td class="left"><b>${h.name}</b></td><td>${h.pos}</td><td>${h.games}</td><td>${h.goals}</td><td>${h.assists}</td><td>${legend(h)?'<span class="stars">★ Legend</span>':''}</td></tr>`),'No matches recorded yet.')}</div>
+ <div class="card scroll"><h2>Season history</h2>${table('<th>Season</th><th class="left">League</th><th>Finish</th><th>Won</th><th>Lost</th><th>Goals</th><th>Points</th><th></th>',[...H.seasons].reverse().map(s=>`<tr><td>${s.season}</td><td class="left">${s.league}</td><td>${s.pos}.</td><td>${s.w}</td><td>${s.l}</td><td>${s.gf}:${s.ga}</td><td>${s.pts}</td><td><button data-hseason="${s.season}">${historyOpen?.season===s.season?'Close':'Open'}</button></td></tr>`),'No season finished yet. Finished seasons appear here with every league table and play-off.')}</div>${historySeason()}`;
+}

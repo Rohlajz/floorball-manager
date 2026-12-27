@@ -1,0 +1,53 @@
+// original crests made from each team's initials; none copies a real club logo
+const CREST_COLORS=[['#c8323c','#ffffff'],['#1f5fbf','#ffffff'],['#17805a','#ffffff'],['#f2b417','#14161c'],['#6b3fb5','#ffffff'],['#e86a1c','#14161c'],['#0f8a99','#ffffff'],['#222a3a','#ffc400'],['#8c1f4b','#ffffff'],['#e8edf4','#1b3a6b'],['#3a7d22','#fff3b0'],['#0b3d91','#ffd23f']];
+const CREST_SHAPES=[
+ 'M4 4H36V21C36 30 29 35 20 38C11 35 4 30 4 21Z',
+ 'M20 2A18 18 0 1 1 19.9 2Z',
+ 'M20 2L36 11V29L20 38L4 29V11Z',
+ 'M10 3H30Q37 3 37 10V30Q37 37 30 37H10Q3 37 3 30V10Q3 3 10 3Z',
+ 'M11 3H29L37 11V29L29 37H11L3 29V11Z'];
+const CREST_SKIP=/^(fbc|fbk|fbš|fsc|tj|sk|sc|fk|fc|z\.f\.k\.|florbal|floorball|sportovní|klub|the|v|nad|pod)$/i;
+const CRESTS=new Map(),LOGOS=new Map();
+function nameHash(name){let h=2166136261;for(const ch of name){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0;}return h;}
+function crestInitials(name){
+ const all=name.split(/[\s\-]+/).filter(w=>/^\p{L}/u.test(w)),own=all.filter(w=>!CREST_SKIP.test(w)),w=own.length?own:all;
+ if(!w.length)return'?';
+ return(w.length===1?w[0].slice(0,2):w.slice(0,3).map(x=>x[0]).join('')).toUpperCase().replace(/[<>&"]/g,'');
+}
+// Website copy only: a picture in the logos folder, named after the club, replaces its crest.
+const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const TRIED=new Set();
+let logoTimer=0;
+function folderLogo(name){
+ if(typeof Image==='undefined'||window.claude||TRIED.has(name))return;
+ TRIED.add(name);
+ const file=logoFile(name),next=([ext,...rest])=>{
+  if(!ext||!file)return;
+  const img=new Image(),url=`logos/${file}.${ext}`;
+  img.onload=()=>{LOGOS.set(name,url);clearTimeout(logoTimer);logoTimer=setTimeout(()=>{redraw();const mark=document.querySelector('.brand .logo.own');if(mark&&typeof G!=='undefined')mark.innerHTML=crest(G.clubs[0].name,36);},150);};
+  img.onerror=()=>next(rest);
+  img.src=url;
+ };
+ next(['png','jpg','svg']);
+}
+// every logo is drawn half as big again as the size asked for
+function crest(name,size=20){
+ size=Math.round(size*1.5);
+ folderLogo(name);
+ const url=LOGOS.get(name);
+ if(url)return`<img class="crest" width="${size}" height="${size}" src="${url}" alt="">`;
+ let svg=CRESTS.get(name);
+ if(!svg){
+  const h=nameHash(name);
+  const[a,b]=CREST_COLORS[h%CREST_COLORS.length],shape=CREST_SHAPES[(h>>>8)%CREST_SHAPES.length],t=crestInitials(name);
+  const mark=[
+   `<path d="M10 10H30" stroke="${b}" stroke-width="2.5"/>`,
+   `<circle cx="20" cy="30.5" r="3" fill="${b}"/>`,
+   `<path d="${shape}" fill="none" stroke="${b}" stroke-width="1.2" transform="translate(3 3) scale(.85)"/>`,
+   `<path d="M12 29H28M15 32.5H25" stroke="${b}" stroke-width="1.6"/>`,
+   `<path d="M14 11L20 7L26 11" fill="none" stroke="${b}" stroke-width="2"/>`][(h>>>16)%5];
+  svg=`<path d="${shape}" fill="${a}" stroke="${b}" stroke-width="1.6"/>${mark}<text x="20" y="25" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-weight="900" font-size="${t.length>2?11:14}" fill="${b}">${t}</text>`;
+  CRESTS.set(name,svg);
+ }
+ return`<svg class="crest" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${svg}</svg>`;
+}

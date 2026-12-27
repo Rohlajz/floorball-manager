@@ -1,0 +1,105 @@
+// messages to the manager, the media feed and the record of your results
+const MSG_TYPES={board:'Board',match:'Match',transfer:'Transfers',scout:'Scout',staff:'Staff'};
+function initInbox(){
+ G.messages=G.messages||[];G.media=G.media||[];G.results=G.results||[];G.day=G.day||0;G.msgId=G.msgId||1;
+}
+function send(type,from,title,body,extra={}){
+ initInbox();
+ G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())}`,read:false,...extra});
+ G.messages.length=Math.min(G.messages.length,60);
+}
+function headline(tag,title,body){initInbox();G.media.unshift({tag,title,body});G.media.length=Math.min(G.media.length,12);}
+const avgRating=l=>Math.round(l.reduce((s,p)=>s+rating(p),0)/l.length);
+const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+// called before every screen: greets a new career and briefs you on the next match
+function inboxSync(){
+ initInbox();
+ if(!G.welcomed){
+  G.welcomed=true;
+  send('board','Club chairman',`Welcome to ${G.clubs[0].name}`,`We are glad to have you. You have ${eur(G.money)} to work with in the ${myDiv().name}. Pick your lineup, set the tactics and keep an eye on this inbox.`);
+  headline('Club news',`${G.clubs[0].name} appoint a new coach`,`The season in the ${myDiv().name} is about to begin.`);
+ }
+ const next=nextGame();if(!next||G.po&&G.po.choice)return;
+ const s=next.series,key=[G.season,G.round,s?s.name+(s.wa+s.wb):''].join('-');
+ if(G.prepKey===key)return;G.prepKey=key;
+ const o=G.clubs[next.opp],best=[...o.players].sort((a,b)=>rating(b)-rating(a))[0];
+ const mine=starters().filter(Boolean),tired=mine.filter(p=>p.fit<65);
+ const diff=mine.length?avgRating(mine)-avgRating(o.players):0;
+ send('match','Assistant coach',`Match preparation: ${o.name}`,
+  `We play ${o.name} ${next.home?'at home':'away'}.`+li([
+   `Their team rating is ${avgRating(o.players)}, ours is ${mine.length?avgRating(mine):'–'}.`,
+   `They play ${o.tactics.formation}, ${o.tactics.mentality.toLowerCase()} mentality, ${o.tactics.press.toLowerCase()} pressing.`,
+   `Watch out for ${tagName(best)} (${POSNAME[best.pos].toLowerCase()}, rating ${rating(best)}).`,
+   tired.length?`Tired players: ${tired.map(p=>p.name+' '+p.fit+'%').join(', ')}.`:'Everyone in the lineup is fresh.',
+   diff>=5?'We are clearly the stronger side. An attacking approach should pay off.':diff<=-5?'They are stronger. A careful, defensive game gives us the best chance.':'The teams are evenly matched.']),
+  {tab:'Squad',action:'Open squad'});
+}
+// marks out of ten for everyone who played, from what happened in the match
+function matchRatings(players,x,y){
+ const mean=players.reduce((s,p)=>s+rating(p),0)/players.length;
+ const count=(p,what)=>events.filter(e=>e.t===0&&e.text===what+tagName(p)).length;
+ return players.map(p=>{
+  const goals=count(p,'Goal: '),saves=count(p,'Save by '),fouls=count(p,'Foul by ');
+  let r=6.2+(x>y?.4:-.3)+(rating(p)-mean)/15+(Math.random()-.5);
+  r+=p.gk?saves*.06-(y-4)*.3:goals*.9-fouls*.25;
+  return{p,goals,saves,mark:Math.round(clamp(r,4,10)*10)/10};
+ }).sort((a,b)=>b.mark-a.mark);
+}
+function afterMatch({players,x,y,ot,next,money,improved,note,others}){
+ initInbox();
+ const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y;
+ const comp=next.series?next.series.name:myDiv().name,phase=next.series?'Play-offs':'Regular season';
+ for(const m of marks){
+  const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.filter(e=>e.t===0&&e.text==='Foul by '+full).length;
+  m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
+ }
+ G.results.push({season:G.season,round:next.series?null:G.round-1,label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
+ G.results=G.results.filter(r=>r.season===G.season);
+ hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
+ send('match','Assistant coach',`${won?'Win':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
+  `${won?'Well done, coach.':'Not our day.'} Man of the match: <b>${star.p.name}</b> (${star.mark.toFixed(1)}).`+
+  `<table class="marks"><tr><th>Player</th><th>Goals</th><th>Saves</th><th>Rating</th></tr>${marks.map(m=>`<tr><td>${tagName(m.p)} <small>${m.p.pos}</small></td><td>${m.goals||''}</td><td>${m.p.gk?m.saves:''}</td><td><b class="mark ${m.mark>=7?'good':m.mark<5.8?'bad':''}">${m.mark.toFixed(1)}</b></td></tr>`).join('')}</table>`+
+  `<p>Income ${eur(money.income)}, costs ${eur(money.costs)}.${improved.length?' Improved in this match: '+improved.join(', ')+'.':''}</p>${note?`<p>${note}</p>`:''}`);
+ const top=marks.filter(m=>m.goals).sort((a,b)=>b.goals-a.goals)[0];
+ headline('Match report',`${G.clubs[0].name} ${won?'beat':'lose to'} ${o.name} ${x}:${y}${ot?' after overtime':''}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.');
+ if(others.length){
+  const big=others.sort((a,b)=>Math.abs(b.x-b.y)-Math.abs(a.x-a.y))[0],w=big.x>big.y;
+  headline(myDiv().name,`${w?big.a:big.b} crush ${w?big.b:big.a}`,`The biggest win of the round finished ${Math.max(big.x,big.y)}:${Math.min(big.x,big.y)}.`);
+  const lead=table()[0];
+  if(lead.name!==G.leader)headline('Standings',`${lead.name} lead the ${myDiv().name}`,`${lead.pts} points after ${lead.p} games.`);
+  G.leader=lead.name;
+ }
+}
+// between matches: scouts, offers for your players, the physio
+function roundMail(){
+ initInbox();
+ G.day++;
+ if(G.day%3===1){
+  const p=[...G.market].sort((a,b)=>b.pot-a.pot)[0];
+  if(p)send('scout','Head scout',`Scout report: ${p.name}`,`I watched ${tagName(p)}, ${p.age} years old, ${POSNAME[p.pos].toLowerCase()}.`+li([`Current rating ${rating(p)}, potential ${potText(p)}.`,`Asking price ${eur(value(p))}, wage ${eur(wage(p))} per round.`,p.pot-rating(p)>10?'He has plenty of room to grow. I would sign him.':'He can help now, but do not expect much growth.']),{tab:'Transfers',action:'See transfer list',player:p.id});
+ }
+ if(Math.random()<.3){
+  const list=G.squad.filter(canSell);
+  if(list.length){
+   const p=list[rnd(list.length)],price=Math.round(value(p)*(.9+Math.random()*.5)/10)*10;
+   const clubs=G.clubs.filter((c,i)=>i&&c.div===G.clubs[0].div),c=clubs[rnd(clubs.length)];
+   send('transfer',c.name,`Offer of ${eur(price)} for ${p.name}`,`We would like to sign ${tagName(p)} (${p.pos}, rating ${rating(p)}) for ${eur(price)}. The offer is open for your next two matches.`,{offer:{pid:p.id,price,until:G.day+2,state:'open'}});
+  }
+ }
+ const tired=starters().filter(p=>p&&p.fit<55);
+ if(tired.length)send('staff','Physio','Players need rest',`These players are worn out: ${tired.map(p=>`${p.name} (${p.fit}%)`).join(', ')}. Rest them or lower the pressing.`,{tab:'Squad',action:'Open squad'});
+}
+const offerOpen=m=>m.offer&&m.offer.state==='open'&&G.day<m.offer.until&&G.squad.some(p=>p.id===m.offer.pid);
+function answerOffer(id,yes){
+ const m=G.messages.find(m=>m.id===id);if(!m||!offerOpen(m))return;
+ const p=G.squad.find(q=>q.id===m.offer.pid);
+ if(!yes){m.offer.state='declined';return;}
+ if(!canSell(p))return;
+ m.offer.state='accepted';
+ sellPlayer(p,m.offer.price);
+ headline('Transfers',`${p.name} joins ${m.from}`,`${G.clubs[0].name} receive ${eur(m.offer.price)}.`);
+}
+function sellPlayer(p,price){
+ book('sales',price);if(G.budget)G.budget.transfer+=price;G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(id=>id===p.id?null:id);
+}
+const unread=()=>(G.messages||[]).filter(m=>!m.read).length;

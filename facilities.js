@@ -1,0 +1,62 @@
+// Buildings around the club. The stadium is built seat by seat; the rest goes up in five levels.
+const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{name:'Seats',cost:25,price:1},vip:{name:'VIP seats',cost:120,price:3}};
+const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,3000,5000];
+let seatPick={type:'seated',count:'100'};
+const FACILITIES={
+ training:{name:'Training centre',cost:[6000,12000,22000,38000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*25}%`},
+ gym:{name:'Gym',cost:[4000,8000,15000,26000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*5}% chance per player and match`},
+ analysis:{name:'Video analysis room',cost:[5000,9000,17000,30000],about:'Players learn to read the game.',effect:l=>`${(l-1)*5}% chance to gain intelligence after a match`},
+ medical:{name:'Fitness and medical',cost:[5000,10000,18000,32000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${(l-1)*2} · recovery ${30+(l-1)*8}% per round`},
+ academy:{name:'Youth academy',cost:[7500,15000,25000,45000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${30+l*7}% per round`},
+ scouting:{name:'Scouting network',cost:[4500,9000,16000,28000],about:'Scouts find more free agents.',effect:l=>`${10+(l-1)*5} free agents on the list`},
+ shop:{name:'Fan shop',cost:[5500,11000,20000,35000],about:'Shirts and scarves earn money every round.',effect:l=>`${eur(shopMoney(l))} per round`},
+ cafe:{name:'Café and catering',cost:[3500,7500,14000,24000],about:'Spectators spend money at home matches.',effect:l=>`${eur(cafeMoney(l))} per home match`},
+ parking:{name:'Parking and transport',cost:[3000,6000,12000,22000],about:'An easier trip brings more spectators.',effect:l=>`Demand for tickets +${(l-1)*10}%`},
+ marketing:{name:'Marketing office',cost:[5000,10000,19000,33000],about:'Better sponsor deals.',effect:l=>`Sponsor money +${(l-1)*8}%`}
+};
+const capacity=()=>G.seats.standing+G.seats.seated+G.seats.vip;
+// the 3D hall grows with the number of places
+const hallLevel=()=>OLD_SEATS.filter(n=>capacity()>=n).length||1;
+function addFacilities(){
+ G.fac={stadium:1,training:1,medical:1,academy:1,shop:1,gym:1,analysis:1,scouting:1,cafe:1,parking:1,marketing:1,...G.fac};
+ G.seats=G.seats||{standing:0,seated:OLD_SEATS[G.fac.stadium-1],vip:0};
+}
+// how many would like to come: by league, a bit more for a winning side
+function demand(){
+ const c=G.clubs[0],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
+ return Math.round({1:1500,2:900,3:550,4:350}[myDiv().tier]*form*(1+(G.fac.parking-1)*.1));
+}
+function crowd(){
+ const d=demand(),vip=Math.min(G.seats.vip,Math.round(d*.06)),seated=Math.min(G.seats.seated,d-vip),standing=Math.min(G.seats.standing,d-vip-seated);
+ return{vip,seated,standing,total:vip+seated+standing};
+}
+// the first 300 spectators pay the full price, later ones a little less
+function ticketMoney(){
+ const c=crowd(),unit=2*SHARE.tickets*myT()/roundsTotal()/300;
+ const weighted=Object.entries(SEAT_TYPES).reduce((s,[k,t])=>s+c[k]*t.price,0);
+ return Math.round(unit*weighted*(c.total>300?(300+(c.total-300)*.6)/c.total:1));
+}
+const cafeMoney=l=>Math.round((l-1)*.025*myT()/roundsTotal()*Math.min(3,crowd().total/300));
+function buildSeats(){
+ const type=SEAT_TYPES[seatPick.type],n=Math.min(+seatPick.count,MAX_SEATS-capacity()),cost=n*type.cost;
+ if(n<=0||G.money<cost)return;
+ book('upgrades',cost);G.seats[seatPick.type]+=n;G.fac.stadium=hallLevel();
+}
+// extra development from the gym and the analysis room
+function facilityTraining(p){
+ for(const[f,skill]of[['gym','phy'],['analysis','int']])
+  if(p.age<=30&&p[skill]<95&&Math.random()<(G.fac[f]-1)*.05)p[skill]++;
+}
+function facilityCards(){
+ const c=crowd(),type=SEAT_TYPES[seatPick.type],n=Math.max(0,Math.min(+seatPick.count,MAX_SEATS-capacity())),cost=n*type.cost;
+ const select=(key,options)=>`<select data-seat="${key}">${options.map(([v,t])=>`<option value="${v}" ${seatPick[key]===v?'selected':''}>${t}</option>`).join('')}</select>`;
+ return`<div class="card"><h2>Stadium <small>${capacity()} of ${MAX_SEATS} places</small></h2>
+ <table><tr><th>Type</th><th>Places</th><th>Expected</th></tr>${Object.entries(SEAT_TYPES).map(([k,t])=>`<tr><td>${t.name}</td><td>${G.seats[k]}</td><td>${c[k]}</td></tr>`).join('')}</table>
+ <b>Expected crowd ${c.total} (demand ${demand()}) · ${eur(ticketMoney())} per home match</b>
+ <div class="filters"><label>Type${select('type',Object.entries(SEAT_TYPES).map(([k,t])=>[k,`${t.name} (${eur(t.cost)} each)`]))}</label><label>How many${select('count',SEAT_PACKS.map(x=>[String(x),String(x)]))}</label><button class="go" data-build="1" ${n&&G.money>=cost?'':'disabled'}>Build ${n} for ${eur(cost)}</button></div></div>
+ <div class="facs">${Object.entries(FACILITIES).map(([k,f])=>{
+  const l=G.fac[k],cost=f.cost[l-1];
+  return`<div class="card"><h2>${f.name} <small>level ${l}/5</small></h2>
+  <div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'full':''}"></i>`).join('')}</div>
+  <span>${f.about}</span><b>Now: ${f.effect(l)}</b>${cost?`<small>Next: ${f.effect(l+1)}</small><button class="go" data-up="${k}" ${G.money>=cost?'':'disabled'}>Upgrade for ${eur(cost)}</button>`:'<small>Fully upgraded</small>'}</div>`;}).join('')}</div>`;
+}

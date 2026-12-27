@@ -1,0 +1,53 @@
+// every player and staff contract; the ones ending this season come first
+const playerEnds=p=>contractEnd(p)<=seasonYear();
+// shown before the next season starts
+function leaverNote(){
+ const players=G.squad.filter(p=>!p.loan&&playerEnds(p)).length,staff=Object.values(G.staff).filter(m=>m.until<=G.season).length;
+ return players||staff?`<p><b>${players} player${players===1?'':'s'} and ${staff} staff will leave unless you renew them.</b> <button class="link" data-tab="Contracts">Open contracts</button></p>`:'';
+}
+function contractsPage(){
+ const players=[...G.squad].sort((a,b)=>playerEnds(b)-playerEnds(a)||contractEnd(a)-contractEnd(b)||a.name.localeCompare(b.name,'cs'));
+ const staff=Object.entries(G.staff).sort((a,b)=>a[1].until-b[1].until);
+ const staffRows=staff.map(([k,m])=>{const ends=m.until<=G.season,key=staffKey(k,m.q);
+  return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${STAFF[k].name}</td><td><span class="stars">${staffStarText(m.q)}</span></td><td>${eur(staffPay(k,m))}</td><td>Season ${m.until}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
+ const actions=p=>{
+  if(p.loan)return'<small>On loan from '+p.loan.from+'</small>';
+  const ends=playerEnds(p),off=brokenOff(p.id),can=canSell(p),why=can?'':'title="You need enough players for a team"';
+  const button=(kind,label)=>{const key=kind+'|'+p.id,sure=pending===key;return`<button class="mini ${kind} ${sure?'sure':''}" data-act="${key}" ${can?'':'disabled'} ${why}>${sure?'Confirm '+label.toLowerCase():label}</button>`;};
+  return`<div class="acts"><button class="mini ${ends?'blue':''}" data-prenew="${p.id}" ${off?'disabled title="Talks broke off"':''}>Renew</button>${button('loan','Loan')}${button('release','Release')}</div>`;
+ };
+ const out=G.loanedOut||[];
+ return`<div class="card scroll"><h2>Player contracts <small>${players.filter(playerEnds).length} expiring</small></h2><small>Players leave when their contract runs out. A blue button means the contract ends after this season. A player you loan out comes back next season.</small>
+ <table class="contracts"><tr><th class="left">Player</th><th>Position</th><th>Age</th><th>Overall</th><th>Wage per round</th><th>Ends</th><th></th></tr>${players.map(p=>`<tr class="${playerEnds(p)?'ending':''}"><td class="left"><button class="name" data-card="${p.id}">${p.name}</button></td><td>${p.pos}</td><td>${p.age}</td><td>${rating(p)}</td><td>${eur(wage(p))}</td><td>${p.loan?'On loan':contractEnd(p)}</td><td>${actions(p)}</td></tr>`).join('')}</table></div>
+ ${out.length?`<div class="card scroll"><h2>Out on loan <small>${out.length}</small></h2><table><tr><th class="left">Player</th><th>Position</th><th>Age</th><th class="left">Playing for</th><th>Contract ends</th></tr>${out.map(l=>`<tr><td class="left">${l.p.name}</td><td>${l.p.pos}</td><td>${l.p.age}</td><td class="left">${crest(l.to)}${l.to}</td><td>${contractEnd(l.p)}</td></tr>`).join('')}</table></div>`:''}
+ <div class="card scroll"><h2>Staff contracts <small>${staff.filter(([,m])=>m.until<=G.season).length} expiring</small></h2><small>Staff leave when their contract runs out. Renew an expiring one to keep them.</small>
+ ${staff.length?`<table><tr><th class="left">Name</th><th class="left">Role</th><th>Stars</th><th>Wage per round</th><th>Ends after</th><th></th></tr>${staffRows}</table>`:'<small>No staff signed.</small>'}</div>`;
+}
+// release and loan ask for a second press before anything happens
+let pending='';
+function contractAction(key){
+ const[kind,id]=key.split('|'),p=G.squad.find(p=>p.id===+id);
+ if(!p||!canSell(p)){pending='';return;}
+ if(pending!==key){pending=key;return;}
+ pending='';
+ G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(x=>x===p.id?null:x);
+ if(kind==='release'){send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);return;}
+ // his contract date is fixed now so it cannot drift while he is away
+ p.until=contractEnd(p);
+ const tier=myDiv().tier,clubs=G.clubs.slice(1).filter(c=>divOf(c.div).tier>=tier),to=clubs[rnd(clubs.length)].name;
+ G.loanedOut=[...(G.loanedOut||[]),{p,to}];
+ send('transfer','Club secretary',`${p.name} joins ${to} on loan`,`${tagName(p)} is away until the end of the season. You pay no wage for him.`);
+}
+// at the end of the season; young players come back having learned something
+function returnLoanedOut(){
+ const back=(G.loanedOut||[]).map(l=>l.p);
+ if(!back.length)return'';
+ G.loanedOut=[];
+ for(const p of back){
+  if(p.age<=25)for(let i=0;i<4;i++)if(rating(p)<p.pot)develop(p);
+  p.fit=100;if(G.squad.some(q=>q.num===p.num))p.num=0;
+  G.squad.push(p);
+ }
+ numberAll();
+ return` Back from loan: ${back.map(p=>p.name).join(', ')}.`;
+}
