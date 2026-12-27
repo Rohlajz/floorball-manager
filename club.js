@@ -14,7 +14,7 @@ function czechNames(){
 const KEY='floorball-manager-v1',MAX=30,SKATERS=5;
 const SKILLS=['sho','pas','ctl','def','int','phy','dis'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
-let G,tab='Home',card=null,shownDiv=null,teamShown=null,listOpen=true,sure=false,nextId=1;
+let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,sure=false,nextId=1;
 
 function makePlayer(level,gk){
  const a=()=>Math.round(clamp(level+rnd(25)-12,25,95));
@@ -95,7 +95,7 @@ function side(i){
  const six=i===0?starters():buildLines(c.players);
  return{name:c.name,tactics:i===0?G.tactics:[c.tactics,c.tactics,c.tactics],lineup:six.slice(0,GK1+1).map((p,k)=>({...(i===0?fit(atPos(p,k)):atPos(p,k)),name:tagName(p),ovr:rating(p)}))};
 }
-function closeTop(){if(card!==null&&teamShown!==null)card=null;else card=teamShown=talk=null;}
+function closeTop(){if(leaguePick){leaguePick=null;return;}if(card!==null&&teamShown!==null)card=null;else card=teamShown=talk=null;}
 // 3 points for a win, 2 after overtime, 1 for losing in overtime
 function record(a,b,x,y,ot){
  const A=G.clubs[a],B=G.clubs[b];
@@ -236,10 +236,10 @@ function render(){
  if(teamShown!==null&&G.clubs[teamShown])$('view').innerHTML+=teamCard(teamShown);
  // a player card opens on top of the team card
  {const p=[...G.squad,...G.market,...offers().map(o=>o.p),...G.clubs.flatMap(c=>c.youth),...G.clubs.slice(1).flatMap(c=>c.players)].find(q=>q.id===card);if(p){const fresh=!p.body||!p.history;$('view').innerHTML+=playerCard(p);if(fresh)save();}}
- const list=$('view').querySelector&&$('view').querySelector('details');
- if(list)list.ontoggle=()=>{listOpen=list.open;};
+ if(tab==='Leagues'&&leaguePick)$('view').innerHTML+=leaguePicker();
  $('view').querySelectorAll('select[data-slot]').forEach(s=>s.onchange=()=>{setSlot(+s.dataset.slot,+s.value||null);save();render();});
  bindPlans($('view'),()=>render());
+ mountHall();
 }
 // a sale must leave five skaters and a goalkeeper
 const canSell=p=>!p.loan&&G.squad.filter(q=>q.gk===p.gk).length>(p.gk?2:LINES*5);
@@ -272,7 +272,9 @@ $('office').onclick=e=>{
  if(d.take){const[div,name]=d.take.split('|');startCareer(name,div,false);}
  else if(d.own){if(!createOwn())return;}
  else if(d.cancel)choosing=false;
- else if(d.tab){tab=d.tab;card=teamShown=talk=null;youthClub=0;}
+ else if(d.tab){tab=d.tab;card=teamShown=talk=null;youthClub=0;leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;}
+ else if(d.leagues)leaguePick='league';
+ else if(d.country)leaguePick='league';
  else if(d.youth!==undefined||d.promote||d.release||d.scout)youthAction(d);
  else if(d.card)card=+d.card;
  else if(d.rename)renamePlayer(+d.rename);
@@ -284,7 +286,7 @@ $('office').onclick=e=>{
  else if(d.readall)G.messages.forEach(m=>m.read=true);
  else if(d.accept)answerOffer(+d.accept,true);
  else if(d.decline)answerOffer(+d.decline,false);
- else if(d.div)shownDiv=d.div;
+ else if(d.div){shownDiv=d.div;leaguePick=null;}
  else if(d.sub)squadTab=d.sub;
  else if(d.jr)jrView=d.jr;
  else if(d.club)clubTab=d.club;

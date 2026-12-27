@@ -61,6 +61,7 @@ function teamCard(i){
  <div class="tc-tiles">${tile('Country',COUNTRY)}${tile('Region',t.region||'Not known')}${tile('Town',t.town||'Not known')}${tile('Founded',t.year||(mine&&c.own!==false?'Your own club':'Not checked yet'))}</div></details>
  <div class="tc-tiles">${tile('Position',place+'. place')}${tile('Points',c.pts,`(${c.p} games)`)}${tile('Score',c.gf+':'+c.ga)}${tile('Strength',strength)}${tile('Squad value',eur(list.reduce((s,p)=>s+value(p),0)))}</div>
  <div class="tc-tiles">${tile('Stadium',hallName(i))}${tile('Capacity',clubCapacity(i))}${tile('Average attendance',clubCrowd(i)??'–',clubCrowd(i)===null?'no home games yet':`(${Math.round(clubCrowd(i)/clubCapacity(i)*100)}%)`)}</div>
+ ${hall3d(i)}
  ${mine?'':`<p class="tc-line"><small>Against us this season</small>${met.length?`<b>${won}–${met.length-won}</b>${met.map(r=>`<i class="${r.x>r.y?'w':'l'}">${r.home?'H':'A'} ${r.x}:${r.y}</i>`).join('')}`:'<span>not played yet</span>'}</p>`}
  ${fx}
  <div class="scroll"><table class="tc-squad"><tr><th>#</th><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th>${mine?'<th title="Games this season">GP</th><th title="Points this season">PTS</th>':'<th title="Potential">Pot</th><th>Value</th>'}<th>Status</th></tr>${list.map(row).join('')}</table></div></div></div>`;

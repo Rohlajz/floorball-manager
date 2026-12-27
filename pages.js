@@ -58,10 +58,18 @@ function messagesPage(){
  return`<div class="row chips">${[['all','All'],...Object.entries(MSG_TYPES)].map(([k,t])=>`<button data-filter="${k}" class="${msgFilter===k?'on':''}">${t}</button>`).join('')}${unread()?'<button class="link" data-readall="1">Mark all as read</button>':''}</div>
  <div class="mail"><div class="card list">${list.map(x=>msgRow(x).replace('class="msg ',`class="msg ${m&&m.id===x.id?'on ':''}`)).join('')||'<small>Nothing yet.</small>'}</div><article class="card read">${detail}</article></div>`;
 }
+// Leagues page: a bubble with the countries, then one with that country's leagues from top to bottom
+const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland'];
+function leaguePicker(){
+ const d=divOf(shownDiv)||myDiv();
+ const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
+  <button class="${leaguePick==='league'?'on':''}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
+ const leagues=leaguePick==='league'?`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`:'';
+ return`<div class="shade" data-close="1"><div class="bubbles">${countries}${leagues}</div></div>`;
+}
 function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
- const tiers=[1,2,3,4].map(t=>{const list=DIVS.filter(v=>v.tier===t);return `<div class="tier"><em>${t}</em><div>${list.map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}${v===myDiv()?' mine':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`;}).join('');
- return playoffCard(d)+`<div class="card leagues"><details${listOpen?' open':''}><summary>${COUNTRY}</summary><div class="pyramid">${tiers}</div></details></div>
+ return playoffCard(d)+`<div class="row"><button class="go" data-leagues="1">${COUNTRY} · ${d.name} ▾</button></div>
   <div class="card scroll"><h2>${d.name}</h2><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div>
   <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table></div>`;
 }

@@ -72,7 +72,9 @@ const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="
 function lineupEditor(){
  const menu=(label,slot)=>{
   const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
-  return`<label class="slot" data-drop="${slot}"><span ${now?`class="grip" data-drag="${now.id}"`:''}>${now?'⠿ ':''}${label}${now&&!gk&&now.pos!==POS[slot%5]?` <small>plays ${now.pos}</small>`:''}</span><span class="pick"><span>${now?now.name:'empty'}</span><select data-slot="${slot}" aria-label="${label}"><option value="">empty</option>${list.map(p=>`<option value="${p.id}"${p===now?' selected':''}>${p.name}</option>`).join('')}</select></span>${now?fitBar(now.fit):''}</label>`;
+  // position top left (orange when he plays somewhere else), rating top right; drag by the top or the face
+  const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
+  return`<label class="slot pcard${now?'':' vacant'}" data-drop="${slot}"><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now?'⠿':''}</i><b class="povr">${now?rating(now):'–'}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick"><span>${now?now.name:'empty'}</span><select data-slot="${slot}" aria-label="${label}"><option value="">empty</option>${list.map(p=>`<option value="${p.id}"${p===now?' selected':''}>${p.name}</option>`).join('')}</select></span>${now?fitBar(now.fit):''}</label>`;
  };
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>menu(pos,slotAt(line,pos))).join('')}</div>`;
  let h='<div class="card lines">';
