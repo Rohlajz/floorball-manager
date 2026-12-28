@@ -5,7 +5,8 @@ const seasonYear=()=>FIRST_YEAR+G.season; // the summer this season ends
 const contractEnd=p=>p.until||FIRST_YEAR+G.season+(p.id*7)%3;
 // potential is only known roughly; a better network narrows the range
 function potRange(p){
- const top=Math.max(p.pot,rating(p)),own=G.squad.includes(p)||G.clubs[0].youth.includes(p),width=Math.max(2,(p.scouted||own?6:16)-(G.fac.scouting-1)*3-Math.round(staffPower('scout'))),below=(p.id*13)%(width+1);
+ // the better the scout who looked at him, the smaller the range
+ const top=Math.max(p.pot,rating(p)),known=p.scouted||G.squad.includes(p)||G.clubs[0].youth.includes(p),q=Math.max(p.scoutedBy||0,scoutStars()),width=Math.max(2,Math.round((known?8:16)-q*(known?1.2:2)-(G.fac.scouting-1)*2)),below=(p.id*13)%(width+1);
  const low=Math.max(rating(p),top-below);
  return[low,Math.min(99,Math.max(low+2,top+width-below))];
 }

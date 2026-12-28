@@ -3,7 +3,7 @@ let openMsg=null,msgFilter='all',clubTab='finances';
 const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
 const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>';
 function clubPage(){
- return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+financeCard()+overviewCards():facilityCards());
+ return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+financeCard()+overviewCards():facilityCards());
 }
 function heroCard(){
  const next=nextGame(),me=G.clubs[0];
@@ -55,7 +55,7 @@ function messagesPage(){
  if(m){
   let act='';
   if(m.offer)act=offerOpen(m)?`<button class="go" data-accept="${m.id}" ${canSell(G.squad.find(p=>p.id===m.offer.pid))?'':'disabled'}>Accept offer</button><button data-decline="${m.id}">Decline</button>`:`<small>${m.offer.state==='accepted'?'You accepted this offer.':m.offer.state==='declined'?'You declined this offer.':'This offer has expired.'}</small>`;
-  if(m.tab)act+=`<button data-tab="${m.tab}">${m.action}</button>`;
+  if(m.tab)act+=`<button data-tab="${m.tab}"${m.youthClub?` data-youthclub="${m.youthClub}"`:''}>${m.action}</button>`;
   detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${m.title}</h2><small>From ${m.from} · ${m.when}</small><div class="body">${m.body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
  }
  return`<div class="row chips">${[['all','All'],...Object.entries(MSG_TYPES)].map(([k,t])=>`<button data-filter="${k}" class="${msgFilter===k?'on':''}">${t}</button>`).join('')}${unread()?'<button class="link" data-readall="1">Mark all as read</button>':''}</div>

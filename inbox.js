@@ -50,7 +50,7 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
  const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y;
  const comp=next.series?next.series.name:myDiv().name,phase=next.series?'Play-offs':'Regular season';
  for(const m of marks){
-  const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.filter(e=>e.t===0&&e.text==='Foul by '+full).length;
+  const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
   m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
  }
  G.results.push({season:G.season,round:next.series?null:G.round-1,label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
@@ -58,7 +58,7 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
  hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
  send('match','Assistant coach',`${won?'Win':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
   `${won?'Well done, coach.':'Not our day.'} Man of the match: <b>${star.p.name}</b> (${star.mark.toFixed(1)}).`+
-  `<table class="marks"><tr><th>Player</th><th>Goals</th><th>Saves</th><th>Rating</th></tr>${marks.map(m=>`<tr><td>${tagName(m.p)} <small>${m.p.pos}</small></td><td>${m.goals||''}</td><td>${m.p.gk?m.saves:''}</td><td><b class="mark ${m.mark>=7?'good':m.mark<5.8?'bad':''}">${m.mark.toFixed(1)}</b></td></tr>`).join('')}</table>`+
+  `<table class="marks"><tr><th>Player</th><th>Goals</th><th>Assists</th><th>Saves</th><th>Rating</th></tr>${marks.map(m=>`<tr><td>${tagName(m.p)} <small>${m.p.pos}</small></td><td>${m.goals||''}</td><td>${assists.filter(a=>a.t===0&&a.name===tagName(m.p)).length||''}</td><td>${m.p.gk?m.saves:''}</td><td><b class="mark ${m.mark>=7?'good':m.mark<5.8?'bad':''}">${m.mark.toFixed(1)}</b></td></tr>`).join('')}</table>`+
   `<p>Income ${eur(money.income)}, costs ${eur(money.costs)}.${improved.length?' Improved in this match: '+improved.join(', ')+'.':''}</p>${note?`<p>${note}</p>`:''}`);
  const top=marks.filter(m=>m.goals).sort((a,b)=>b.goals-a.goals)[0];
  headline('Match report',`${G.clubs[0].name} ${won?'beat':'lose to'} ${o.name} ${x}:${y}${ot?' after overtime':''}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.');
@@ -74,10 +74,6 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
 function roundMail(){
  initInbox();
  G.day++;
- if(G.day%3===1){
-  const p=[...G.market].sort((a,b)=>b.pot-a.pot)[0];
-  if(p)send('scout','Head scout',`Scout report: ${p.name}`,`I watched ${tagName(p)}, ${p.age} years old, ${POSNAME[p.pos].toLowerCase()}.`+li([`Current rating ${rating(p)}, potential ${potText(p)}.`,`Asking price ${eur(value(p))}, wage ${eur(wage(p))} per round.`,p.pot-rating(p)>10?'He has plenty of room to grow. I would sign him.':'He can help now, but do not expect much growth.']),{tab:'Transfers',action:'See transfer list',player:p.id});
- }
  if(Math.random()<.3){
   const list=G.squad.filter(canSell);
   if(list.length){

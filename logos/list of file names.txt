@@ -143,3 +143,25 @@ Regional clubs (can appear after relegation)
   Las Plantas  ->  las-plantas.png
   TJ Sokol Dobříš  ->  tj-sokol-dobris.png
   FbK 1996 Příbram  ->  fbk-1996-pribram.png
+
+SPONSOR LOGOS (Tatran kits)
+See-through background, .png or .svg. Only use logos you are allowed to use.
+  KONSIT  ->  sponsor-konsit.png
+  TROLLIUS  ->  sponsor-trollius.png
+  Dortie's  ->  sponsor-dortie-s.png
+  Raiffeisen Leasing  ->  sponsor-raiffeisen-leasing.png
+  ICP GROUP  ->  sponsor-icp-group.png
+  YES krabičky  ->  sponsor-yes-krabicky.png
+  XPS network  ->  sponsor-xps-network.png
+  Anglický resort  ->  sponsor-anglicky-resort.png
+  esa logistika  ->  sponsor-esa-logistika.png
+  LOGISTEED  ->  sponsor-logisteed.png
+  excalibur tours  ->  sponsor-excalibur-tours.png
+  zoom cargo  ->  sponsor-zoom-cargo.png
+  McDavid  ->  sponsor-mcdavid.png
+  florbalexpert  ->  sponsor-florbalexpert.png
+  UNIHOC  ->  sponsor-unihoc.png
+  EVOLAB  ->  sponsor-evolab.png
+  HTEST  ->  sponsor-htest.png
+  NATUREVIA  ->  sponsor-naturevia.png
+  BÖLLHOFF  ->  sponsor-bollhoff.png

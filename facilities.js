@@ -1,5 +1,5 @@
 // Buildings around the club. The stadium is built seat by seat; the rest goes up in five levels.
-const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{name:'Seats',cost:25,price:1},vip:{name:'VIP seats',cost:120,price:3}};
+const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{name:'Seats',cost:25,price:1}};
 const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,3000,5000];
 let seatPick={type:'seated',count:'100'};
 const FACILITIES={
@@ -14,27 +14,40 @@ const FACILITIES={
  parking:{name:'Parking and transport',cost:[3000,6000,12000,22000],about:'An easier trip brings more spectators.',effect:l=>`Demand for tickets +${(l-1)*10}%`},
  marketing:{name:'Marketing office',cost:[5000,10000,19000,33000],about:'Better sponsor deals.',effect:l=>`Sponsor money +${(l-1)*8}%`}
 };
-const capacity=()=>G.seats.standing+G.seats.seated+G.seats.vip;
+const capacity=()=>G.seats.standing+G.seats.seated;
 // the 3D hall grows with the number of places
 const hallLevel=()=>OLD_SEATS.filter(n=>capacity()>=n).length||1;
 function addFacilities(){
  G.fac={stadium:1,training:1,medical:1,academy:1,shop:1,gym:1,analysis:1,scouting:1,cafe:1,parking:1,marketing:1,...G.fac};
- G.seats=G.seats||{standing:0,seated:OLD_SEATS[G.fac.stadium-1],vip:0};
+ G.seats=G.seats||{standing:0,seated:OLD_SEATS[G.fac.stadium-1]};
+ // VIP seats are gone: the places become ordinary seats and the price difference is paid back
+ if(G.seats.vip!==undefined){G.seats.seated+=G.seats.vip;G.money+=G.seats.vip*95;delete G.seats.vip;}
 }
+// three price levels for home matches: what a place costs, and how many still want to come
+const TICKETS={low:{name:'Cheap',price:.7,demand:1.2},normal:{name:'Normal',price:1,demand:1},high:{name:'Expensive',price:1.4,demand:.82}};
+const ticketKey=()=>TICKETS[G.ticket]?G.ticket:'normal';
+// money for one ordinary seat at a price level
+const ticketUnit=k=>2*SHARE.tickets*myT()/roundsTotal()/TIER_CROWD[myDiv().tier]*TICKETS[k].price;
 // how many would like to come: by league, a bit more for a winning side
-function demand(){
+function demand(k=ticketKey()){
  const c=G.clubs[0],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
- return Math.round(crowdBase(c)*form*(1+(G.fac.parking-1)*.1));
+ return Math.round(crowdBase(c)*form*(1+(G.fac.parking-1)*.1)*TICKETS[k].demand);
 }
-function crowd(){
- const d=demand(),vip=Math.min(G.seats.vip,Math.round(d*.06)),seated=Math.min(G.seats.seated,d-vip),standing=Math.min(G.seats.standing,d-vip-seated);
- return{vip,seated,standing,total:vip+seated+standing};
+function crowd(k=ticketKey()){
+ const d=demand(k),seated=Math.min(G.seats.seated,d),standing=Math.min(G.seats.standing,d-seated);
+ return{seated,standing,total:seated+standing};
 }
 // an average crowd for your league brings in the planned ticket money; above that, later ones pay a little less
-function ticketMoney(){
- const c=crowd(),full=TIER_CROWD[myDiv().tier],unit=2*SHARE.tickets*myT()/roundsTotal()/full;
+function ticketMoney(k=ticketKey()){
+ const c=crowd(k),full=TIER_CROWD[myDiv().tier],unit=ticketUnit(k);
  const weighted=Object.entries(SEAT_TYPES).reduce((s,[k,t])=>s+c[k]*t.price,0);
  return Math.round(unit*weighted*(c.total>full?(full+(c.total-full)*.6)/c.total:1));
+}
+function ticketCard(){
+ return`<div class="card"><h2>Ticket prices <small>for your home matches</small></h2>
+ <p>A higher price brings in more money, but fewer people show up.</p>
+ <div class="tickets">${Object.entries(TICKETS).map(([k,t])=>{const c=crowd(k),on=k===ticketKey();
+  return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.values(SEAT_TYPES).map(x=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span></button>`;}).join('')}</div></div>`;
 }
 const cafeMoney=l=>Math.round((l-1)*.025*myT()/roundsTotal()*Math.min(3,crowd().total/TIER_CROWD[myDiv().tier]));
 function buildSeats(){

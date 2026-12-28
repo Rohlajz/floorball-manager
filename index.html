@@ -68,7 +68,7 @@ td .grip{display:inline-block;padding:3px 8px 3px 0}
 .slot .grip{padding:4px 0;background:#ffffff14;border-radius:5px}
 .slot.open{outline:1px dashed #ffffff66;outline-offset:2px;border-radius:5px}
 .slot.over{outline:2px solid #ffc400;background:#ffc40022}
-.ghost{position:fixed;transform:translate(-50%,-130%);pointer-events:none;z-index:10;background:#ffc400;color:#14202e;border-radius:6px;padding:5px 10px;font-weight:700;white-space:nowrap}
+.ghost{position:fixed;transform:translate(-50%,-130%);pointer-events:none;z-index:70;background:#ffc400;color:#14202e;border-radius:6px;padding:5px 10px;font-weight:700;white-space:nowrap}
 .row.sub{margin-left:8px;padding-left:10px;border-left:2px solid #ffffff2a}
 .board{width:100%;height:auto;fill:none;stroke:#ffffff66;stroke-width:4}
 .board .rink{fill:#1d5f8f}.board .goal{stroke:#e5342b}
@@ -101,38 +101,79 @@ summary{cursor:pointer;padding:7px 0;font-weight:700}
 .stat{display:flex;justify-content:space-between;gap:8px;margin:5px 0}
 .facs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .facs .card{margin:0;display:flex;flex-direction:column;gap:6px}
+.tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.tickets button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px}.tickets span{display:flex;justify-content:space-between;gap:10px;font-weight:400}.tickets em{font-style:normal;font-weight:700}
 .pips{display:flex;gap:4px}.pips i{flex:1;height:8px;border-radius:4px;background:#ffffff22}.pips i.full{background:#ffc400}
 .facs button{margin-top:auto}
 #match{display:none;user-select:none;-webkit-user-select:none}
 #stage{position:relative;aspect-ratio:16/9;max-height:72vh;width:100%;border-radius:14px;overflow:hidden;background:#0a1018}
 #c{display:block;width:100%;height:100%}
 .glass{background:#0b1420d9;border:1px solid #ffffff1f;border-radius:10px}
-#board{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 12px;align-items:center;padding:6px 12px 0;width:min(470px,94%);box-sizing:border-box;overflow:hidden}
-#board .team{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#home{text-align:right;border-right:4px solid #ffc400;padding-right:8px}
-#away{border-left:4px solid #e5342b;padding-left:8px}
-#goals{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-#clock{grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.08em;opacity:.8;padding:2px 0 4px}
-#bar{grid-column:1/-1;height:3px;margin:0 -12px}
-#progress{height:100%;background:#ffc400}
+#board{position:absolute;top:8px;left:8px;display:flex;align-items:flex-start;gap:4px;max-width:calc(100% - 16px);pointer-events:none}
+#board .score{flex:none;overflow:hidden}
+#board .row{margin:0;flex-wrap:nowrap;display:grid;grid-template-columns:24px 3.4em 2ch;gap:8px;align-items:center;height:32px;padding:0 10px;border-left:4px solid var(--c);font-weight:800;letter-spacing:.04em}
+#board .row+.row{border-top:1px solid #ffffff1f}
+#board .row .crest{width:24px;height:24px;margin:0}
+#board .row b{font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+#clock{display:flex;color:#fff;font-size:13px;font-weight:800;letter-spacing:.06em;white-space:nowrap;border-top:1px solid #ffffff33;text-align:center;font-variant-numeric:tabular-nums}
+#clock span{flex:1;padding:4px 8px}#clock span+span{border-left:1px solid #ffffff66}
+#board .sides{display:flex;flex-direction:column;min-width:0}
+.side{display:flex;align-items:center;gap:4px;height:32px;margin-bottom:1px;flex-wrap:nowrap}
+.side span{display:flex;gap:6px;align-items:center;background:#0b1420d9;border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap}
+.side em{font-style:normal;opacity:.8}
+.side b{color:#ff5a4f;font-variant-numeric:tabular-nums}
+.side .net{font-weight:700;border:1px solid #ffc40099;color:#ffd75a}
+
 #banner{position:absolute;top:30%;left:50%;transform:translate(-50%,8px);opacity:0;transition:.25s;padding:6px 18px;background:#0b1420e6;border-radius:8px;font-weight:700;white-space:nowrap;pointer-events:none}
 #banner.show{opacity:1;transform:translate(-50%,0)}
 #banner.big{font-size:clamp(18px,4vw,34px);border-bottom:4px solid #ffc400}
-#feed{position:absolute;left:8px;bottom:8px;margin:0;padding:0;list-style:none;font-size:12px;pointer-events:none}
-#feed li{background:#0b1420c7;border-radius:6px;padding:2px 8px;margin-top:3px;width:max-content}
-#holder{position:absolute;right:8px;bottom:8px;font-size:13px;font-weight:600}
-#holder:not(:empty){background:#0b1420d9;border-radius:6px;padding:4px 10px}
-i.t0,i.t1{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px;background:#ffc400}
-i.t1{background:#e5342b}
+i.t0,i.t1{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px;background:var(--t0,#ffc400);box-shadow:0 0 0 1px #ffffff66}
+i.t1{background:var(--t1,#e5342b)}
 #match .row{justify-content:center}
 #ctrl button{background:#1f3044;color:#eef3f8;border:1px solid #ffffff2a}
 #ctrl button.go{background:#ffc400;color:#14202e}
+#ctrl button.on{background:#ffc400;color:#14202e}
+#ctrl button:disabled{opacity:.4;cursor:not-allowed}
+#speed{display:inline-flex;gap:2px}
+#plans:empty{display:none}
+#plans{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#050a10b3}
+#plans .window{position:relative;width:min(1100px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 18px;background:#101b29;border:1px solid #ffffff33;border-radius:14px;box-shadow:0 20px 60px #000a}
+#plans .close{position:sticky;top:0;float:right;background:#1f3044;color:#eef3f8;border:1px solid #ffffff2a}
+.five[style="--n:1"]{grid-template-columns:calc((100% - 12px)/3)}
+.pitch{background:#1d5f8f26;border:1px solid #4aa8ff33;border-radius:12px;padding:4px 6px;margin-top:4px}
+.prole{font-size:11px;line-height:13px}
+@media (min-width:1000px){.spgrid>*:last-child{position:sticky;top:8px}}
+.spgrid .plan{margin-bottom:6px}
+.sits{gap:8px 18px}.sits span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.linehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.linehead .plan{margin:0}#plans .tabs{margin:10px 0}#plans .tabs button{min-width:120px;font-weight:700}
+.plan select{min-width:0;width:100%}
+#report:empty{display:none}
+#report{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#050a10b3;animation:popin .3s ease 1.2s both}
+#report.closed{display:none}
+#report .window{position:relative;width:min(1100px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 18px;background:#101b29;border:1px solid #ffffff33;border-radius:14px;box-shadow:0 20px 60px #000a;user-select:text;-webkit-user-select:text}
+#report .close{position:sticky;top:0;float:right;background:#1f3044;color:#eef3f8;border:1px solid #ffffff2a}
+@keyframes popin{from{opacity:0;visibility:hidden;transform:scale(.97)}to{opacity:1;visibility:visible;transform:none}}
+#report h2,#report h3{margin:6px 0}
+#report .final{display:flex;justify-content:center;align-items:center;gap:16px;text-align:center;margin:8px 0}
+#report .final strong{font-size:30px;white-space:nowrap}
+#report .final>div{flex:1;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#report .final .crest{margin:0}
+#report .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px 22px;align-items:start}
+#report table{width:100%;border-collapse:collapse;font-size:13px}
+#report td,#report th{padding:4px 6px;border-bottom:1px solid #ffffff14;text-align:center}
+#report .left{text-align:left}
+#report .vs th{font-weight:400;opacity:.75}
+#report .vs .logos td{padding-bottom:8px}#report .vs .logos .crest{margin:0 auto;display:block}
+#report .scorers{list-style:none;margin:4px auto 14px;padding:0;max-width:520px;font-size:14px;text-align:center}
+#report li{display:grid;grid-template-columns:3.6em 20px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:4px 6px;border-bottom:1px solid #ffffff14}
+#report li time{font-variant-numeric:tabular-nums;opacity:.75;text-align:right}
+#report li .crest{width:20px;height:20px;margin:0}
 #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 18px;padding:10px 14px}
 .line{display:grid;grid-template-columns:auto 1fr auto;font-variant-numeric:tabular-nums}
 .line span{text-align:center;opacity:.7;font-size:13px}
 .line em{grid-column:1/-1;height:5px;background:#e5342b;border-radius:3px;overflow:hidden}
 .line u{display:block;height:100%;background:#ffc400}
-@media (max-width:600px){#stage{aspect-ratio:4/3}#board{top:4px;font-size:13px}#goals{font-size:19px}#clock{padding:0 0 2px}#feed li:nth-child(n+3){display:none}#feed,#holder{font-size:11px}}
+@media (max-width:600px){#stage{aspect-ratio:4/3}#board{top:4px;left:4px;font-size:12px}#board .row{height:26px;grid-template-columns:18px 3em 2ch;gap:5px;padding:0 6px}#board .row .crest{width:18px;height:18px}#board .row b{font-size:16px}#clock{font-size:10px}#clock span{padding:2px 4px}.side{height:26px}.side span{font-size:9px;padding:2px 5px;gap:3px}}
 .tc-fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:8px 0}.tc-fx h3{margin:4px 0;font-size:14px}.tc-fx table{width:100%;font-size:13px}.tc-fx .crest{width:18px;height:18px}
 </style>
 <style>
@@ -328,7 +369,11 @@ button.mini.sure,tr.ending button.mini.sure{background:#8f1d17;border-color:#ff8
 .hall3d{margin:8px 0;text-align:center}.hall3d canvas{display:block;margin:0 auto;border-radius:12px;background:radial-gradient(ellipse at top,#263650,#0e1623)}.hall3d figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 .player.teamcard{width:min(920px,100%);padding:0 18px 16px;color:var(--text)}
 .tc-head{display:flex;align-items:center;gap:14px;position:sticky;top:0;background:var(--panel);padding:16px 0 12px;border-bottom:1px solid var(--line);z-index:1}
-.tc-head>div{flex:1;min-width:0}.tc-head h2{margin:0;text-transform:uppercase;font-family:Oswald,"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-size:24px}.tc-head small{color:var(--muted)}
+.tc-head>div{flex:1;min-width:0}.tc-kits{text-align:center;width:max-content;max-width:100%;margin:12px 0 0 auto}.kits{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 22px}.kits figure{margin:0}.kits figure div{display:flex;gap:2px}
+.kits svg.kit{display:block;width:118px;height:auto}.kits img.kitfile{display:block;width:238px;height:auto}
+.tc-logos{text-align:left;max-width:520px;margin:8px 0 0 auto}.tc-logos summary{cursor:pointer;text-align:right}.tc-logos p{font-size:12px;color:var(--muted)}
+.kits figcaption{font-size:11px;color:var(--muted)}.tc-kits small{display:block;font-size:10px}
+@media(max-width:620px){.tc-kits{margin:12px auto 0}.kits{justify-content:center;gap:8px 12px}.kits svg.kit{width:76px}.kits img.kitfile{width:154px}}.tc-head h2{margin:0;text-transform:uppercase;font-family:Oswald,"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-size:24px}.tc-head small{color:var(--muted)}
 .tc-info{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 14px;margin:14px 0}
 .tc-info summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;text-transform:uppercase;font-size:12px;letter-spacing:.08em;color:var(--muted)}
 .tc-info .tc-tiles{margin:10px 0 0}
@@ -359,29 +404,32 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="match">
  <div id="stage">
   <canvas id="c"></canvas>
-  <div id="board" class="glass"><span class="team" id="home"></span><span id="goals"></span><span class="team" id="away"></span><span id="clock"></span><div id="bar"><div id="progress"></div></div></div>
+  <div id="board"><div class="score glass"><div class="row" id="row0"></div><div class="row" id="row1"></div><div id="clock"></div></div><div class="sides"><div class="side" id="side0"></div><div class="side" id="side1"></div></div></div>
   <div id="banner"></div>
-  <ul id="feed"></ul>
-  <div id="holder"></div>
  </div>
- <div class="row" id="ctrl"><button id="pause"></button><button id="speed"></button><button id="cam"></button><button id="skip">Skip to result</button><button id="done" class="go">Back to club</button></div>
+ <div class="row" id="ctrl"><button id="pause"></button><span id="speed" title="Match speed"><button data-speed="1">1×</button><button data-speed="1.5">1.5×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></span><button id="pull"></button><button id="plansbtn">Squad and Lineups</button><button id="cam"></button><button id="skip">Skip to result</button><button id="statsbtn">Match statistics</button><button id="done" class="go">Back to club</button></div>
  <div id="stats" class="glass"></div>
- <div class="row" id="live"></div>
+ <div id="report"></div>
+ <div id="plans"></div>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js"></script>
-<script src="view3d.js"></script>
-<script src="arena.js"></script>
-<script src="crest.js"></script><script src="teams.js"></script><script src="halls.js"></script><script src="hall3d.js"></script>
-<script src="squad.js"></script>
-<script src="tactics.js"></script>
-<script src="numbers.js"></script>
-<script src="youth.js"></script>
-<script src="juniors.js"></script>
-<script src="league.js"></script>
-<script src="playoffs.js"></script>
-<script src="bracket.js"></script>
-<script src="finance.js"></script><script src="market.js"></script><script src="negotiate.js"></script><script src="facilities.js"></script><script src="rosters.js"></script><script src="card.js"></script><script src="inbox.js"></script><script src="pages.js"></script><script src="xlsx.js"></script><script src="faces.js"></script><script src="settings.js"></script><script src="ratings.js"></script><script src="results.js"></script><script src="setup.js"></script><script src="staff.js"></script><script src="sponsors.js"></script><script src="overview.js"></script><script src="scouting.js"></script><script src="hall.js"></script><script src="contracts.js"></script><script src="club.js"></script>
+<script src="engine.js?v=2026-12-28.2349"></script>
+<script src="view3d.js?v=2026-12-28.2349"></script>
+<script src="figures.js?v=2026-12-28.2349"></script>
+<script src="arena.js?v=2026-12-28.2349"></script>
+<script src="crest.js?v=2026-12-28.2349"></script><script src="teams.js?v=2026-12-28.2349"></script><script src="halls.js?v=2026-12-28.2349"></script><script src="hall3d.js?v=2026-12-28.2349"></script>
+<script src="squad.js?v=2026-12-28.2349"></script>
+<script src="tactics.js?v=2026-12-28.2349"></script>
+<script src="special.js?v=2026-12-28.2349"></script>
+<script src="matchkit.js?v=2026-12-28.2349"></script>
+<script src="numbers.js?v=2026-12-28.2349"></script>
+<script src="youth.js?v=2026-12-28.2349"></script>
+<script src="juniors.js?v=2026-12-28.2349"></script>
+<script src="league.js?v=2026-12-28.2349"></script>
+<script src="playoffs.js?v=2026-12-28.2349"></script>
+<script src="bracket.js?v=2026-12-28.2349"></script>
+<script src="finance.js?v=2026-12-28.2349"></script><script src="market.js?v=2026-12-28.2349"></script><script src="negotiate.js?v=2026-12-28.2349"></script><script src="facilities.js?v=2026-12-28.2349"></script><script src="rosters.js?v=2026-12-28.2349"></script><script src="card.js?v=2026-12-28.2349"></script><script src="inbox.js?v=2026-12-28.2349"></script><script src="pages.js?v=2026-12-28.2349"></script><script src="xlsx.js?v=2026-12-28.2349"></script><script src="faces.js?v=2026-12-28.2349"></script><script src="settings.js?v=2026-12-28.2349"></script><script src="ratings.js?v=2026-12-28.2349"></script><script src="results.js?v=2026-12-28.2349"></script><script src="setup.js?v=2026-12-28.2349"></script><script src="staff.js?v=2026-12-28.2349"></script><script src="sponsors.js?v=2026-12-28.2349"></script><script src="overview.js?v=2026-12-28.2349"></script><script src="scouting.js?v=2026-12-28.2349"></script><script src="hall.js?v=2026-12-28.2349"></script><script src="contracts.js?v=2026-12-28.2349"></script><script src="club.js?v=2026-12-28.2349"></script>
+<script src="update.js?v=2026-12-28.2349"></script>
 </body>
 </html>

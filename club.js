@@ -47,7 +47,7 @@ function newSeason(){
  G.squad.forEach(p=>{p.fit=100;p.goals=0;});
 }
 function refreshMarket(){
- G.market=Array.from({length:10+(G.fac.scouting-1)*5+Math.round(staffPower('scout')*3)},(_,i)=>makePlayer(LEVEL[myDiv().tier]-8+rnd(24),i<2));}
+ G.market=Array.from({length:10+(G.fac.scouting-1)*5+Math.round(scoutPower()*3)},(_,i)=>makePlayer(LEVEL[myDiv().tier]-8+rnd(24),i<2));}
 function autoPick(){
  G.lineup=buildLines(G.squad,p=>rating(p)*(.6+.4*p.fit/100)).map(p=>p?p.id:null);
 }
@@ -96,7 +96,7 @@ function side(i){
  const c=G.clubs[i];
  // fifteen skaters and the first goalkeeper take part
  const six=i===0?starters():buildLines(c.players);
- return{name:c.name,tactics:i===0?G.tactics:[c.tactics,c.tactics,c.tactics],lineup:six.slice(0,GK1+1).map((p,k)=>({...(i===0?fit(atPos(p,k)):atPos(p,k)),name:tagName(p),ovr:rating(p)}))};
+ return{name:c.name,special:specialFor(six,i===0),tactics:i===0?G.tactics:[c.tactics,c.tactics,c.tactics],lineup:six.slice(0,GK1+1).map((p,k)=>({...(i===0?fit(atPos(p,k)):atPos(p,k)),name:tagName(p),ovr:rating(p)}))};
 }
 function closeTop(){if(leaguePick){leaguePick=null;return;}if(fixturesAll&&card===null&&teamShown===null){fixturesAll=false;return;}if(card!==null&&teamShown!==null)card=null;else card=teamShown=talk=null;}
 // 3 points for a win, 2 after overtime, 1 for losing in overtime
@@ -109,7 +109,7 @@ function record(a,b,x,y,ot){
 }
 function poisson(m){let k=0,p=1;const L=Math.exp(-m);do{k++;p*=Math.random();}while(p>L);return k-1;}
 // ---- match screen ----
-let opp=1,settled=true,speed=1;
+let opp=1,settled=true,speed=1,carried=0;
 // your next game: a league round, or the next one of your playoff series
 function nextGame(){
  if(G.round<roundsTotal()){const m=fixtures(G.round).find(f=>f.includes(0));return{opp:m[0]||m[1],home:m[0]===0};}
@@ -122,40 +122,84 @@ function playMatch(mode){
  const next=nextGame();
  if(!ready()||!next)return;
  opp=next.opp;
- kickOff(side(0),side(opp),true);settled=false;
+ kickOff(side(0),side(opp),true,!!next.series,next.series?.name==='Superfinále');settled=false;
+ gate=0;
  if(mode==='instant'){finishNow();settle();return;}
- speed=1;
+ speed=1;carried=0;$('report').innerHTML='';$('report').classList.remove('closed');
  $('office').style.display='none';$('match').style.display='block';
  // home matches are played in your stadium, away matches in the opponent's
- const home=next.home;
- liveTactics();startView(next.neutral?5:home?G.fac.stadium:5-divOf(G.clubs[opp].div).tier,names[home?0:1]);hud();
+ const home=next.home;atHome=home;
+ $('plans').innerHTML='';inWindow=false;setupKits(names,home?0:1);
+ // the crowd in the hall is the attendance that goes into the books
+ gate=home&&!next.neutral?crowd().total:awayCrowd(opp,next.neutral);
+ startView(5,names[home?0:1],next.neutral?undefined:home?0:opp);hud();
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 let shown='';
-// refresh the scoreboard, statistics and event feed
+// refresh the scoreboard and statistics
+// which side is at home in this match; yours is always side 0 in the game itself
+let atHome=true;
+const homeOrder=()=>atHome?[0,1]:[1,0];
+// three letters for the scoreboard, from the word that tells the club apart
+function shortNames(list){
+ const plain=w=>w.normalize('NFD').replace(/[^a-zA-Z0-9]/g,'');
+ const general=/^(1|sc|fbc|fbk|fk|tj|sk|hfbc|fat|pipe|floorball|florbal|fbs|sportovni|klub|z|a|the|tbc|nazel|x|d)$/i;
+ const words=name=>{const all=name.split(/[\s.\-]+/).map(plain).filter(Boolean),own=all.filter(w=>!general.test(w)&&w.length>2);return own.length?own:all;};
+ const first=list.map(n=>words(n)[0].slice(0,3).toUpperCase());
+ if(first[0]===first[1]){const w=words(list[1]);first[1]=(w[1]?w[0][0]+w[1].slice(0,2):w[0].slice(0,2)+w[0].slice(-1)).toUpperCase();}
+ return first;
+}
 function hud(){
  const ended=state==='over',total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
- $('home').innerHTML=crest(names[0],26);$('home').append(names[0]);$('away').innerHTML=crest(names[1],26);$('away').append(names[1]);
- $('goals').textContent=`${score[0]} – ${score[1]}`;
- $('clock').textContent=overtime&&!ended?'Overtime':ended?'Full time':state==='pause'?'Paused':clock(Math.ceil(time));
- $('progress').style.width=(1-time/LENGTH)*100+'%';
- const banner=state==='goal'||note>0||ended?msg:'';
- $('banner').textContent=banner;$('banner').className=banner?(state==='goal'||ended?'show big':'show'):'';
- const holder=ball.owner||ball.last;
- $('holder').innerHTML=holder?`<i class="t${holder.t}"></i>${esc(holder.name)} <small>${holder.ovr}</small>`:'';
- const rows=[['Possession',poss,100-poss,'%'],['Shots',...tally.shots,''],['Saves',...tally.saves,''],['Fouls',...tally.fouls,'']];
+ const big=state==='goal'||state==='break'||state==='after'||ended;
+ // period on the left, time on the right
+ const clock=ended?'<span>Full time</span>':shootout?`<span>PS</span><span>${shootout.goals.join('–')}</span>`:`<span>${periodName()}</span><span>${gameClock()}</span>`;
+ if($('clock').dataset.html!==clock){$('clock').dataset.html=clock;$('clock').innerHTML=clock;}
+ const banner=big||note>0?msg:'';
+ $('banner').textContent=banner;$('banner').className=banner?(big?'show big':'show'):'';
+ // the home team on top; beside each, the penalties it is serving and whether its net is empty
+ const abbr=shortNames(names);
+ homeOrder().forEach((t,row)=>{
+  const line=`${crest(names[t],24)}<span title="${esc(names[t])}">${abbr[t]}</span><b>${score[t]}</b>`;
+  const el=$('row'+row);if(el.dataset.html!==line){el.dataset.html=line;el.innerHTML=line;el.style.setProperty('--c',`var(--t${t},${t?'#e5342b':'#ffc400'})`);}
+  const side=(pulled[t]?'<span class="net">Empty net</span>':'')+penalties.filter(n=>n.t===t).map(n=>{const w=n.name.split(' ');return`<span title="${esc(n.name)}"><em>${esc(w[0]+' '+w[w.length-1])}${n.double?' 2+2':''}</em><b>${clockText(Math.ceil(n.left*CLOCK))}</b></span>`;}).join('');
+  if($('side'+row).innerHTML!==side)$('side'+row).innerHTML=side;
+ });
+ const rows=[['Possession',poss,100-poss,'%'],['Shots',...tally.shots,''],['Saves',...tally.saves,''],['Fouls',...tally.fouls,''],['Penalty minutes',...tally.pim,'']];
  const html=rows.map(([n,a,b,u])=>`<div class="line"><b>${a}${u}</b><span>${n}</span><b>${b}${u}</b><em><u style="width:${a+b?a/(a+b)*100:50}%"></u></em></div>`).join('');
- const feed=events.slice(-4).reverse().map(e=>`<li><small>${clock(e.at)}</small><i class="t${e.t}"></i>${esc(e.text)}</li>`).join('');
- if(html+feed!==shown){shown=html+feed;$('stats').innerHTML=html;$('feed').innerHTML=feed;}
+ if(html!==shown){shown=html;$('stats').innerHTML=html;}
  $('done').style.display=ended?'':'none';
- for(const id of['pause','speed','skip'])$(id).style.display=ended?'none':'';
+ // when it is over the full statistics take the place of the live ones
+ for(const id of['stats'])$(id).style.display=ended?'none':'';
+ for(const id of['pause','speed','skip','pull','plansbtn'])$(id).style.display=ended?'none':'';
  $('pause').textContent=state==='pause'?'▶ Play':'❚❚ Pause';
- $('speed').textContent=speed+'× speed';$('cam').textContent='Camera: '+CAMERAS[camera];
+ for(const b of $('speed').querySelectorAll('button'))b.classList.toggle('on',+b.dataset.speed===speed);
+ $('pull').textContent=pulled[0]?'Return goalie':'Pull goalie';$('pull').classList.toggle('on',pulled[0]);
+ $('pull').disabled=!!(shot||shootout);$('pull').title=$('pull').disabled?'Not available during a penalty shot':'';
+ // the statistics pop up in their own window; it can be closed and opened again
+ if(ended&&!$('report').innerHTML)$('report').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Match statistics"><button class="close" data-shut="1" aria-label="Close">✕</button>${matchReport()}</div>`;
+ $('statsbtn').style.display=ended?'':'none';
+ $('cam').textContent='Camera: '+CAMERAS[camera];
 }
-function liveTactics(){
- $('live').innerHTML=liveLines();
- bindPlans($('live'),s=>s.blur());
+// the statistics shown when the match is over
+function matchReport(){
+ const total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
+ const row=(label,a,b)=>`<tr><td>${a}</td><th>${label}</th><td>${b}</td></tr>`;
+ // a save percentage counts the shots that reached the goalkeeper
+ const saved=t=>{const s=tally.saves[t],g=score[1-t]-(shootout&&score[1-t]>score[t]?1:0);return s+g?Math.round(s/(s+g)*100)+'%':'–';};
+ const players=t=>{const m=new Map(),get=n=>m.get(n)||m.set(n,{g:0,a:0,pim:0}).get(n);
+  for(const e of events)if(e.t===t){if(e.text.startsWith('Goal: '))get(e.text.slice(6)).g++;if(e.text.startsWith('Penalty: '))get(e.text.slice(9)).pim+=2;if(e.text.startsWith('Double penalty: '))get(e.text.slice(16)).pim+=4;}
+  for(const a of assists)if(a.t===t)get(a.name).a++;
+  const list=[...m].sort((a,b)=>b[1].g+b[1].a-a[1].g-a[1].a||b[1].g-a[1].g);
+  return`<section><h3><i class="t${t}"></i>${esc(names[t])}</h3>${list.length?`<table><tr><th class="left">Player</th><th title="Goals">G</th><th title="Assists">A</th><th title="Penalty minutes">PIM</th></tr>${list.map(([n,x])=>`<tr><td class="left">${esc(n)}</td><td>${x.g}</td><td>${x.a}</td><td>${x.pim}</td></tr>`).join('')}</table>`:'<small>No points or penalties.</small>'}</section>`;};
+ // the goals in order, with the time counted through the 60 minutes
+ const[h,w]=homeOrder(),two=n=>String(n).padStart(2,'0');
+ const goals=events.filter(e=>e.text.startsWith('Goal: ')).map(e=>`<li><time>${two(Math.floor(e.sec/60))}:${two(e.sec%60)}</time>${crest(names[e.t],20)}<span>${esc(e.text.slice(6))}${e.assist?` <small>(${esc(e.assist)})</small>`:''}</span></li>`).join('');
+ const club=t=>`<div>${crest(names[t],48)}<b>${esc(names[t])}</b></div>`,values=(label,list,fix=v=>v)=>row(label,fix(list[h]),fix(list[w]));
+ return`<h2>Match statistics <small>${esc(msg)}</small></h2><div class="final">${club(h)}<strong>${score[h]} – ${score[w]}</strong>${club(w)}</div>
+ ${goals?`<ul class="scorers">${goals}</ul>`:'<p class="scorers"><small>No goals.</small></p>'}
+ <div class="grid"><section><table class="vs"><tr class="logos"><td>${crest(names[h],40)}</td><th></th><td>${crest(names[w],40)}</td></tr>${values('Possession',[poss,100-poss],v=>v+'%')}${values('Shots',tally.shots)}${values('Shots on goal',tally.on)}${values('Blocked shots',tally.blocked)}${values('Shots off target',tally.shots.map((n,t)=>Math.max(0,n-tally.on[t]-tally.blocked[t])))}${values('Saves',tally.saves)}${values('Save percentage',[saved(0),saved(1)])}${values('Fouls',tally.fouls)}${values('Penalty minutes',tally.pim)}${values('Power-play goals',tally.pp)}</table></section>
+ ${players(h)}${players(w)}</div>`;
 }
 // raises a few stats, never taking the rating past the potential
 function develop(p){
@@ -227,7 +271,9 @@ function render(){
  if(tab==='Squad')h+=`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics'],['numbers','Squad numbers']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='tactics')h+=tacticsScreen();
  if(tab==='Squad'&&squadTab==='numbers')h+=numbersScreen();
- if(tab==='Squad'&&squadTab==='lineup'){
+ if(tab==='Squad'&&squadTab==='lineup')h+=`<div class="row">${[['lines','Lines'],['special','Special lineups']].map(([v,t])=>`<button data-linev="${v}" class="${lineView===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(tab==='Squad'&&squadTab==='lineup'&&lineView==='special')h+=specialScreen();
+ if(tab==='Squad'&&squadTab==='lineup'&&lineView==='lines'){
   h+=`<div class="row"><button data-auto="1">Pick best lineup</button><small>${ready()?'Lineup ready':'Fill every place with a different player'}. Playing out of position costs 2 to 5 rating points by age, and ${SWAP_COST} more when a forward plays in defence or a defender in attack.</small></div><div class="squadgrid">${lineupEditor()}
   <div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th><th></th></tr>${sorted(G.squad).map(p=>`<tr class="${G.lineup.includes(p.id)?'me':''}" data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit)}</td><td><button data-sell="${p.id}" ${canSell(p)?'':'disabled'}>Sell<small>${eur(value(p)*.8)}</small></button></td></tr>`).join('')}</table></div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 players. Click a name to see the player card.</small>`;
  }
@@ -242,6 +288,7 @@ function render(){
  {const p=[...G.squad,...G.market,...offers().map(o=>o.p),...G.clubs.flatMap(c=>c.youth),...G.clubs.slice(1).flatMap(c=>c.players)].find(q=>q.id===card);if(p){const fresh=!p.body||!p.history;$('view').innerHTML+=playerCard(p);if(fresh)save();}}
  if(tab==='Leagues'&&leaguePick)$('view').innerHTML+=leaguePicker();
  bindPlans($('view'),()=>render());
+ bindSpecial($('view'),()=>render());
  mountHall();
 }
 // a sale must leave five skaters and a goalkeeper
@@ -261,7 +308,7 @@ $('office').onchange=e=>{
  if(d.talk){if(talk)talk[d.talk]=fromEur(e.target.value);return;}
  if(d.trrole){trRole=e.target.value;render();return;}
  if(d.logoteam){logoTeam=e.target.value;return;}
- if(d.scout){scoutBrief[d.scout]=e.target.value;render();return;}
+ if(d.brief){const[r,k]=d.brief.split('|');scoutBrief[r][k]=e.target.value;render();return;}
  if(d.mf)mf[d.mf]=e.target.value;else if(d.seat)seatPick[d.seat]=e.target.value;else return;
  render();
 };
@@ -275,7 +322,7 @@ $('office').onclick=e=>{
  else if(d.own){if(!createOwn())return;}
  else if(d.cancel)choosing=false;
  else if(d.fixtures)fixturesAll=true;
- else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=0;leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
+ else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
  else if(d.leagues)leaguePick='league';
  else if(d.country)leaguePick='league';
  else if(d.youth!==undefined||d.promote||d.release||d.scout)youthAction(d);
@@ -291,9 +338,14 @@ $('office').onclick=e=>{
  else if(d.decline)answerOffer(+d.decline,false);
  else if(d.div){shownDiv=d.div;leaguePick=null;}
  else if(d.sub)squadTab=d.sub;
+ else if(d.linev)lineView=d.linev;
+ else if(d.spauto)autoSpecial();
+ else if(d.spsit)spKind=d.spsit;
+ else if(d.spunit)spUnit=+d.spunit;
  else if(d.jr)jrView=d.jr;
  else if(d.jrm)jrMode=d.jrm;
  else if(d.club)clubTab=d.club;
+ else if(d.ticket)G.ticket=d.ticket;
  else if(d.sort)chooseSort(d.sort);
  else if(d.view)G.poView=d.view;
  else if(d.lview)leagueView=d.lview;
@@ -320,7 +372,7 @@ $('office').onclick=e=>{
  else if(d.trtab){trTab=d.trtab;talk=null;}
  else if(d.hseason)historyOpen=historyOpen?.season===+d.hseason?null:{season:+d.hseason,div:null};
  else if(d.hdiv)historyOpen.div=d.hdiv;
- else if(d.sendscout)sendScout();
+ else if(d.sendscout)sendScout(d.sendscout);
  else if(d.up){const f=FACILITIES[d.up],cost=f.cost[G.fac[d.up]-1];if(!cost||G.money<cost)return;book('upgrades',cost);G.fac[d.up]++;}
  else if(d.sell){const p=G.squad.find(q=>q.id==d.sell);const price=Math.round(value(p)*.8);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
  else if(d.talks)startTalks(+d.talks);
@@ -339,15 +391,23 @@ $('office').onclick=e=>{
 };
 
 // ---- match controls ----
-function pause(){if(state==='play')state='pause';else if(state==='pause')state='play';}
+function pause(){if(state==='pause')state=paused;else if(state!=='over'&&state!=='off'){paused=state;state='pause';}}
 $('pause').onclick=e=>{pause();e.target.blur();};
-$('speed').onclick=e=>{speed=speed===1?2:speed===2?4:1;e.target.blur();};
+$('speed').onclick=e=>{const v=+e.target.dataset.speed;if(v)speed=v;e.target.blur();};
+$('pull').onclick=e=>{pullGoalie(0,!pulled[0]);e.target.blur();};
 $('cam').onclick=e=>{camera=(camera+1)%CAMERAS.length;e.target.blur();};
 $('skip').onclick=()=>{finishNow();};
-$('done').onclick=()=>{state='off';$('match').style.display='none';$('office').style.display='';tab='Home';render();};
+$('plansbtn').onclick=e=>{e.target.blur();openPlans();};
+$('plans').onclick=e=>{const tab=e.target.closest('[data-spsit],[data-spunit],[data-planset],[data-plantab]');if(tab){const d=tab.dataset;if(d.spsit){spKind=d.spsit;planSet='special';}else if(d.spunit!==undefined)spUnit=+d.spunit;else if(d.planset)planSet=d.planset;else planTab=d.plantab;specialChanged();return;}const sort=e.target.closest('[data-sort]');if(sort){chooseSort(sort.dataset.sort);specialChanged();return;}if(e.target===$('plans')||e.target.closest('[data-shut]'))closePlans();};
+$('statsbtn').onclick=e=>{$('report').classList.remove('closed');e.target.blur();};
+// the cross or a click beside the window closes it
+$('report').onclick=e=>{if(e.target===$('report')||e.target.closest('[data-shut]'))$('report').classList.add('closed');};
+$('done').onclick=()=>{$('report').innerHTML='';state='off';$('match').style.display='none';$('office').style.display='';tab='Home';render();};
 addEventListener('keydown',e=>{
  if(e.code==='Escape'&&(card!==null||fixturesAll)){if(card!==null)card=null;else closeTop();render();}
+ if($('plans').innerHTML){if(e.code==='Escape'){closePlans();hud();}return;}
  if(state!=='off'&&e.code==='KeyP')pause();
+ if(state==='over'&&e.code==='Escape')$('report').classList.add('closed');
 });
 
 load();render();
@@ -356,7 +416,8 @@ let last=performance.now();
  const dt=Math.min(.033,Math.max(0,(now-last)/1000)||0);last=now;
  if(state!=='off'){
   // goal celebrations always run at normal speed
-  for(let i=0,n=state==='goal'?1:speed;i<n;i++)update(dt);
+  carried+=['goal','break','after','out'].includes(state)?1:speed;
+  for(;carried>=1;carried--)update(dt);
   if(state==='over'&&!settled)settle();
   drawView(dt);hud();
  }

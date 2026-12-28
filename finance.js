@@ -42,7 +42,7 @@ function matchMoney(home,result,playoff,opp,neutral,won){
   add('grants',perRound(SHARE.grants));add('shop',shopMoney(G.fac.shop));
   add('wages',G.squad.reduce((s,p)=>s+wage(p),0));add('staff',staffWages());add('running',perRound(RUNNING));
  }
- return{income,costs,net:G.money-before,att:home&&!neutral?crowd().total:awayCrowd(opp,neutral),month:monthName(),neutral:!!neutral};
+ return{income,costs,net:G.money-before,att:gate||(home&&!neutral?crowd().total:awayCrowd(opp,neutral)),month:monthName(),neutral:!!neutral};
 }
 // yearly turnover of any club: stronger teams in a league draw more money
 function turnoverOf(i){
