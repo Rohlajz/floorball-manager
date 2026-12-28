@@ -1,0 +1,133 @@
+TEAM KITS
+
+Each folder has home.svg, away.svg and goalie.svg (front on the left, back on the right).
+
+Superliga
+  1. SC Vítkovice  ->  kits/superliga/1-sc-vitkovice/
+  ACEMA Sparta Praha  ->  kits/superliga/acema-sparta-praha/
+  BA Sokoli Pardubice  ->  kits/superliga/ba-sokoli-pardubice/
+  Bulldogs Brno  ->  kits/superliga/bulldogs-brno/
+  FAT PIPE Florbal Chodov  ->  kits/superliga/fat-pipe-florbal-chodov/
+  FBC Liberec  ->  kits/superliga/fbc-liberec/
+  FBC Ostrava  ->  kits/superliga/fbc-ostrava/
+  FBC Česká Lípa  ->  kits/superliga/fbc-ceska-lipa/
+  Florbal MB  ->  kits/superliga/florbal-mb/
+  Florbal Vary Bohemians  ->  kits/superliga/florbal-vary-bohemians/
+  Florbal Ústí  ->  kits/superliga/florbal-usti/
+  Hattrick Brno  ->  kits/superliga/hattrick-brno/
+  Kanonýři Kladno  ->  kits/superliga/kanonyri-kladno/
+  Tatran Střešovice  ->  kits/superliga/tatran-stresovice/
+
+1. liga
+  ASK Orka Stará Boleslav  ->  kits/1-liga/ask-orka-stara-boleslav/
+  Asper Šumperk  ->  kits/1-liga/asper-sumperk/
+  BLACK ANGELS  ->  kits/1-liga/black-angels/
+  BUTCHIS  ->  kits/1-liga/butchis/
+  FBC Vikings Kopřivnice  ->  kits/1-liga/fbc-vikings-koprivnice/
+  FBS Olomouc  ->  kits/1-liga/fbs-olomouc/
+  FBŠ Slavia Plzeň  ->  kits/1-liga/fbs-slavia-plzen/
+  Florbal Respect Hradec Králové  ->  kits/1-liga/florbal-respect-hradec-kralove/
+  Panthers Otrokovice  ->  kits/1-liga/panthers-otrokovice/
+  TJ Sokol Královské Vinohrady  ->  kits/1-liga/tj-sokol-kralovske-vinohrady/
+  TJ Znojmo  ->  kits/1-liga/tj-znojmo/
+  Torpedo Havířov  ->  kits/1-liga/torpedo-havirov/
+  Wizards Praha 10  ->  kits/1-liga/wizards-praha-10/
+  Zlín Lions  ->  kits/1-liga/zlin-lions/
+
+Národní Liga Západ
+  ATT Gorily Plzeň  ->  kits/narodni-liga-zapad/att-gorily-plzen/
+  FAT PIPE Start98  ->  kits/narodni-liga-zapad/fat-pipe-start98/
+  FBC Došwich Milevsko  ->  kits/narodni-liga-zapad/fbc-doswich-milevsko/
+  FBC Draci Říčany  ->  kits/narodni-liga-zapad/fbc-draci-ricany/
+  FBC VHST Kutná Hora  ->  kits/narodni-liga-zapad/fbc-vhst-kutna-hora/
+  FbC Lišky Písek  ->  kits/narodni-liga-zapad/fbc-lisky-pisek/
+  Floorball Club Falcon  ->  kits/narodni-liga-zapad/floorball-club-falcon/
+  Florbal Děčín  ->  kits/narodni-liga-zapad/florbal-decin/
+  Florbal TJ Kobylisy  ->  kits/narodni-liga-zapad/florbal-tj-kobylisy/
+  GMS Florbal Chomutov  ->  kits/narodni-liga-zapad/gms-florbal-chomutov/
+  Kralupy Wolves  ->  kits/narodni-liga-zapad/kralupy-wolves/
+  Panthers Praha  ->  kits/narodni-liga-zapad/panthers-praha/
+
+Národní Liga Východ
+  1. FBK Eagles Orlová  ->  kits/narodni-liga-vychod/1-fbk-eagles-orlova/
+  FBC Intevo Třinec  ->  kits/narodni-liga-vychod/fbc-intevo-trinec/
+  FBC Letka  ->  kits/narodni-liga-vychod/fbc-letka/
+  FBC Přerov  ->  kits/narodni-liga-vychod/fbc-prerov/
+  FBK Spartak Hluk  ->  kits/narodni-liga-vychod/fbk-spartak-hluk/
+  FTC Vysoké Mýto  ->  kits/narodni-liga-vychod/ftc-vysoke-myto/
+  Florbal Litomyšl  ->  kits/narodni-liga-vychod/florbal-litomysl/
+  Florbal Primátor Náchod  ->  kits/narodni-liga-vychod/florbal-primator-nachod/
+  Hornets Brno  ->  kits/narodni-liga-vychod/hornets-brno/
+  Sokol Brno I Gullivers  ->  kits/narodni-liga-vychod/sokol-brno-i-gullivers/
+  Spartak Pelhřimov  ->  kits/narodni-liga-vychod/spartak-pelhrimov/
+  TROOPERS  ->  kits/narodni-liga-vychod/troopers/
+
+Divize A
+  FBC DDM Kati Kadaň  ->  kits/divize-a/fbc-ddm-kati-kadan/
+  FBC Panthers Liberec  ->  kits/divize-a/fbc-panthers-liberec/
+  FBC Česká Lípa B  ->  kits/divize-a/fbc-ceska-lipa-b/
+  FD Teplice  ->  kits/divize-a/fd-teplice/
+  FbC Barracudas Slaný  ->  kits/divize-a/fbc-barracudas-slany/
+  Florbal Jablonec  ->  kits/divize-a/florbal-jablonec/
+  Mocní Tuleni Podbořany  ->  kits/divize-a/mocni-tuleni-podborany/
+  SC Florbal Cheb  ->  kits/divize-a/sc-florbal-cheb/
+  SK Bivoj Litvínov  ->  kits/divize-a/sk-bivoj-litvinov/
+  SK Slavia Praha Florbal  ->  kits/divize-a/sk-slavia-praha-florbal/
+  T.K.S. Sokol Koberovy  ->  kits/divize-a/t-k-s-sokol-koberovy/
+  T.K.S. TJ Turnov  ->  kits/divize-a/t-k-s-tj-turnov/
+
+Divize B
+  Banes Florbal Soběslav  ->  kits/divize-b/banes-florbal-sobeslav/
+  FA České Budějovice  ->  kits/divize-b/fa-ceske-budejovice/
+  FBC Strakonice  ->  kits/divize-b/fbc-strakonice/
+  FBC Štíři České Budějovice  ->  kits/divize-b/fbc-stiri-ceske-budejovice/
+  FbC Plzeň  ->  kits/divize-b/fbc-plzen/
+  FbŠ Florbal Bohemians  ->  kits/divize-b/fbs-florbal-bohemians/
+  Florbal Jindřichův Hradec  ->  kits/divize-b/florbal-jindrichuv-hradec/
+  Olymp Florbal  ->  kits/divize-b/olymp-florbal/
+  SK Florbal Benešov  ->  kits/divize-b/sk-florbal-benesov/
+  Sokol Rudná  ->  kits/divize-b/sokol-rudna/
+  T.B.C. Králův Dvůr  ->  kits/divize-b/t-b-c-kraluv-dvur/
+  TJ Centropen Dačice  ->  kits/divize-b/tj-centropen-dacice/
+
+Divize C
+  FBC KAMAT Dobruška  ->  kits/divize-c/fbc-kamat-dobruska/
+  FBC Pitbulls Kolín  ->  kits/divize-c/fbc-pitbulls-kolin/
+  FBC Trutnov Šelma  ->  kits/divize-c/fbc-trutnov-selma/
+  FBK Jičín  ->  kits/divize-c/fbk-jicin/
+  FBŠ Všestary  ->  kits/divize-c/fbs-vsestary/
+  Florbal Primátor Náchod B  ->  kits/divize-c/florbal-primator-nachod-b/
+  HAGA Pardubice  ->  kits/divize-c/haga-pardubice/
+  IBK Holice  ->  kits/divize-c/ibk-holice/
+  Orel Rtyně v Podkrkonoší  ->  kits/divize-c/orel-rtyne-v-podkrkonosi/
+  TJ Sokol Dvůr Králové  ->  kits/divize-c/tj-sokol-dvur-kralove/
+  TJ Sokol Jaroměř  ->  kits/divize-c/tj-sokol-jaromer/
+  TJ Sokol Královské Vinohrady B  ->  kits/divize-c/tj-sokol-kralovske-vinohrady-b/
+
+Divize D
+  Aligators Klobouky  ->  kits/divize-d/aligators-klobouky/
+  FBC Gepardi Brno  ->  kits/divize-d/fbc-gepardi-brno/
+  FBC Letohrad  ->  kits/divize-d/fbc-letohrad/
+  FBC Mohelnice  ->  kits/divize-d/fbc-mohelnice/
+  FBK Atlas Blansko  ->  kits/divize-d/fbk-atlas-blansko/
+  FbK Orlicko-Třebovsko  ->  kits/divize-d/fbk-orlicko-trebovsko/
+  Florbal Erupting Dragons  ->  kits/divize-d/florbal-erupting-dragons/
+  Florbal Litomyšl B  ->  kits/divize-d/florbal-litomysl-b/
+  Hippos Žďár nad Sázavou  ->  kits/divize-d/hippos-zdar-nad-sazavou/
+  TJ Hodonice  ->  kits/divize-d/tj-hodonice/
+  TROOPERS B  ->  kits/divize-d/troopers-b/
+  Tigers Hodonín  ->  kits/divize-d/tigers-hodonin/
+
+Divize E
+  1. FBK Sršni Rožnov  ->  kits/divize-e/1-fbk-srsni-roznov/
+  FBC AGA24 Český Těšín  ->  kits/divize-e/fbc-aga24-cesky-tesin/
+  FBC Hranice  ->  kits/divize-e/fbc-hranice/
+  FBC ORCA Krnov  ->  kits/divize-e/fbc-orca-krnov/
+  FBC Spartak Bílovec  ->  kits/divize-e/fbc-spartak-bilovec/
+  FBC ZŠ Uničov  ->  kits/divize-e/fbc-zs-unicov/
+  FBC Šternberk  ->  kits/divize-e/fbc-sternberk/
+  FbK Horní Suchá  ->  kits/divize-e/fbk-horni-sucha/
+  Kayaku Florbal Vsetín  ->  kits/divize-e/kayaku-florbal-vsetin/
+  MVIL Ostrava  ->  kits/divize-e/mvil-ostrava/
+  Warriors Nový Jičín  ->  kits/divize-e/warriors-novy-jicin/
+  Z.F.K. Petrovice  ->  kits/divize-e/z-f-k-petrovice/
