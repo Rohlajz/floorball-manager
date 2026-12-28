@@ -14,15 +14,15 @@ const signedDeal=k=>{const d=G.sponsors?.[k];return d&&d.until>=G.season?d:null;
 const openSlots=()=>SPONSOR_SLOTS.filter(([k])=>!signedDeal(k));
 const monthsStarted=()=>Math.min(PAY_MONTHS,Math.floor((G.round||0)*PAY_MONTHS/roundsTotal()));
 function makeOffer3(share,names){
- const season=SHARE.sponsors*myT()*share,lengths=[1,2,3].sort(()=>Math.random()-.5),vary=()=>.98+Math.random()*.04;
- return Object.entries(SPONSOR_TYPES).map(([type,t],i)=>({type,name:names.pop(),years:lengths[i],
+ const season=SHARE.sponsors*myT()*share,length=()=>1+Math.floor(Math.random()*3),vary=()=>.98+Math.random()*.04;
+ return Object.entries(SPONSOR_TYPES).map(([type,t],i,all,years=length())=>({type,name:names.pop(),years,
   perMonth:Math.round(season*.11*t.month*vary()),win:Math.round(season*.2/26*t.win*vary()),
-  bonus:Math.round(season*.1*t.bonus*(1+.05*(lengths[i]-1))*vary()/20)*20}));
+  bonus:Math.round(season*.1*t.bonus*(1+.05*(years-1))*vary()/20)*20}));
 }
 function sponsorOffers(){
- if(G.sponsorOffers?.season!==G.season||G.sponsorOffers.v!==3){
+ if(G.sponsorOffers?.season!==G.season||G.sponsorOffers.v!==4){
   const names=[...SPONSOR_NAMES].sort(()=>Math.random()-.5);
-  G.sponsorOffers={v:3,season:G.season,slots:Object.fromEntries(SPONSOR_SLOTS.map(([k,,share])=>[k,makeOffer3(share,names)]))};
+  G.sponsorOffers={v:4,season:G.season,slots:Object.fromEntries(SPONSOR_SLOTS.map(([k,,share])=>[k,makeOffer3(share,names)]))};
   sponsorPick={};save();
  }
  return G.sponsorOffers.slots;

@@ -6,12 +6,12 @@ const STAFF={
  doctor:{team:'A',name:'Team doctor',stats:['Diagnosis','Treatment','Prevention','Recovery planning'],about:'Looks after recovery between matches.',effect:q=>`Rested players recover ${pct(starPower(q)*3)}% more`},
  physio:{team:'A',name:'Physiotherapist',stats:['Massage','Stretching','Match-day care','Communication'],about:'Keeps legs fresh during games.',effect:q=>`Tiredness after a match −${pct(starPower(q))}`},
  analyst:{team:'A',name:'Video analyst',stats:['Video analysis','Statistics','Opponent study','Communication'],about:'Studies your matches and opponents.',effect:q=>`${pct(starPower(q)*3)}% chance per player and match to gain intelligence`},
- scout:{team:'A',name:'Head scout',stats:['Judging ability','Judging potential','Contacts','Adaptability'],about:'Finds players and judges their potential.',effect:q=>`${Math.round(starPower(q)*3)} more free agents and a narrower potential range`},
+ scout1:{team:'Scout',name:'Scout 1',stats:['Judging ability','Judging potential','Contacts','Adaptability'],about:'Goes on scouting missions for the first team and the juniors.',effect:q=>`${q>=4?'Reaches the strongest leagues':q>=2?'Reaches one league higher':'Looks at your league and lower'}, potential range ${q>=4?'very small':q>=2?'smaller':'slightly smaller'}`},
+ scout2:{team:'Scout',name:'Scout 2',stats:['Judging ability','Judging potential','Contacts','Adaptability'],about:'Goes on scouting missions for the first team and the juniors.',effect:q=>`${q>=4?'Reaches the strongest leagues':q>=2?'Reaches one league higher':'Looks at your league and lower'}, potential range ${q>=4?'very small':q>=2?'smaller':'slightly smaller'}`},
  youth:{team:'Youth',name:'Youth head coach',stats:['Working with juniors','Training','Tactics','Patience'],about:'Coaches the under-19 team.',effect:q=>`Junior development +${pct(starPower(q)*7)}%`},
  yassist:{team:'Youth',name:'Youth assistant coach',stats:['Working with juniors','Training','Motivation','Communication'],about:'Gives juniors more individual attention.',effect:q=>`Junior development +${pct(starPower(q)*4)}%`},
  ygk:{team:'Youth',name:'Youth goalkeeping coach',stats:['Reflex drills','Positioning','Working with juniors','Patience'],about:'Works with junior goalkeepers.',effect:q=>`Junior goalkeeper development +${pct(starPower(q)*10)}%`},
- yfit:{team:'Youth',name:'Youth fitness coach',stats:['Strength work','Stamina work','Working with juniors','Discipline'],about:'Builds up young players.',effect:q=>`${pct(starPower(q)*3)}% chance per junior and match to improve physical condition`},
- yscout:{team:'Youth',name:'Youth scout',stats:['Judging ability','Judging potential','Contacts','Determination'],about:'Finds talented juniors.',effect:q=>`New juniors arrive about ${Math.round(starPower(q)*2)} rating points stronger`}
+ yfit:{team:'Youth',name:'Youth fitness coach',stats:['Strength work','Stamina work','Working with juniors','Discipline'],about:'Builds up young players.',effect:q=>`${pct(starPower(q)*3)}% chance per junior and match to improve physical condition`}
 };
 const STAFF_SHARE=[.002,.004,.007,.011,.016],STARS=5;
 // five stars are worth three points of effect
@@ -28,6 +28,13 @@ function makeStaffer(role,q){
 }
 function addStaff(){
  G.staff=G.staff||{};G.staffPool=G.staffPool||{};
+ // careers with a head scout and a youth scout keep them as the two scouts
+ for(const[old,now]of[['scout','scout1'],['yscout','scout2']]){
+  if(G.staff[old]&&!G.staff[now])G.staff[now]=G.staff[old];
+  if(G.staffPool[old]&&!G.staffPool[now])G.staffPool[now]=G.staffPool[old];
+  delete G.staff[old];delete G.staffPool[old];
+ }
+ if(!G.scout?.jobs)G.scout={jobs:{},found:(G.scout?.report?.ids||[]).map(id=>({id}))};
  for(const m of Object.values(G.staff))m.until||=G.season||1;
  for(const k in STAFF){
   if(G.staffPool[k]?.[0]?.stats)continue;
@@ -91,15 +98,18 @@ const staffStats=(role,m)=>`<div class="sstats">${STAFF[role].stats.map((t,i)=>`
 let trTab='players',trRole='all';
 function staffPage(){
  const roles=Object.entries(STAFF).filter(([,s])=>s.team===staffTab);
+ const card=([k,s])=>{const m=G.staff[k];
+  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} <span class="stars">${staffStarText(m.q)}</span></b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per round${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
  return`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
  <div class="card"><h2>${staffTab==='A'?'A team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per round</small></h2></div>
- <div class="facs">${roles.map(([k,s])=>{const m=G.staff[k];
-  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} <span class="stars">${staffStarText(m.q)}</span></b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per round${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;}).join('')}</div>`;
+ <div class="facs">${roles.map(card).join('')}</div>
+ <div class="card"><h2>Scouts <small>work for the first team and the youth team</small></h2></div>
+ <div class="facs">${Object.entries(STAFF).filter(([,s])=>s.team==='Scout').map(card).join('')}</div>`;
 }
 const transferTabs=()=>`<div class="row sub">${[['players','Players'],['staff','Staff']].map(([v,t])=>`<button data-trtab="${v}" class="${trTab===v?'on':''}">${t}</button>`).join('')}</div>`;
 function staffMarket(){
  const roles=Object.entries(STAFF).filter(([k,s])=>trRole==='all'||trRole===k||trRole===s.team);
- const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],...Object.entries(STAFF).map(([k,s])=>[k,s.name])];
+ const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],['Scout','Scouts'],...Object.entries(STAFF).map(([k,s])=>[k,s.name])];
  return`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. All staff cost ${eur(staffWages())} per round.</small></div>
  <div class="card scroll"><h2>Staff</h2><table><tr><th class="left">Role</th><th class="left">Name</th><th>Stars</th><th>Overall</th><th class="left">Stats</th><th>Wage per round</th><th></th></tr>${roles.map(([k,s])=>G.staffPool[k].map((c,i)=>{const q=i+1,m=G.staff[k],mine=m&&m.q===q;
   return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td><span class="stars">${staffStarText(q)}</span></td><td><b>${staffOverall(c)}</b></td><td class="left">${staffStats(k,c)}<small>${s.effect(q)}</small></td><td>${eur(staffWage(q,k))}</td><td>${mine?'Signed':`<button data-stalks="${k}|${q}" ${brokenOff(staffKey(k,q))?'disabled':''}>${brokenOff(staffKey(k,q))?'Talks broke off':'Start negotiations'}</button>`}</td></tr>`;}).join('')).join('')}</table></div>`;

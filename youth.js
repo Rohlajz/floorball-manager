@@ -7,7 +7,7 @@ function makeYouth(level,gk){
  p.age=15+rnd(4);p.pot=Math.min(95,rating(p)+12+rnd(28));return p;
 }
 // your academy decides how good your newcomers are
-const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*4+Math.round(staffPower('yscout')*2):0);
+const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*4+Math.round(scoutPower()*2):0);
 function fillYouth(c,i){
  while(c.youth.length<YOUTH_START)c.youth.push(makeYouth(youthLevel(i),c.youth.filter(p=>p.gk).length<2));
 }

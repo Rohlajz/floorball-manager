@@ -76,17 +76,17 @@ function lineupList(list){
 // green when fresh, turning red towards 30%, the lowest a player can drop to
 const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="Fitness ${v}%"><u style="width:${v}%;background:hsl(${Math.round(clamp((v-30)/70,0,1)*120)},70%,45%)"></u></span>`;
 // your lineup laid out as on the floor: attackers in front, defenders under them
-function lineupEditor(){
- const menu=(label,slot)=>{
-  const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
+function lineCard(label,slot){
+ const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
   // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
   return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick"><span ${drag}>${now?now.name:'empty'}</span></span>${now?fitBar(now.fit):''}</div>`;
- };
- const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>menu(pos,slotAt(line,pos))).join('')}</div>`;
+ }
+function lineupEditor(){
+ const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
  let h='<div class="card lines">';
  for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
- return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${menu('GK',GK1)}${menu('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
+ return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
 }
 // with switching on, the two goalkeepers trade places after every match
 function rotateKeepers(){
@@ -112,6 +112,7 @@ function endDrag(){
 const dropAt=(x,y)=>{
  const el=document.elementFromPoint(x,y);
  if(drag.number)return el&&el.closest('[data-numdrop]');
+ if(drag.sp)return el&&el.closest('[data-spdrop]');
  const to=el&&el.closest('[data-drop]');
  return to&&fits(drag.p,+to.dataset.drop)?to:null;
 };
@@ -129,7 +130,7 @@ if(document.addEventListener){
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();
   const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth].find(q=>q.id===+from.dataset.drag);
-  if(p)drag={p,number,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
+  if(p)drag={p,number,sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
  });
  document.addEventListener('pointermove',e=>{
   if(!drag)return;
@@ -140,7 +141,7 @@ if(document.addEventListener){
    // a number being moved is just its shirt
    if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num);}
    // show where this player can go
-   if(!drag.number)document.querySelectorAll('[data-drop]').forEach(s=>{if(fits(drag.p,+s.dataset.drop))s.classList.add('open');});
+   if(!drag.number)document.querySelectorAll(drag.sp?'[data-spdrop]':'[data-drop]').forEach(s=>{if(drag.sp||fits(drag.p,+s.dataset.drop))s.classList.add('open');});
    // scroll when held near the top or bottom edge
    drag.timer=setInterval(()=>{
     const d=drag.y<60?-12:drag.y>innerHeight-60?12:0;
@@ -152,12 +153,15 @@ if(document.addEventListener){
  document.addEventListener('pointerup',e=>{
   if(!drag)return;
   if(!drag.ghost){endDrag();return;}
-  const to=dropAt(e.clientX,e.clientY),id=drag.p.id,number=drag.number;
+  const to=dropAt(e.clientX,e.clientY),id=drag.p.id,number=drag.number,sp=drag.sp;
   // the click that follows a drag must not open the player card
   const eat=c=>{c.stopPropagation();c.preventDefault();};
   addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),0);
   endDrag();
-  if(to){if(number)setNumber(id,+to.dataset.numdrop);else setSlot(+to.dataset.drop,id);save();render();}
+  if(to&&sp){setSpecial(to.dataset.spdrop,id);specialChanged();}
+  else if(to){if(number)setNumber(id,+to.dataset.numdrop);else setSlot(+to.dataset.drop,id);
+   // during a match the window is redrawn and the team on the floor changes with it
+   if(inWindow)specialChanged();else{save();render();}}
  });
  document.addEventListener('pointercancel',endDrag);
 }

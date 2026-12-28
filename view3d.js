@@ -1,7 +1,8 @@
 // 3D view of the match, drawn with three.js
-const CAMERAS=['TV','Behind goal','Overhead'];
-let camera=0,three=null,figures=[],referees=[],ballMesh,focus=0;
-const U=20,to3=(x,y)=>[(x-W/2)/U,(y-GY)/U];
+const CAMERAS=['TV','Behind goal','Overhead','Close-up'];
+let camera=0,three=null,figures=[],referees=[],ballMesh,ballRing,focus=0;
+// PLAYER: a figure as tall as 1.82 m on this rink
+const BALL=.045,PLAYER=.8,U=20,to3=(x,y)=>[(x-W/2)/U,(y-GY)/U];
 
 const paint=color=>new THREE.MeshLambertMaterial({color});
 function add(parent,geo,mat,x,y,z){
@@ -23,77 +24,146 @@ function initView(){
  if(typeof THREE==='undefined')return false;
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});}catch(e){return false;}
- renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1018);
  scene.add(new THREE.HemisphereLight(0xffffff,0x304050,.75));
  const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(8,30,14);sun.castShadow=true;
  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:20,bottom:-20});scene.add(sun);
- ballMesh=add(scene,new THREE.SphereGeometry(.28,14,10),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x777777}),0,.28,0);
+ ballMesh=add(scene,new THREE.SphereGeometry(BALL,14,10),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xaaaaaa}),0,BALL,0);
+ // a small ring on the floor makes the ball easy to find
+ ballRing=add(scene,new THREE.RingGeometry(.17,.24,28),new THREE.MeshBasicMaterial({color:0xffffff}),0,.03,0);ballRing.rotation.x=-Math.PI/2;ballRing.castShadow=false;
  three={renderer,scene,cam:new THREE.PerspectiveCamera(45,16/9,.5,300),players:new THREE.Group()};
  scene.add(three.players);
  referees=[-1,1].map(referee);
  return true;
 }
 function figure(p){
- const root=new THREE.Group(),body=new THREE.Group();root.add(body);
- const shirt=paint(p.t?(p.gk?0x8f1f1a:0xe5342b):(p.gk?0xb07d00:0xffc400)),skin=paint(0xd9a98a),black=paint(0x1c232c);
- const legs=[-.25,.25].map(z=>{
-  const hip=new THREE.Group();hip.position.set(0,p.gk?.65:1.05,z);body.add(hip);
-  add(hip,new THREE.CylinderGeometry(.16,.13,p.gk?.6:1,8),black,0,p.gk?-.3:-.5,0);return hip;
- });
- const top=p.gk?1.25:1.7;
- add(body,new THREE.CylinderGeometry(p.gk?.55:.45,p.gk?.45:.34,1.15,10),shirt,0,top,0);
- add(body,new THREE.SphereGeometry(.33,14,10),skin,0,top+.92,0);
- for(const z of[-.55,.55]){const arm=add(body,new THREE.CylinderGeometry(.11,.11,.85,6),shirt,.3,top+.1,z);arm.rotation.z=.8;}
- if(!p.gk){
-  // the figure faces +x, so the stick reaches forward, on the side it is held
-  const side=p.hand==='R'?.35:-.35;
-  const shaft=add(body,new THREE.CylinderGeometry(.05,.05,1.75,6),black,.72,.78,side);shaft.rotation.z=.75;
-  add(body,new THREE.BoxGeometry(.42,.16,.08),paint(0xffffff),1.4,.12,side);
- }
+ const root=new THREE.Group();
+ const kit=kitFor(p),shirt=soft(kit.body);
+ // the torso carries the picture of the shirt: its front faces the way the player does
+ let jersey=shirt;
+ if(kit.canvas){const map=new THREE.CanvasTexture(kit.canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
+ const look={side:p.hand==='R'?1:-1,seed:nameHash(p.name),jersey,sleeve:soft(kit.sleeve),shorts:soft(kit.shorts),
+  socks:soft(p.gk?kit.shorts:kit.body,.95),shoes:soft(0x1c232c,.45),helmet:soft(kit.body,.3),pad:soft(0x2b313c),glove:soft(0x1c232c,.6)};
+ const h=human({pose:p.gk?'keeper':'stick',...look});
+ const body=h.body;root.add(body);body.scale.setScalar(PLAYER);
+ // the goalkeeper also has a standing self, for when he has the ball in his hands
+ let up=null;
+ if(p.gk){const standing=human({pose:'keeperup',...look});up=standing;up.body.scale.setScalar(PLAYER);up.body.visible=false;root.add(up.body);}
  const tag=texture(256,64,g=>{
   g.font='600 34px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.lineWidth=7;g.strokeStyle='#0b1420';const w=p.name.split(' '),n=w[0]+' '+w.pop();g.strokeText(n,128,32);g.fillStyle='#fff';g.fillText(n,128,32);
  });
  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tag,depthTest:false}));
- label.scale.set(3.2,.8,1);label.position.y=top+1.75;root.add(label);
- const ring=add(root,new THREE.RingGeometry(.75,.95,28),new THREE.MeshBasicMaterial({color:0xffffff}),0,.04,0);ring.rotation.x=-Math.PI/2;ring.castShadow=false;
+ label.scale.set(2.8,.7,1);label.position.y=p.gk?2.3:2.9;root.add(label);
  three.players.add(root);
- return{id:p.id,root,body,legs,ring,angle:p.t?Math.PI:0,stride:0};
+ // turn first, then lean and dive in the player's own directions
+ body.rotation.order='YXZ';
+ return{id:p.id,worn:kitVersion,root,label,body,up,upper:h.upper,legs:h.legs,knees:h.knees,limbs:h.limbs,stick:h.swing,hold:h.hold,poses:h.poses,side:p.hand==='R'?1:-1,neck:h.neck,turn:0,lean:0,dive:0,high:0,jump:0,angle:p.t?Math.PI:0,stride:0};
 }
 function referee(side){
  const root=new THREE.Group(),shirt=paint(0x2fb457),black=paint(0x1c232c);
- for(const z of[-.22,.22])add(root,new THREE.CylinderGeometry(.14,.12,1,8),black,0,.5,z);
- add(root,new THREE.CylinderGeometry(.38,.3,1.1,10),shirt,0,1.55,0);
- add(root,new THREE.SphereGeometry(.3,12,8),paint(0xd9a98a),0,2.35,0);
+ const body=human({pose:'stand',seed:side>0?913:5311,jersey:shirt,sleeve:shirt,shorts:black,socks:black,shoes:black}).body;body.scale.setScalar(PLAYER);root.add(body);
+ root.rotation.y=side*Math.PI/2;
  three.scene.add(root);return{root,side,x:side*6};
 }
-function startView(level,club){
+function startView(level,club,venue){
  const ok=initView();
  $('stage').classList.toggle('flat',!ok);
- if(!ok){$('feed').innerHTML='<li>3D graphics could not start. Use Skip to result.</li>';return;}
- buildArena(three.scene,level,club);
+ if(!ok){$('banner').textContent='3D graphics could not start. Use Skip to result.';$('banner').className='show';return;}
+ buildArena(three.scene,level,club,venue,matchKits.sides.map(s=>s.out.body));
  // free the previous match's figures
  disposeAll(three.players);three.players.clear();
  figures=players.map(figure);focus=0;
 }
 function drawView(dt){
  if(!three)return;
- const moving=state==='play';
+ const moving=state==='play'||state==='shot';
  players.forEach((p,i)=>{
   // a line change brings a new player to this place
-  if(figures[i].id!==p.id){const old=figures[i];disposeAll(old.root);three.players.remove(old.root);figures[i]=Object.assign(figure(p),{angle:old.angle});}
+  if(figures[i].id!==p.id||figures[i].worn!==kitVersion){
+   const old=figures[i];disposeAll(old.root);three.players.remove(old.root);
+   figures[i]=Object.assign(figure(p),{angle:old.angle,stride:old.stride,lean:old.lean,dive:old.dive,high:old.high,jump:old.jump});
+  }
   const f=figures[i],[x,z]=to3(p.x,p.y),v=moving?Math.hypot(p.vx,p.vy):0;
-  f.root.position.set(x,0,z);
+  f.root.position.set(x,0,z);f.root.visible=!p.hide;
   // turn smoothly towards the running direction
   const want=-Math.atan2(p.fy,p.fx),diff=Math.atan2(Math.sin(want-f.angle),Math.cos(want-f.angle));
   f.angle+=diff*Math.min(1,dt*12);f.body.rotation.y=f.angle;
   f.stride+=v*dt*.06*(speed>1?.6:1);
-  const swing=Math.sin(f.stride)*Math.min(.8,v/220);
-  f.legs[0].rotation.z=swing;f.legs[1].rotation.z=-swing;
-  f.ring.visible=ball.owner===p;
+  const swing=Math.sin(f.stride)*Math.min(.7,v/230),lift=Math.min(1,v/170);
+  // thighs swing, and the knee folds as the leg comes forward again
+  f.legs.forEach((leg,k)=>{const s=k?-1:1;leg.rotation.z=.35+swing*s;f.knees[k].rotation.z=-.7-Math.max(0,Math.cos(f.stride)*s)*.9*lift;});
+  // lean into a sprint, bob with each stride
+  f.lean+=((p.gk?0:-Math.min(.26,v/900))-f.lean)*Math.min(1,dt*8);f.body.rotation.z=f.lean;
+  f.body.position.y=PLAYER*Math.abs(Math.cos(f.stride))*Math.min(.09,v/2500);
+  // with the ball he lifts his head and looks from one side to the other
+  if(f.neck){
+   let turn=0;
+   if(ball.owner===p&&p.look!==undefined){const d=-p.look-f.angle;turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.35,1.35);}
+   f.neck.rotation.y+=(turn-f.neck.rotation.y)*Math.min(1,dt*9*Math.max(1,speed));
+  }
+  // the stick sweeps through a pass or a shot
+  if(f.stick){
+   const holds=ball.owner===p,k=p.swing>0?1-p.swing/.3:1,hand=p.hand==='R'?1:-1;
+   // the blade stays on the ball, so the arms turn with it when the carrier shields
+   let want=p.swing>0?hand*(Math.sin(k*Math.PI*2)*.55):Math.sin(f.stride*.5)*.04;
+   if(holds&&!(p.swing>0))want=-((p.side||0)-f.side*.4)+Math.sin(f.stride*.5)*.06;
+   f.turn+=(want-f.turn)*Math.min(1,dt*16*Math.max(1,speed));
+   f.stick.rotation.y=f.turn;f.upper.rotation.y=f.turn*.6;
+   const pose=p.swing>0?'two':!holds&&p.one>0?'reach':holds&&p.guard?'guard':'two';
+   for(const[name,g]of Object.entries(f.poses))g.visible=name===pose;
+   // body low over the ball when protecting it, stretched forward when reaching
+   f.upper.rotation.z=pose==='reach'?-.55:pose==='guard'?-.42:-.24;
+   f.hold.rotation.set(-f.body.rotation.x,0,-f.body.rotation.z);
+   // leaning lowers the shoulders a little: raise the arms by as much
+   f.hold.position.y=f.hold.userData.y+.015+2.25*(1-Math.cos(f.body.rotation.z));
+  }
+  // the goalkeeper throws himself towards a shot coming his way
+  if(p.gk){
+   // a shot on its way: he slides across on his knees and puts a hand or a leg to it
+   const coming=ball.shot===1-p.t&&!ball.owner&&dist(p,ball)<170;
+   const lateral=-(ball.x+ball.vx*.15-p.x)*p.fy+(ball.y+ball.vy*.15-p.y)*p.fx;
+   const aim=p.save?p.save.side:coming?clamp(lateral/40,-1,1):0;
+   const high=p.save?p.save.high:coming&&(ball.h||0)+(ball.vh||0)*.1>.55;
+   const quick=Math.min(1,dt*(aim?18:7)*Math.max(1,speed));
+   f.dive+=(aim-f.dive)*quick;f.high+=((high?1:0)-f.high)*quick;
+   const out=Math.abs(f.dive),way=f.dive<0?0:1;
+   f.body.rotation.x=f.dive*.24;
+   // off the floor when he has to jump for it
+   f.jump+=((p.save?.jump?(p.save.high?.62:.14):0)-f.jump)*Math.min(1,dt*13*Math.max(1,speed));
+   if(p.save?.jump)f.body.rotation.x=f.dive*.55;
+   f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.16+f.jump,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
+   f.limbs.arms.forEach((g,k)=>{
+    const s=k?1:-1,near=k===way?out:0,other=k===way?0:out;
+    // the near hand goes to the ball, up or down; the other one comes across to help
+    g.rotation.set(-s*near*(f.high*1.25-(1-f.high)*.5),-s*near*.75+s*other*.45,near*f.high*.3);
+    g.scale.setScalar(1+near*.14);
+   });
+   f.limbs.legs.forEach((g,k)=>{
+    const s=k?1:-1,near=k===way?out*(1-f.high*.7):0;
+    // for a low ball the leg on that side shoots out along the floor
+    g.rotation.set(0,-s*near*.95,0);g.scale.set(1+near*.1,1,1+near*.3);
+   });
+   // on his feet with the ball, and while he walks off to the bench or back to his goal
+   const running=p.leaving||p.coming,stands=running||ball.owner===p&&p.hold>.45||p.swing>0;
+   f.up.legs.forEach((leg,k)=>{const s=k?-1:1,go=running?lift:0;leg.rotation.z=.35+swing*s*go;f.up.knees[k].rotation.z=-.7-Math.max(0,Math.cos(f.stride)*s)*.9*go;});
+   if(running){f.body.position.set(0,0,0);f.up.body.position.y=PLAYER*Math.abs(Math.cos(f.stride))*Math.min(.09,v/2500);}else f.up.body.position.y=0;
+   f.body.visible=!stands;f.up.body.visible=stands;f.label.position.y=stands?2.9:2.3;f.up.body.rotation.y=f.angle;
+   f.up.poses.throw.visible=!running&&p.swing>0;f.up.poses.run.visible=!!running;f.up.poses.hold.visible=!running&&!(p.swing>0);
+  }
  });
- const[bx,bz]=to3(ball.x,ball.y);ballMesh.position.set(bx,.28,bz);
+ const[bx,bz]=to3(ball.x,ball.y);ballMesh.position.set(bx,BALL+(ball.h||0),bz);
+ // a ball being carried lies on the blade of the stick
+ const carrier=figures[players.indexOf(ball.owner)];
+ if(carrier){
+  // on the blade of a stick, or in the goalkeeper's hands
+  carrier.root.updateMatrixWorld(true);
+  if(carrier.stick){Object.values(carrier.poses).find(g=>g.visible).userData.spot.getWorldPosition(ballMesh.position);ballMesh.position.y=BALL;}
+  else if(carrier.up.body.visible)carrier.up.poses.hold.userData.spot.getWorldPosition(ballMesh.position);
+  else carrier.body.localToWorld(ballMesh.position.set(.62,.95,0));
+ }
+ ballRing.position.set(ballMesh.position.x,.03,ballMesh.position.z);
  // the two referees follow play along opposite sides
  for(const r of referees){
   if(moving)r.x+=(clamp(bx+r.side*5,-19,19)-r.x)*Math.min(1,dt*1.5*speed);
@@ -110,6 +180,7 @@ function drawView(dt){
  if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix();}
  if(camera===0){cam.position.set(focus*.7,17,27);cam.lookAt(focus*.8,0,.6);}
  else if(camera===1){cam.position.set(-38+focus*.35,13,0);cam.lookAt(focus*.5+4,0,bz*.2);}
+ else if(camera===3){cam.position.set(focus,5.2,bz*.5+10.5);cam.lookAt(focus,1.3,bz*.6);}
  else{const k=Math.max(1,1.75/cam.aspect);cam.position.set(0,44*k,6);cam.lookAt(0,0,.5);}
  renderer.render(scene,cam);
 }

@@ -38,8 +38,6 @@ function planBoard(t){
  return`<svg class="board" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t.formation}, ${t.mentality}"><rect class="rink" x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" rx="${RC}"/><path d="M${W/2} ${M}V${H-M}"/>${GX.map((x,i)=>`<rect class="goal" x="${i?x:x-GD}" y="${GY-GW}" width="${GD}" height="${2*GW}"/>`).join('')}${dots}</svg>`;
 }
 const tacticsScreen=()=>`<small>Each line plays its own way while it is on the floor. The board shows where it stands, attacking to the right.</small><div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(G.tactics[l])}${Object.entries(TACTIC).map(([k,[label,how]])=>`<label class="plan"><span>${label}</span>${pickList(l,k)}</label><small>${how[G.tactics[l][k]]}</small>${sidesText(k,G.tactics[l][k])}`).join('')}</div>`).join('')}</div>`;
-// the short form used beside a running match
-const liveLines=()=>[0,1,2].map(l=>`<div class="row"><b>Line ${l+1}</b>${Object.keys(TACTIC).map(k=>`<label>${TACTIC[k][0]} ${pickList(l,k)}</label>`).join('')}</div>`).join('');
 function bindPlans(root,after){
  root.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{G.tactics[+s.dataset.line][s.dataset.k]=s.value;save();after(s);});
 }
