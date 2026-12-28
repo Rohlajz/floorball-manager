@@ -1,6 +1,6 @@
 TEAM KITS
 
-Each folder has home.svg, away.svg and goalie.svg (front on the left, back on the right).
+Each folder has home.png, away.png and goalie.png (front on the left, back on the right).
 
 Superliga
   1. SC Vítkovice  ->  kits/superliga/1-sc-vitkovice/

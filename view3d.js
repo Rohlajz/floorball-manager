@@ -123,8 +123,9 @@ function drawView(dt){
   if(p.gk){
    // a shot on its way: he slides across on his knees and puts a hand or a leg to it
    const coming=ball.shot===1-p.t&&!ball.owner&&dist(p,ball)<170;
-   const lateral=-(ball.x+ball.vx*.15-p.x)*p.fy+(ball.y+ball.vy*.15-p.y)*p.fx;
-   const aim=p.save?p.save.side:coming?clamp(lateral/40,-1,1):0;
+   // he goes by where the ball will pass him, not by where it is now
+   const when=coming&&Math.abs(ball.vx)>60?(p.x-ball.x)/ball.vx:-1,need=when>0?ball.y+ball.vy*when-p.y:0;
+   const aim=p.save?p.save.side:when>0?clamp(need*p.fx/40,-1,1):0;
    const high=p.save?p.save.high:coming&&(ball.h||0)+(ball.vh||0)*.1>.55;
    const quick=Math.min(1,dt*(aim?18:7)*Math.max(1,speed));
    f.dive+=(aim-f.dive)*quick;f.high+=((high?1:0)-f.high)*quick;

@@ -60,10 +60,27 @@ function setupKits(teams,home){
 function kitColours(){
  matchKits.sides.forEach((s,t)=>$('match').style?.setProperty('--t'+t,s.out.body));
 }
-// what one player wears; a drawn shirt carries his own name and number
+// the wearer's name and number printed onto the shirt of a kit picture
+function stampShirt(shirt,name,label,p){
+ const c=document.createElement('canvas');c.width=shirt.width;c.height=shirt.height;
+ const x=c.getContext('2d');x.drawImage(shirt,0,0);
+ x.textAlign='center';x.lineJoin='round';x.strokeStyle='#111';x.fillStyle='#fff';x.lineWidth=1.2;
+ // the same units as the drawing of a kit: each half of the texture shows 64 by 96 of them
+ for(const r of kitPrint(name,label,p)){
+  x.setTransform(4,0,0,256/96,(r.back?256:0)-18*4,-14*256/96);
+  x.font=`900 ${r.size}px Inter,"Segoe UI",sans-serif`;
+  x.strokeText(r.t,r.x,r.y,r.width);x.fillText(r.t,r.x,r.y,r.width);
+ }
+ return c;
+}
+// what one player wears, with his own name and number
 function kitFor(p){
  const s=matchKits.sides[p.t],keeper=!!p.gk,kit=keeper?s.keeper:s.out,label=keeper?'Goalie':s.label;
- if(kit.canvas)return kit;
+ if(kit.canvas){
+  const own='file|'+label+'|'+p.name+'|'+p.num;
+  if(!s.textures.has(own))s.textures.set(own,stampShirt(kit.canvas,s.name,label,p));
+  return{...kit,canvas:s.textures.get(own)};
+ }
  const id=label+'|'+p.name+'|'+p.num;
  if(!s.textures.has(id)){
   s.textures.set(id,null);

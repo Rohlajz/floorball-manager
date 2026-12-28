@@ -1,9 +1,8 @@
 {
- "version": "2026-12-28.2349",
+ "version": "2026-12-29.0017",
  "notes": [
-  "Two scouts you can send on missions",
-  "Better goalkeeper saves and smarter passing",
-  "New scoreboard, fans and match statistics",
-  "Stricter 3 metre rule on free hits"
+  "Kits show each player's own name and squad number",
+  "Kit files are now PNG pictures",
+  "New pass-back rule for goalkeepers"
  ]
 }

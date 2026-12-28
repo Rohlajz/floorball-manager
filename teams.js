@@ -160,6 +160,16 @@ function kitBadge(name,x,y){
  const html=crest(name,9),url=LOGOS.get(name);
  return url?`<image href="${url}" x="${x}" y="${y}" width="14" height="14"/>`:`<g transform="translate(${x} ${y})">${html}</g>`;
 }
+// the wearer's name and number, for a kit that is a picture: where they go on each half
+function kitPrint(name,label,player){
+ if(!player)return[];
+ const surname=player.name.split(' ').pop().toUpperCase(),num=String(player.num||(label==='Goalie'?1:10));
+ const own=name==='Tatran Střešovice'&&label==='Goalie';
+ return[{back:false,t:num,x:37,y:32,size:8,width:11},
+  {back:true,t:surname,x:50,y:own?68:38,size:own?11:9,width:own?40:48},
+  {back:true,t:num,x:50,y:own?54:73,size:own?28:34,width:own?40:46}];
+}
+const kitPicture=(file,label,print)=>`<svg class="kitfile" viewBox="0 0 206 186" role="img" aria-label="${label} kit"><image href="${file}" width="206" height="186"/><g stroke="#111" stroke-width="1.2" paint-order="stroke">${print.map(r=>kitText(r.t,r.x+(r.back?106:0),r.y,r.size,r.width,'#fff',900)).join('')}</g></svg>`;
 // who is on the back: the club's best grown-up player for that position
 function kitPlayer(list,keeper,name){
  const fit=list.filter(p=>!!p.gk===keeper&&p.age>=18).sort((a,b)=>rating(b)-rating(a));
@@ -173,8 +183,8 @@ function kitSvg(name,label,[body,trim],art,player,back){
  const legs=goalie?GOALIE_PANTS:KIT_SHORTS,lower=art?.shorts||(goalie?body:trim);
  const ink=inkOn(body),low=inkOn(lower),edge=d=>kitLine(d,'#aab2c2',.8);
  const lines=(rows,width)=>rows.map(([t,y,size])=>kitMark(t,50,y,size,width,ink,800)).join('');
- // Kříž wears 45 on the shirt in the photo
- const num=tatran&&goalie&&player?.name.endsWith(' Kříž')?45:player?.num||(goalie?1:10);
+ // his number from the squad numbers
+ const num=player?.num||(goalie?1:10);
  let print;
  if(back){
   const surname=player?player.name.split(' ').pop().toUpperCase():'';
@@ -203,6 +213,13 @@ let kitTimer=0;
 // a kit file that came with the game carries a mark of its own content; while that still fits,
 // the file is untouched and the card draws the kit itself, with today's names and numbers
 const kitUntouched=text=>{const m=text.match(/ data-made="(\d+)"/);return!!m&&nameHash(text.replace(m[0],'').replace(/\s/g,''))===+m[1];};
+// the same for the png files that came with the game: kits/made.json holds a mark of each
+let kitMade=null;
+const byteHash=bytes=>{let h=2166136261;for(const x of bytes)h=Math.imul(h^x,16777619);return h>>>0;};
+function kitShipped(url){
+ kitMade=kitMade||fetch('kits/made.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ return Promise.all([kitMade,fetch(url,{cache:'no-cache'}).then(r=>r.arrayBuffer())]).then(([made,file])=>made[url]===byteHash(new Uint8Array(file))).catch(()=>false);
+}
 function kitBase(name,label){
  const team=logoFile(name),league=Object.keys(KIT_FOLDERS).find(l=>KIT_FOLDERS[l].split(' ').includes(team))
   ||logoFile(divOf(G.clubs.find(c=>c.name===name).div).name);
@@ -214,7 +231,10 @@ function kitLoad(name,label){
  const base=kitBase(name,label);
  return new Promise(done=>{
   const attempt=([ext,...rest])=>{
-   if(ext){const img=new Image(),url=`${base}.${ext}`;img.onload=()=>done(url);img.onerror=()=>attempt(rest);img.src=url;return;}
+   if(ext){const img=new Image(),url=`${base}.${ext}`;img.onload=()=>{
+    if(ext!=='png'||!location.protocol.startsWith('http'))return done(url);
+    kitShipped(url).then(same=>same?attempt(rest):done(url));
+   };img.onerror=()=>attempt(rest);img.src=url;return;}
    if(!location.protocol.startsWith('http'))return done(null);
    fetch(base+'.svg').then(r=>r.ok?r.text():null).then(t=>done(t&&!kitUntouched(t)?base+'.svg':null)).catch(()=>done(null));
   };
@@ -233,5 +253,5 @@ function kitFile(name,label){
 
 function kitRow(name,list){
  const k=kitsOf(name);
- return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?`<img class="kitfile" src="${file}" alt="${label} kit">`:[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div><small>${name==='Tatran Střešovice'?'Sponsor names from your photos':'Made-up sponsors'}${k.keeper?'':` · ${k.known?'goalie':'real kit'} colours not confirmed`}</small>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
+ return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?kitPicture(file,label,kitPrint(name,label,p)):[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div><small>${name==='Tatran Střešovice'?'Sponsor names from your photos':'Made-up sponsors'}${k.keeper?'':` · ${k.known?'goalie':'real kit'} colours not confirmed`}</small>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
 }
