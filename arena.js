@@ -29,7 +29,7 @@ function rinkTexture(club,floor='#2b73b5'){
   }
   // face-off dots
   g.fillStyle='#fff';
-  for(const x of[GX[0],W/2,GX[1]])for(const y of[M+CORNER,H-M-CORNER]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}
+  for(const x of[GX[0],GX[1]])for(const y of[M+CORNER,H-M-CORNER]){g.beginPath();g.arc(x,y,3,0,7);g.fill();}
   g.beginPath();g.arc(W/2,GY,5,0,7);g.fill();
  });
 }

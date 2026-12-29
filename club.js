@@ -171,10 +171,11 @@ function hud(){
  $('done').style.display=ended?'':'none';
  // when it is over the full statistics take the place of the live ones
  for(const id of['stats'])$(id).style.display=ended?'none':'';
- for(const id of['pause','speed','skip','pull','plansbtn'])$(id).style.display=ended?'none':'';
+ for(const id of['pause','speed','skip','period','pull','plansbtn'])$(id).style.display=ended?'none':'';
  $('pause').textContent=state==='pause'?'▶ Play':'❚❚ Pause';
  for(const b of $('speed').querySelectorAll('button'))b.classList.toggle('on',+b.dataset.speed===speed);
  $('pull').textContent=pulled[0]?'Return goalie':'Pull goalie';$('pull').classList.toggle('on',pulled[0]);
+ $('period').disabled=!!shootout;
  $('pull').disabled=!!(shot||shootout);$('pull').title=$('pull').disabled?'Not available during a penalty shot':'';
  // the statistics pop up in their own window; it can be closed and opened again
  if(ended&&!$('report').innerHTML)$('report').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Match statistics"><button class="close" data-shut="1" aria-label="Close">✕</button>${matchReport()}</div>`;
@@ -397,6 +398,7 @@ $('speed').onclick=e=>{const v=+e.target.dataset.speed;if(v)speed=v;e.target.blu
 $('pull').onclick=e=>{pullGoalie(0,!pulled[0]);e.target.blur();};
 $('cam').onclick=e=>{camera=(camera+1)%CAMERAS.length;e.target.blur();};
 $('skip').onclick=()=>{finishNow();};
+$('period').onclick=()=>{finishPeriod();};
 $('plansbtn').onclick=e=>{e.target.blur();openPlans();};
 $('plans').onclick=e=>{const tab=e.target.closest('[data-spsit],[data-spunit],[data-planset],[data-plantab],[data-planline]');if(tab){const d=tab.dataset;if(d.spsit){spKind=d.spsit;planSet='special';}else if(d.spunit!==undefined)spUnit=+d.spunit;else if(d.planset)planSet=d.planset;else if(d.planline!==undefined)planLine=+d.planline;else planTab=d.plantab;specialChanged();return;}const sort=e.target.closest('[data-sort]');if(sort){chooseSort(sort.dataset.sort);specialChanged();return;}if(e.target===$('plans')||e.target.closest('[data-shut]'))closePlans();};
 $('statsbtn').onclick=e=>{$('report').classList.remove('closed');e.target.blur();};

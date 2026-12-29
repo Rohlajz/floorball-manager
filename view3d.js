@@ -1,6 +1,6 @@
 // 3D view of the match, drawn with three.js
 const CAMERAS=['TV','Behind goal','Overhead','Close-up'];
-let camera=0,three=null,figures=[],referees=[],ballMesh,ballRing,focus=0;
+let camera=0,three=null,figures=[],referees=[],ballMesh,ballRing,focus=0,focusZ=0;
 // PLAYER: a figure as tall as 1.82 m on this rink
 const BALL=.045,PLAYER=.8,U=20,to3=(x,y)=>[(x-W/2)/U,(y-GY)/U];
 
@@ -34,7 +34,7 @@ function initView(){
  ballRing=add(scene,new THREE.RingGeometry(.17,.24,28),new THREE.MeshBasicMaterial({color:0xffffff}),0,.03,0);ballRing.rotation.x=-Math.PI/2;ballRing.castShadow=false;
  three={renderer,scene,cam:new THREE.PerspectiveCamera(45,16/9,.5,300),players:new THREE.Group()};
  scene.add(three.players);
- referees=[-1,1].map(referee);
+ referees=[];
  return true;
 }
 function figure(p){
@@ -61,11 +61,32 @@ function figure(p){
  body.rotation.order='YXZ';
  return{id:p.id,worn:kitVersion,root,label,body,up,upper:h.upper,legs:h.legs,knees:h.knees,limbs:h.limbs,stick:h.swing,hold:h.hold,poses:h.poses,side:p.hand==='R'?1:-1,neck:h.neck,turn:0,lean:0,dive:0,high:0,jump:0,angle:p.t?Math.PI:0,stride:0};
 }
+// two referees in one colour, the one that differs most from every shirt on the floor
+const REF_KITS={green:'#2fb457',yellow:'#ffd21f',purple:'#7b3fbf',black:'#22252b',blue:'#1f5fbf'};
+const REF_PICS=new Map();
+function refColour(){
+ const worn=matchKits.sides.flatMap(s=>[s.out.body,s.keeper.body]);
+ // blue counts for a little less, as the floor is blue too
+ return Object.keys(REF_KITS).map(n=>[n,Math.min(...worn.map(c=>kitGap(REF_KITS[n],c)))*(n==='blue'?.75:1)]).sort((x,y)=>y[1]-x[1])[0][0];
+}
+// website copy only: the shirt comes from kits/referees/<colour>.png, front on the left
+function refPicture(name){
+ if(REF_PICS.has(name))return REF_PICS.get(name);
+ REF_PICS.set(name,null);
+ if(!window.claude&&location.protocol.startsWith('http'))picture(`kits/referees/${name}.png`).then(img=>{
+  if(!img)return;
+  const w=img.naturalWidth,h=img.naturalHeight,view=w*100/206;
+  REF_PICS.set(name,shirtCanvas([img,0,view,h],[img,w-view,view,h],REF_KITS[name]));kitVersion++;
+ });
+ return null;
+}
 function referee(side){
- const root=new THREE.Group(),shirt=paint(0x2fb457),black=paint(0x1c232c);
- const body=human({pose:'stand',seed:side>0?913:5311,jersey:shirt,sleeve:shirt,shorts:black,socks:black,shoes:black}).body;body.scale.setScalar(PLAYER);root.add(body);
- root.rotation.y=side*Math.PI/2;
- three.scene.add(root);return{root,side,x:side*6};
+ const name=refColour(),canvas=refPicture(name),root=new THREE.Group(),shirt=soft(REF_KITS[name]),black=soft(0x1c232c);
+ let jersey=shirt;
+ if(canvas){const map=new THREE.CanvasTexture(canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
+ const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black});
+ h.body.scale.setScalar(PLAYER);root.add(h.body);
+ three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,worn:kitVersion,x:side*7,stride:0};
 }
 function startView(level,club,venue){
  const ok=initView();
@@ -74,7 +95,9 @@ function startView(level,club,venue){
  buildArena(three.scene,level,club,venue,matchKits.sides.map(s=>s.out.body));
  // free the previous match's figures
  disposeAll(three.players);three.players.clear();
- figures=players.map(figure);focus=0;
+ figures=players.map(figure);focus=0;focusZ=0;
+ for(const r of referees){disposeAll(r.root);three.scene.remove(r.root);}
+ referees=[-1,1].map(referee);
 }
 function drawView(dt){
  if(!three)return;
@@ -94,6 +117,8 @@ function drawView(dt){
   const swing=Math.sin(f.stride)*Math.min(.7,v/230),lift=Math.min(1,v/170);
   // thighs swing, and the knee folds as the leg comes forward again
   f.legs.forEach((leg,k)=>{const s=k?-1:1;leg.rotation.z=.35+swing*s;f.knees[k].rotation.z=-.7-Math.max(0,Math.cos(f.stride)*s)*.9*lift;});
+  // a foot put to the ball
+  if(p.kick>0){f.legs[0].rotation.z=1.05;f.knees[0].rotation.z=-.25;}
   // lean into a sprint, bob with each stride
   f.lean+=((p.gk?0:-Math.min(.26,v/900))-f.lean)*Math.min(1,dt*8);f.body.rotation.z=f.lean;
   f.body.position.y=PLAYER*Math.abs(Math.cos(f.stride))*Math.min(.09,v/2500);
@@ -165,21 +190,29 @@ function drawView(dt){
   else carrier.body.localToWorld(ballMesh.position.set(.62,.95,0));
  }
  ballRing.position.set(ballMesh.position.x,.03,ballMesh.position.z);
- // the two referees follow play along opposite sides
- for(const r of referees){
-  if(moving)r.x+=(clamp(bx+r.side*5,-19,19)-r.x)*Math.min(1,dt*1.5*speed);
-  r.root.position.set(r.x,0,r.side*12.4);
- }
+ // the two referees move with the play, always diagonally across the floor from each other
+ referees.forEach((r,k)=>{
+  if(r.worn!==kitVersion){disposeAll(r.root);three.scene.remove(r.root);r=referees[k]=Object.assign(referee(r.side),{x:r.x,stride:r.stride});}
+  const was=r.x;
+  if(moving)r.x+=(clamp(bx,-13,13)+r.side*7-r.x)*Math.min(1,dt*1.6*speed);
+  const z=r.side*10.6,v=Math.abs(r.x-was)/Math.max(dt,.001);
+  r.stride+=Math.abs(r.x-was)*2.2;
+  const swing=Math.sin(r.stride)*Math.min(.6,v/8);
+  r.legs.forEach((leg,n)=>{leg.rotation.z=swing*(n?-1:1);});
+  r.root.position.set(r.x,0,z);
+  // he keeps his eyes on the ball
+  r.root.rotation.y=-Math.atan2(bz-z,bx-r.x);
+ });
  updateScoreboard();
  const{renderer,scene,cam}=three,el=$('c'),w=el.clientWidth,h=el.clientHeight;
  if(!w||!h)return;
  const size=renderer.getSize(new THREE.Vector2());
  if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
- focus+=(bx-focus)*Math.min(1,dt*3*speed);
+ focus+=(bx-focus)*Math.min(1,dt*3*speed);focusZ+=(bz-focusZ)*Math.min(1,dt*2*speed);
  // narrow screens need a wider angle to keep the play in frame
  const fov=Math.max(38,2*Math.atan(.62/cam.aspect)*180/Math.PI);
  if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix();}
- if(camera===0){cam.position.set(focus*.7,17,27);cam.lookAt(focus*.8,0,.6);}
+ if(camera===0){cam.position.set(focus*.75,14.5,22.8+focusZ*.25);cam.lookAt(focus*.85,0,.6+focusZ*.35);}
  else if(camera===1){cam.position.set(-38+focus*.35,13,0);cam.lookAt(focus*.5+4,0,bz*.2);}
  else if(camera===3){cam.position.set(focus,5.2,bz*.5+10.5);cam.lookAt(focus,1.3,bz*.6);}
  else{const k=Math.max(1,1.75/cam.aspect);cam.position.set(0,44*k,6);cam.lookAt(0,0,.5);}
