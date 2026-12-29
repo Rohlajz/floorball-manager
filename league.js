@@ -67,7 +67,7 @@ function nextGames(i){
 }
 function simulate(a,b){
  const d=(clubRating(a)-clubRating(b))/5;
- let x=poisson(clamp(5+d,1,10)),y=poisson(clamp(5-d,1,10));
+ let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
  record(a,b,x,y,ot);logGame(a,b,x,y,ot);

@@ -45,8 +45,9 @@ const seniorSeries={over:s=>over(s),winner:s=>winner(s)};
 function bracketBox(s,x,y,named,kind=seniorSeries){
  const style=`left:${x}px;top:${y}px`;
  if(!s)return`<div class="bbox tbd" style="${style}"><small>To be decided</small></div>`;
- const row=(i,w)=>`<div class="${kind.over(s)&&kind.winner(s)!==i?'out':''}"><span>${clubName(i)}</span><b>${w}</b></div>`;
- return`<div class="bbox${s.a===0||s.b===0?' own':''}${named?'':' plain'}" style="${style}">${named?`<small>${s.name}</small>`:''}${row(s.a,s.wa)}${row(s.b,s.wb)}</div>`;
+ const label=kind.name||clubName,own=kind.own?kind.own(s):s.a===0||s.b===0;
+ const row=(i,w)=>`<div class="${kind.over(s)&&kind.winner(s)!==i?'out':''}"><span>${label(i)}</span><b>${w}</b></div>`;
+ return`<div class="bbox${own?' own':''}${named?'':' plain'}" style="${style}">${named?`<small>${s.name}</small>`:''}${row(s.a,s.wa)}${row(s.b,s.wb)}</div>`;
 }
 // before the play-offs: the shape of the bracket with every series still open
 function bracketPreview(d){
@@ -79,7 +80,8 @@ function drawBracket(title,cols,named,kind){
 function bracketList(d){
  return bracketParts(d).map(part=>drawList(part.title,bracketColumns(part),part.named)).join('');
 }
-function drawList(title,columns,named){
+function drawList(title,columns,named,kind={}){
+ const label=kind.name||clubName,own=kind.own||(s=>s.a===0||s.b===0);
  const cols=columns.map(c=>({...c,list:c.list.filter(Boolean)})).filter(c=>c.list.length).reverse();
- return cols.length?`<h3>${title}</h3>${cols.map(c=>`<h4>${c.title}</h4><table>${c.list.map(s=>`<tr class="${s.a===0||s.b===0?'me':''}"><td>${named?`<small>${s.name}</small><br>`:''}${clubName(s.a)}<br>${clubName(s.b)}</td><td>${named?'<br>':''}<b>${s.wa}</b><br><b>${s.wb}</b></td></tr>`).join('')}</table>`).join('')}`:'';
+ return cols.length?`<h3>${title}</h3>${cols.map(c=>`<h4>${c.title}</h4><table>${c.list.map(s=>`<tr class="${own(s)?'me':''}"><td>${named?`<small>${s.name}</small><br>`:''}${label(s.a)}<br>${label(s.b)}</td><td>${named?'<br>':''}<b>${s.wa}</b><br><b>${s.wb}</b></td></tr>`).join('')}</table>`).join('')}`:'';
 }

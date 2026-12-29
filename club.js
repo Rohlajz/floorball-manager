@@ -373,6 +373,7 @@ $('office').onclick=e=>{
  else if(d.trtab){trTab=d.trtab;talk=null;}
  else if(d.hseason)historyOpen=historyOpen?.season===+d.hseason?null:{season:+d.hseason,div:null};
  else if(d.hdiv)historyOpen.div=d.hdiv;
+ else if(d.hview)historyView=d.hview;
  else if(d.sendscout)sendScout(d.sendscout);
  else if(d.up){const f=FACILITIES[d.up],cost=f.cost[G.fac[d.up]-1];if(!cost||G.money<cost)return;book('upgrades',cost);G.fac[d.up]++;}
  else if(d.sell){const p=G.squad.find(q=>q.id==d.sell);const price=Math.round(value(p)*.8);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}

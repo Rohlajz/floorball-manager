@@ -104,7 +104,7 @@ function buildStage(n){
 }
 function simulateGame(s){
  const d=(clubRating(s.a)-clubRating(s.b))/5;
- let x=poisson(clamp(5+d,1,10)),y=poisson(clamp(5-d,1,10));
+ let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
  if(PATTERN[s.type][s.wa+s.wb])logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);

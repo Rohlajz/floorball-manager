@@ -52,7 +52,7 @@ const jrTable=k=>[...G.jr.groups[k]].sort((a,b)=>byPoints(G.clubs[a].yt,G.clubs[
 // one junior match; drawn games go to overtime
 function jrGame(a,b){
  const d=(youthStrength(G.clubs[a])-youthStrength(G.clubs[b]))/4;
- let x=poisson(clamp(5+d,.7,11)),y=poisson(clamp(5-d,.7,11));const ot=x===y;
+ let x=poisson(clamp(6+d,.7,12)),y=poisson(clamp(6-d,.7,12));const ot=x===y;
  if(ot)Math.random()<clamp(.5+d/10,.2,.8)?x++:y++;
  return{x,y,ot};
 }

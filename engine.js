@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 // a 40 by 20 metre rink: 24.3 units are one metre
 const METRE=24.3,W=1000,H=514,M=14,RC=80,GY=H/2,GW=19.5,GX=[M+85,W-M-85],GD=16;
 // the mouth is 160 by 115 cm as in real life; distances across it are scaled from a 100 wide goal
-const GS=GW/50,KEEPER_COVER=.28;
+const GS=GW/50,KEEPER_COVER=.18;
 // three periods, shown on a floorball clock of 20 minutes each: one real second is five on the clock
 const PERIOD=150,CLOCK=1200/PERIOD,PENALTY=120/CLOCK,MATCH=PERIOD*3;
 // overtime: 5 minutes of 3 v 3 in the league, 10 in play-offs and play-downs, then penalty shots;
@@ -406,7 +406,7 @@ function goTo(p,x,y,max,dt){
  steer(p,dx/d*s,dy/d*s,max,dt);
 }
 // the slot: close to the opponents' goal and in front of it
-const SPREAD=2.75,REACH=19.5,BLOCK=.55,SLOT_RATE=1.2,LONG_RATE=.035,QUICK_SLOT=.75,QUICK_OUT=.05;
+const SPREAD=3.6,REACH=19.5,BLOCK=.55,SLOT_RATE=.8,LONG_RATE=.022,QUICK_SLOT=.6,QUICK_OUT=.05;
 function inSlot(p){const front=(GX[1-p.t]-p.x)*(p.t?-1:1);return front>35&&front<230&&Math.abs(p.y-GY)<120;}
 // a shot straight from a pass, without stopping the ball
 function oneTimer(p){
@@ -1190,7 +1190,7 @@ function looseBall(dt,on){
     if(Math.random()<BLOCK*(.5+p.def/140)){const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;ball.vx=ux*speed*.35;ball.vy=uy*speed*.35;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);tally.blocks[p.t]++;tally.blocked[1-p.t]++;continue;}
    }
    // (not the ball he has just played himself)
-   if(p.gk&&Math.hypot(ball.x-p.x,(ball.y-p.y)/(GS*KEEPER_COVER*(shot?1.08:1)))<REACH+p.gkp/20+ball.r&&z<1.75&&!ball.beat&&!(p.cd>0&&ball.last===p)){
+   if(p.gk&&Math.hypot(ball.x-p.x,(ball.y-p.y)/(GS*KEEPER_COVER*(shot?1.7:1)))<REACH+p.gkp/20+ball.r&&z<1.75&&!ball.beat&&!(p.cd>0&&ball.last===p)){
     // which hand or leg went to it, for the picture
     const lat=-(ball.x-p.x)*p.fy+(ball.y-p.y)*p.fx;p.save={side:lat<0?-1:1,reach:Math.max(p.save?.reach||0,clamp(Math.abs(lat)/24,.2,1)),high:z>.55||!!p.save?.high,jump:!!p.save?.jump,left:.55};p.leap=null;ball.thrown=null;
     if(ball.shot===1-p.t){ball.shot=null;if(!shootout)tally.saves[p.t]++;if(!shot)tally.on[1-p.t]++;log(p.t,'Save by '+p.name);}

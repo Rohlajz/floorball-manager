@@ -1,8 +1,6 @@
 {
- "version": "2026-12-29.0130",
+ "version": "2026-12-29.0159",
  "notes": [
-  "Two referees, and a button to sim to the end of the period",
-  "Walls on dangerous free hits, smarter shots and passes",
-  "1 real second is now 8 match seconds"
+  "Season history: play-off and play-down as a list or a bracket"
  ]
 }

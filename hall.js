@@ -41,7 +41,7 @@ function seasonSnapshot(){
  return{tables:Object.fromEntries(DIVS.map(d=>[d.id,table(d.id).map(c=>[c.name,c.p,c.w,c.ow,c.ol,c.l,c.gf,c.ga,c.pts])])),
   po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[n,s.league,s.name,name(s.a),name(s.b),s.wa,s.wb]))};
 }
-let historyOpen=null;
+let historyOpen=null,historyView='bracket';
 function historySeason(){
  const s=G.hall.seasons.find(s=>s.season===historyOpen?.season);
  if(!s)return'';
@@ -51,10 +51,17 @@ function historySeason(){
  const club=n=>`${crest(n)}${n===you?`<b class="mine">${n}</b>`:n}`;
  // divisions share one play-up, so show only the series with this division's clubs
  const own=new Set(s.all.tables[id].map(r=>r[0])),list=s.all.po.filter(m=>wanted.includes(m[1])&&(d.tier<3||own.has(m[3])||own.has(m[4])));
- const stages=STAGES.map((t,n)=>{const rows=list.filter(m=>m[0]===n);return rows.length?`<h3>${t}</h3><table>${rows.map(([,,name,a,b,wa,wb])=>`<tr><td class="left"><small>${name}</small><br>${club(a)}<br>${club(b)}</td><td><br><b>${wa}</b><br><b>${wb}</b></td></tr>`).join('')}</table>`:'';}).join('');
+ // the saved series, drawn the same way as on the Leagues page
+ const series=list.map(([n,league,name,a,b,wa,wb])=>({n,league,name,a,b,wa,wb,id:league+(/play-(down|out)/i.test(name)?'-PD':'')}));
+ const kind={over:()=>true,winner:m=>m.wa>m.wb?m.a:m.b,name:club,own:m=>m.a===you||m.b===you};
+ const stages=bracketParts(d).map(part=>{
+  const cols=layoutColumns(STAGES.map((t,n)=>({title:part.titles?.[n]||t,list:series.filter(m=>m.n===n&&part.pick(m))})).filter(c=>c.list.length));
+  return historyView==='list'?drawList(part.title,cols,part.named,kind):drawBracket(part.title,cols,part.named,kind);
+ }).join('');
+ const views=`<div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-hview="${v}" class="${historyView===v?'on':''}">${t}</button>`).join('')}</div>`;
  return`<div class="card scroll"><h2>Season ${s.season}</h2><div class="row">${DIVS.map(v=>`<button data-hdiv="${v.id}" class="${v.id===id?'on':''}">${v.name}</button>`).join('')}</div>
  <h3>Regular season</h3><table><tr><th class="left">Team</th><th>P</th><th>W</th><th>OW</th><th>OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${s.all.tables[id].map(([n,p,w,ow,ol,l,gf,ga,pts],i)=>`<tr class="${n===you?'me':''}"><td class="left">${i+1}. ${club(n)}</td><td>${p}</td><td>${w}</td><td>${ow}</td><td>${ol}</td><td>${l}</td><td>${gf}:${ga}</td><td>${pts}</td></tr>`).join('')}</table></div>
- <div class="card scroll"><h2>${d.name}: play-offs, season ${s.season}</h2>${stages||'<small>No play-off series.</small>'}</div>`;
+ <div class="card scroll"><h2>${d.name}: play-offs, season ${s.season}</h2>${stages?views:''}${stages||'<small>No play-off series.</small>'}</div>`;
 }
 const RECORDS={win:'Biggest win',loss:'Heaviest defeat',streak:'Longest winning run',crowd:'Biggest home crowd',match:'Most goals by one player in a match',scorer:'Most goals by one player in a season',points:'Most points in a season',goals:'Most goals in a season'};
 function hallPage(){
