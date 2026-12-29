@@ -53,7 +53,8 @@ function historySeason(){
  const own=new Set(s.all.tables[id].map(r=>r[0])),list=s.all.po.filter(m=>wanted.includes(m[1])&&(d.tier<3||own.has(m[3])||own.has(m[4])));
  // the saved series, drawn the same way as on the Leagues page
  const series=list.map(([n,league,name,a,b,wa,wb])=>({n,league,name,a,b,wa,wb,id:league+(/play-(down|out)/i.test(name)?'-PD':'')}));
- const kind={over:()=>true,winner:m=>m.wa>m.wb?m.a:m.b,name:club,own:m=>m.a===you||m.b===you};
+ const fate=fates(s.all.po.map(([,league,name,a,b,wa,wb])=>({league,name,a,b,wa,wb})),()=>true);
+ const kind={over:()=>true,winner:m=>m.wa>m.wb?m.a:m.b,name:n=>fateMark(fate.get(n),club(n)),own:m=>m.a===you||m.b===you};
  const stages=bracketParts(d).map(part=>{
   const cols=layoutColumns(STAGES.map((t,n)=>({title:part.titles?.[n]||t,list:series.filter(m=>m.n===n&&part.pick(m))})).filter(c=>c.list.length));
   return historyView==='list'?drawList(part.title,cols,part.named,kind):drawBracket(part.title,cols,part.named,kind);

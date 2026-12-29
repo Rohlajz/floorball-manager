@@ -41,7 +41,7 @@ function layoutColumns(cols){
  });
  return cols;
 }
-const seniorSeries={over:s=>over(s),winner:s=>winner(s)};
+const seniorSeries={over:s=>over(s),winner:s=>winner(s),name:i=>fateName(i)};
 function bracketBox(s,x,y,named,kind=seniorSeries){
  const style=`left:${x}px;top:${y}px`;
  if(!s)return`<div class="bbox tbd" style="${style}"><small>To be decided</small></div>`;
@@ -78,7 +78,7 @@ function drawBracket(title,cols,named,kind){
 }
 // the same series as a list, latest round first
 function bracketList(d){
- return bracketParts(d).map(part=>drawList(part.title,bracketColumns(part),part.named)).join('');
+ return bracketParts(d).map(part=>drawList(part.title,bracketColumns(part),part.named,seniorSeries)).join('');
 }
 function drawList(title,columns,named,kind={}){
  const label=kind.name||clubName,own=kind.own||(s=>s.a===0||s.b===0);

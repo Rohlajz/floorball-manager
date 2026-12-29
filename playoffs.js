@@ -135,6 +135,22 @@ function playoffResult(s,iWon){
 const champion=()=>{const f=G.po&&find('L1-F');return f&&over(f)?winner(f):null;};
 const playoffPrize=()=>Math.round((allSeries().filter(s=>over(s)&&winner(s)===0&&s.league[0]!=='B').length*.02+(champion()===0?.2:0))*myT()/100)*100;
 const clubName=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
+// who has gone up or down for certain, judged from the series that are finished
+function fates(list,done){
+ const m=new Map();
+ for(const s of list){
+  if(!done(s))continue;
+  const w=s.wa>s.wb?s.a:s.b,l=w===s.a?s.b:s.a,middle=s.league==='L2'||s.league.startsWith('L3');
+  // in a play-down between two divisions only a win by the lower side moves anyone
+  if(s.league[0]==='B'){if(w===s.b){m.set(s.b,'up');m.set(s.a,'down');}}
+  else if(s.league==='L1'&&s.name==='Play-down final')m.set(l,'down');
+  else if(middle&&s.name.startsWith('Play-down'))m.set(l,'down');
+  else if(middle&&s.name==='Final'||s.name==='Play-up, round 3')m.set(w,'up');
+ }
+ return m;
+}
+const fateMark=(f,html)=>f?`<span class="fate ${f}" title="${f==='up'?'Promoted':'Relegated'}">${html}</span>`:html;
+const fateName=i=>fateMark(G.po&&fates(allSeries(),over).get(i),clubName(i));
 // shows the series that belong to the chosen division, and the play-down next to it
 function playoffCard(d){
  if(!G.po)return'';
