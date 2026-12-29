@@ -154,6 +154,7 @@ i.t1{background:var(--t1,#e5342b)}
 #report .close{position:sticky;top:0;float:right;background:#1f3044;color:#eef3f8;border:1px solid #ffffff2a}
 @keyframes popin{from{opacity:0;visibility:hidden;transform:scale(.97)}to{opacity:1;visibility:visible;transform:none}}
 #report h2,#report h3{margin:6px 0}
+#report .parts{justify-content:center;flex-wrap:wrap;margin-bottom:4px;padding-right:44px}#report .go-on{justify-content:center;margin-top:12px}
 #report .final{display:flex;justify-content:center;align-items:center;gap:16px;text-align:center;margin:8px 0}
 #report .final strong{font-size:30px;white-space:nowrap}
 #report .final>div{flex:1;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -415,22 +416,22 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-29.0159"></script>
-<script src="view3d.js?v=2026-12-29.0159"></script>
-<script src="figures.js?v=2026-12-29.0159"></script>
-<script src="arena.js?v=2026-12-29.0159"></script>
-<script src="crest.js?v=2026-12-29.0159"></script><script src="teams.js?v=2026-12-29.0159"></script><script src="halls.js?v=2026-12-29.0159"></script><script src="hall3d.js?v=2026-12-29.0159"></script>
-<script src="squad.js?v=2026-12-29.0159"></script>
-<script src="tactics.js?v=2026-12-29.0159"></script>
-<script src="special.js?v=2026-12-29.0159"></script>
-<script src="matchkit.js?v=2026-12-29.0159"></script>
-<script src="numbers.js?v=2026-12-29.0159"></script>
-<script src="youth.js?v=2026-12-29.0159"></script>
-<script src="juniors.js?v=2026-12-29.0159"></script>
-<script src="league.js?v=2026-12-29.0159"></script>
-<script src="playoffs.js?v=2026-12-29.0159"></script>
-<script src="bracket.js?v=2026-12-29.0159"></script>
-<script src="finance.js?v=2026-12-29.0159"></script><script src="market.js?v=2026-12-29.0159"></script><script src="negotiate.js?v=2026-12-29.0159"></script><script src="facilities.js?v=2026-12-29.0159"></script><script src="rosters.js?v=2026-12-29.0159"></script><script src="card.js?v=2026-12-29.0159"></script><script src="inbox.js?v=2026-12-29.0159"></script><script src="pages.js?v=2026-12-29.0159"></script><script src="xlsx.js?v=2026-12-29.0159"></script><script src="faces.js?v=2026-12-29.0159"></script><script src="settings.js?v=2026-12-29.0159"></script><script src="ratings.js?v=2026-12-29.0159"></script><script src="results.js?v=2026-12-29.0159"></script><script src="setup.js?v=2026-12-29.0159"></script><script src="staff.js?v=2026-12-29.0159"></script><script src="sponsors.js?v=2026-12-29.0159"></script><script src="overview.js?v=2026-12-29.0159"></script><script src="scouting.js?v=2026-12-29.0159"></script><script src="hall.js?v=2026-12-29.0159"></script><script src="contracts.js?v=2026-12-29.0159"></script><script src="club.js?v=2026-12-29.0159"></script>
-<script src="update.js?v=2026-12-29.0159"></script>
+<script src="engine.js?v=2026-12-29.0229"></script>
+<script src="view3d.js?v=2026-12-29.0229"></script>
+<script src="figures.js?v=2026-12-29.0229"></script>
+<script src="arena.js?v=2026-12-29.0229"></script>
+<script src="crest.js?v=2026-12-29.0229"></script><script src="teams.js?v=2026-12-29.0229"></script><script src="halls.js?v=2026-12-29.0229"></script><script src="hall3d.js?v=2026-12-29.0229"></script>
+<script src="squad.js?v=2026-12-29.0229"></script>
+<script src="tactics.js?v=2026-12-29.0229"></script>
+<script src="special.js?v=2026-12-29.0229"></script>
+<script src="matchkit.js?v=2026-12-29.0229"></script>
+<script src="numbers.js?v=2026-12-29.0229"></script>
+<script src="youth.js?v=2026-12-29.0229"></script>
+<script src="juniors.js?v=2026-12-29.0229"></script>
+<script src="league.js?v=2026-12-29.0229"></script>
+<script src="playoffs.js?v=2026-12-29.0229"></script>
+<script src="bracket.js?v=2026-12-29.0229"></script>
+<script src="finance.js?v=2026-12-29.0229"></script><script src="market.js?v=2026-12-29.0229"></script><script src="negotiate.js?v=2026-12-29.0229"></script><script src="facilities.js?v=2026-12-29.0229"></script><script src="rosters.js?v=2026-12-29.0229"></script><script src="card.js?v=2026-12-29.0229"></script><script src="inbox.js?v=2026-12-29.0229"></script><script src="pages.js?v=2026-12-29.0229"></script><script src="xlsx.js?v=2026-12-29.0229"></script><script src="faces.js?v=2026-12-29.0229"></script><script src="settings.js?v=2026-12-29.0229"></script><script src="ratings.js?v=2026-12-29.0229"></script><script src="results.js?v=2026-12-29.0229"></script><script src="setup.js?v=2026-12-29.0229"></script><script src="staff.js?v=2026-12-29.0229"></script><script src="sponsors.js?v=2026-12-29.0229"></script><script src="overview.js?v=2026-12-29.0229"></script><script src="scouting.js?v=2026-12-29.0229"></script><script src="hall.js?v=2026-12-29.0229"></script><script src="contracts.js?v=2026-12-29.0229"></script><script src="club.js?v=2026-12-29.0229"></script>
+<script src="update.js?v=2026-12-29.0229"></script>
 </body>
 </html>

@@ -109,7 +109,7 @@ function record(a,b,x,y,ot){
 }
 function poisson(m){let k=0,p=1;const L=Math.exp(-m);do{k++;p*=Math.random();}while(p>L);return k-1;}
 // ---- match screen ----
-let opp=1,settled=true,speed=1,carried=0;
+let opp=1,settled=true,speed=1,carried=0,seenMarks=0;
 // your next game: a league round, or the next one of your playoff series
 function nextGame(){
  if(G.round<roundsTotal()){const m=fixtures(G.round).find(f=>f.includes(0));return{opp:m[0]||m[1],home:m[0]===0};}
@@ -125,7 +125,7 @@ function playMatch(mode){
  kickOff(side(0),side(opp),true,!!next.series,next.series?.name==='Superfinále');settled=false;
  gate=0;
  if(mode==='instant'){finishNow();settle();return;}
- speed=1;carried=0;$('report').innerHTML='';$('report').classList.remove('closed');
+ speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed');
  $('office').style.display='none';$('match').style.display='block';
  // home matches are played in your stadium, away matches in the opponent's
  const home=next.home;atHome=home;
@@ -162,7 +162,7 @@ function hud(){
  homeOrder().forEach((t,row)=>{
   const line=`${crest(names[t],24)}<span title="${esc(names[t])}">${abbr[t]}</span><b>${score[t]}</b>`;
   const el=$('row'+row);if(el.dataset.html!==line){el.dataset.html=line;el.innerHTML=line;el.style.setProperty('--c',`var(--t${t},${t?'#e5342b':'#ffc400'})`);}
-  const side=(pulled[t]?'<span class="net">Empty net</span>':'')+penalties.filter(n=>n.t===t).map(n=>{const w=n.name.split(' ');return`<span title="${esc(n.name)}"><em>${esc(w[0]+' '+w[w.length-1])}${n.double?' 2+2':''}</em><b>${clockText(Math.ceil(n.left*CLOCK))}</b></span>`;}).join('');
+  const side=(pulled[t]?'<span class="net">Empty net</span>':'')+penalties.filter(n=>n.t===t).map(n=>{return`<span title="${esc(n.name)}"><em>${esc(n.name.split(' ')[0])}${n.double?' 2+2':''}</em><b>${clockText(Math.ceil(n.left*CLOCK))}</b></span>`;}).join('');
   if($('side'+row).innerHTML!==side)$('side'+row).innerHTML=side;
  });
  const rows=[['Possession',poss,100-poss,'%'],['Shots',...tally.shots,''],['Saves',...tally.saves,''],['Fouls',...tally.fouls,''],['Penalty minutes',...tally.pim,'']];
@@ -178,16 +178,33 @@ function hud(){
  $('period').disabled=!!shootout;
  $('pull').disabled=!!(shot||shootout);$('pull').title=$('pull').disabled?'Not available during a penalty shot':'';
  // the statistics pop up in their own window; it can be closed and opened again
- if(ended&&!$('report').innerHTML)$('report').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Match statistics"><button class="close" data-shut="1" aria-label="Close">✕</button>${matchReport()}</div>`;
+ if(ended&&!$('report').dataset.whole){$('report').dataset.whole='1';$('report').classList.remove('closed');$('report').innerHTML=reportWindow(matchReport(),'Match statistics');}
+ // a window after every period, also when it was simmed to its end
+ if(state==='break'&&marks.length>seenMarks){seenMarks=marks.length;$('report').classList.remove('closed');$('report').innerHTML=reportWindow(matchReport(marks.length-1),'Period statistics',true);}
+ if(!ended&&state!=='break'&&state!=='pause'&&$('report').innerHTML)$('report').innerHTML='';
  $('statsbtn').style.display=ended?'':'none';
  $('cam').textContent='Camera: '+CAMERAS[camera];
 }
-// the statistics shown when the match is over
-function matchReport(){
+// which parts of the match have statistics of their own
+function periodParts(){
+ const last=marks[marks.length-1],extra=state==='over'&&(!last||played>last.played);
+ return Array.from({length:marks.length+(extra?1:0)},(_,k)=>k);
+}
+const partName=k=>k<3?`${['1st','2nd','3rd'][k]} period`:k===3?'Overtime':`Overtime ${k-2}`;
+const minus=(a,b)=>Array.isArray(a)?a.map((v,i)=>minus(v,b?.[i])):typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,minus(a[k],b?.[k])])):a-(b||0);
+// the figures of one period, or of the whole match when no period is given
+function statsOf(k){
+ if(k===null)return{tally,events,assists,score};
+ const from=marks[k-1],to=marks[k]||{tally,events:events.length,assists:assists.length,score};
+ return{tally:minus(to.tally,from?.tally),events:events.slice(from?.events||0,to.events),assists:assists.slice(from?.assists||0,to.assists),score:minus(to.score,from?.score)};
+}
+// the statistics shown after each period and when the match is over
+function matchReport(k=null){
+ const whole=score,{tally,events,assists,score:part}=statsOf(k);
  const total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
  const row=(label,a,b)=>`<tr><td>${a}</td><th>${label}</th><td>${b}</td></tr>`;
  // a save percentage counts the shots that reached the goalkeeper
- const saved=t=>{const s=tally.saves[t],g=score[1-t]-(shootout&&score[1-t]>score[t]?1:0);return s+g?Math.round(s/(s+g)*100)+'%':'–';};
+ const saved=t=>{const s=tally.saves[t],g=part[1-t]-(k===null&&shootout&&part[1-t]>part[t]?1:0);return s+g?Math.round(s/(s+g)*100)+'%':'–';};
  const players=t=>{const m=new Map(),get=n=>m.get(n)||m.set(n,{g:0,a:0,pim:0}).get(n);
   for(const e of events)if(e.t===t){if(e.text.startsWith('Goal: '))get(e.text.slice(6)).g++;if(e.text.startsWith('Penalty: '))get(e.text.slice(9)).pim+=2;if(e.text.startsWith('Double penalty: '))get(e.text.slice(16)).pim+=4;}
   for(const a of assists)if(a.t===t)get(a.name).a++;
@@ -197,10 +214,19 @@ function matchReport(){
  const[h,w]=homeOrder(),two=n=>String(n).padStart(2,'0');
  const goals=events.filter(e=>e.text.startsWith('Goal: ')).map(e=>`<li><time>${two(Math.floor(e.sec/60))}:${two(e.sec%60)}</time>${crest(names[e.t],20)}<span>${esc(e.text.slice(6))}${e.assist?` <small>(${esc(e.assist)})</small>`:''}</span></li>`).join('');
  const club=t=>`<div>${crest(names[t],48)}<b>${esc(names[t])}</b></div>`,values=(label,list,fix=v=>v)=>row(label,fix(list[h]),fix(list[w]));
- return`<h2>Match statistics <small>${esc(msg)}</small></h2><div class="final">${club(h)}<strong>${score[h]} – ${score[w]}</strong>${club(w)}</div>
+ const over=state==='over',tabs=over?`<div class="row parts">${[null,...periodParts()].map(p=>`<button data-part="${p===null?'all':p}" class="${p===k?'on':''}">${p===null?'Whole match':partName(p)}</button>`).join('')}</div>`:'';
+ const title=over?`Match statistics <small>${esc(k===null?msg:partName(k))}</small>`:`End of ${partName(k).toLowerCase()} <small>score ${whole[h]} – ${whole[w]}</small>`;
+ return`${tabs}<h2>${title}</h2><div class="final">${club(h)}<strong>${part[h]} – ${part[w]}</strong>${club(w)}</div>
  ${goals?`<ul class="scorers">${goals}</ul>`:'<p class="scorers"><small>No goals.</small></p>'}
  <div class="grid"><section><table class="vs"><tr class="logos"><td>${crest(names[h],40)}</td><th></th><td>${crest(names[w],40)}</td></tr>${values('Possession',[poss,100-poss],v=>v+'%')}${values('Shots',tally.shots)}${values('Shots on goal',tally.on)}${values('Blocked shots',tally.blocked)}${values('Shots off target',tally.shots.map((n,t)=>Math.max(0,n-tally.on[t]-tally.blocked[t])))}${values('Saves',tally.saves)}${values('Save percentage',[saved(0),saved(1)])}${values('Fouls',tally.fouls)}${values('Penalty minutes',tally.pim)}${values('Power-play goals',tally.pp)}</table></section>
  ${players(h)}${players(w)}</div>`;
+}
+const reportWindow=(body,label,go)=>`<div class="window" role="dialog" aria-modal="true" aria-label="${label}"><button class="close" data-shut="1" aria-label="Close">✕</button>${body}${go?'<div class="row go-on"><button class="go" data-shut="1">Continue</button></div>':''}</div>`;
+// while the statistics of a period are up, the match waits
+const periodOpen=()=>state==='break'&&$('report').innerHTML!=='';
+function shutReport(){
+ if(state==='over')$('report').classList.add('closed');
+ else $('report').innerHTML='';
 }
 // raises a few stats, never taking the rating past the potential
 function develop(p){
@@ -404,13 +430,17 @@ $('plansbtn').onclick=e=>{e.target.blur();openPlans();};
 $('plans').onclick=e=>{const tab=e.target.closest('[data-spsit],[data-spunit],[data-planset],[data-plantab],[data-planline]');if(tab){const d=tab.dataset;if(d.spsit){spKind=d.spsit;planSet='special';}else if(d.spunit!==undefined)spUnit=+d.spunit;else if(d.planset)planSet=d.planset;else if(d.planline!==undefined)planLine=+d.planline;else planTab=d.plantab;specialChanged();return;}const sort=e.target.closest('[data-sort]');if(sort){chooseSort(sort.dataset.sort);specialChanged();return;}if(e.target===$('plans')||e.target.closest('[data-shut]'))closePlans();};
 $('statsbtn').onclick=e=>{$('report').classList.remove('closed');e.target.blur();};
 // the cross or a click beside the window closes it
-$('report').onclick=e=>{if(e.target===$('report')||e.target.closest('[data-shut]'))$('report').classList.add('closed');};
+$('report').onclick=e=>{
+ const part=e.target.closest('[data-part]');
+ if(part){const p=part.dataset.part;$('report').innerHTML=reportWindow(matchReport(p==='all'?null:+p),'Match statistics');return;}
+ if(e.target===$('report')||e.target.closest('[data-shut]'))shutReport();
+};
 $('done').onclick=()=>{$('report').innerHTML='';state='off';$('match').style.display='none';$('office').style.display='';tab='Home';render();};
 addEventListener('keydown',e=>{
  if(e.code==='Escape'&&(card!==null||fixturesAll)){if(card!==null)card=null;else closeTop();render();}
  if($('plans').innerHTML){if(e.code==='Escape'){closePlans();hud();}return;}
  if(state!=='off'&&e.code==='KeyP')pause();
- if(state==='over'&&e.code==='Escape')$('report').classList.add('closed');
+ if((state==='over'||periodOpen())&&e.code==='Escape')shutReport();
 });
 
 load();render();
@@ -420,7 +450,7 @@ let last=performance.now();
  if(state!=='off'){
   // goal celebrations always run at normal speed
   carried+=['goal','break','after','out'].includes(state)?1:speed;
-  for(;carried>=1;carried--)update(dt);
+  for(;carried>=1;carried--)if(!periodOpen())update(dt);
   if(state==='over'&&!settled)settle();
   drawView(dt);hud();
  }

@@ -55,7 +55,9 @@ function figure(p){
   g.lineWidth=7;g.strokeStyle='#0b1420';const w=p.name.split(' '),n=w[0]+' '+w.pop();g.strokeText(n,128,32);g.fillStyle='#fff';g.fillText(n,128,32);
  });
  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tag,depthTest:false}));
- label.scale.set(2.8,.7,1);label.position.y=p.gk?2.3:2.9;root.add(label);
+ label.scale.set(2.8,.7,1);
+ // drawn after everything else, so nothing on the floor can be painted over a name
+ label.renderOrder=10;label.position.y=p.gk?2.3:2.9;root.add(label);
  three.players.add(root);
  // turn first, then lean and dive in the player's own directions
  body.rotation.order='YXZ';
@@ -86,7 +88,55 @@ function referee(side){
  if(canvas){const map=new THREE.CanvasTexture(canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
  const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black});
  h.body.scale.setScalar(PLAYER);root.add(h.body);
- three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,worn:kitVersion,x:side*7,stride:0};
+ three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,worn:kitVersion,x:side*7,z:side*10.6,stride:0,out:false,wait:0,hit:null};
+}
+// the two referees move with the play along the whole floor, always diagonally across from each other.
+// When the play comes at one of them he hops over the boards, and for a free hit the nearer one
+// marks the spot and steps aside before it is played
+const REF={END:23,HOP:12.9,SPOT_LEAVE:.6};
+function moveReferees(dt,bx,bz){
+ const taking=freeHit&&ball.owner===freeHit,step=state==='pause'?0:dt*speed;
+ // the referee who goes to the spot is chosen once for each free hit
+ let spot=null;
+ if(taking){
+  const[sx,sz]=to3(freeHit.x+freeHit.fx*21,freeHit.y+freeHit.fy*21);
+  spot={x:sx,z:sz,dx:freeHit.fx,dz:freeHit.fy};
+  if(!referees.some(r=>r.hit===freeHit)){
+   const near=referees.reduce((a,b)=>Math.hypot(a.x-sx,a.z-sz)<=Math.hypot(b.x-sx,b.z-sz)?a:b);
+   for(const r of referees)r.hit=r===near?freeHit:null;
+  }
+ }else for(const r of referees)r.hit=null;
+ referees.forEach((r,k)=>{
+  if(r.worn!==kitVersion){disposeAll(r.root);three.scene.remove(r.root);r=referees[k]=Object.assign(referee(r.side),{x:r.x,z:r.z,stride:r.stride,out:r.out,wait:r.wait,hit:r.hit});}
+  const side=r.side;
+  // his usual place: ahead of or behind the ball, in his own half of the width
+  let tx=clamp(bx+side*7,-REF.END,REF.END),tz=side*clamp(9.5+side*bz*.35,6,11.2),pace=9;
+  const marking=spot&&r.hit===freeHit,onSpot=marking&&freeHit.hold<REF.SPOT_LEAVE;
+  if(onSpot){tx=spot.x+spot.dx*.45;tz=spot.z+spot.dz*.45;pace=24;r.out=false;}
+  else{
+   // stepping off the spot, to the side of the way the ball is to be played
+   if(marking){
+    const turn=(spot.dx*side>0?1:-1),x=spot.x+spot.dz*turn*-2.8,z=spot.z+spot.dx*turn*2.8;
+    tx=clamp(x,-REF.END,REF.END);tz=clamp(z,-11.3,11.3);pace=10;
+   }
+   const ballNear=Math.hypot(r.x-bx,r.z-bz);
+   const manNear=Math.min(99,...players.filter(p=>!p.hide&&!p.out).map(p=>{const[px,pz]=to3(p.x,p.y);return Math.hypot(r.x-px,r.z-pz);}));
+   // once over, he stays there for a moment, so that he does not hop to and fro
+   if(ballNear<2.8||manNear<1.3){r.out=true;r.wait=1.5;}else if((r.wait-=step)<=0&&ballNear>4.5&&manNear>2.5)r.out=false;
+   // over the nearer long side; the corners are rounded, so he stays clear of them
+   if(r.out){const over=Math.abs(r.z)>4?Math.sign(r.z):side;tz=over*REF.HOP;tx=clamp(r.x,-20,20);pace=11;}
+  }
+  const dx=tx-r.x,dz=tz-r.z,gap=Math.hypot(dx,dz),go=Math.min(gap,pace*step*Math.min(1,.25+gap/2));
+  if(gap>.001){r.x+=dx/gap*go;r.z+=dz/gap*go;}
+  r.stride+=go*2.2;
+  // in the air while he crosses the boards
+  const air=Math.max(0,Math.sin(clamp((Math.abs(r.z)-11.3)/1.6,0,1)*Math.PI));
+  const swing=Math.sin(r.stride)*Math.min(.6,go/Math.max(step,.001)/8);
+  r.legs.forEach((leg,n)=>{leg.rotation.z=air>.05?air*(n?.5:.9):swing*(n?-1:1);});
+  r.root.position.set(r.x,air*1.1,r.z);
+  // he keeps his eyes on the ball
+  r.root.rotation.y=-Math.atan2(bz-r.z,bx-r.x);
+ });
 }
 function startView(level,club,venue){
  const ok=initView();
@@ -109,7 +159,8 @@ function drawView(dt){
    figures[i]=Object.assign(figure(p),{angle:old.angle,stride:old.stride,lean:old.lean,dive:old.dive,high:old.high,jump:old.jump});
   }
   const f=figures[i],[x,z]=to3(p.x,p.y),v=moving?Math.hypot(p.vx,p.vy):0;
-  f.root.position.set(x,0,z);f.root.visible=!p.hide;
+  // up and over the boards at a change
+  f.root.position.set(x,p.hop?Math.sin(Math.PI*p.hop.k)*1.1:0,z);f.root.visible=!p.hide;
   // turn smoothly towards the running direction
   const want=-Math.atan2(p.fy,p.fx),diff=Math.atan2(Math.sin(want-f.angle),Math.cos(want-f.angle));
   f.angle+=diff*Math.min(1,dt*12);f.body.rotation.y=f.angle;
@@ -190,19 +241,7 @@ function drawView(dt){
   else carrier.body.localToWorld(ballMesh.position.set(.62,.95,0));
  }
  ballRing.position.set(ballMesh.position.x,.03,ballMesh.position.z);
- // the two referees move with the play, always diagonally across the floor from each other
- referees.forEach((r,k)=>{
-  if(r.worn!==kitVersion){disposeAll(r.root);three.scene.remove(r.root);r=referees[k]=Object.assign(referee(r.side),{x:r.x,stride:r.stride});}
-  const was=r.x;
-  if(moving)r.x+=(clamp(bx,-13,13)+r.side*7-r.x)*Math.min(1,dt*1.6*speed);
-  const z=r.side*10.6,v=Math.abs(r.x-was)/Math.max(dt,.001);
-  r.stride+=Math.abs(r.x-was)*2.2;
-  const swing=Math.sin(r.stride)*Math.min(.6,v/8);
-  r.legs.forEach((leg,n)=>{leg.rotation.z=swing*(n?-1:1);});
-  r.root.position.set(r.x,0,z);
-  // he keeps his eyes on the ball
-  r.root.rotation.y=-Math.atan2(bz-z,bx-r.x);
- });
+ moveReferees(dt,bx,bz);
  updateScoreboard();
  const{renderer,scene,cam}=three,el=$('c'),w=el.clientWidth,h=el.clientHeight;
  if(!w||!h)return;

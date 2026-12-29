@@ -1,6 +1,7 @@
 {
- "version": "2026-12-29.0159",
+ "version": "2026-12-29.0229",
  "notes": [
-  "Season history: play-off and play-down as a list or a bracket"
+  "Real substitutions: off at the bench, over the boards, next one on",
+  "The goalie stays back on free hits"
  ]
 }

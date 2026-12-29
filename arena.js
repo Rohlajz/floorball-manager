@@ -173,7 +173,7 @@ function fans(parent,spots,club,size){
 function benches(root,colours,z){
  const wood=paint(0x8a5a2b),black=paint(0x1c232c);
  const sit=(x,at,shirt,seed)=>{const p=human({pose:'sit',seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;root.add(p);};
- for(const[x,c]of[[-9,colours[0]],[9,colours[1]]]){
+ for(const[x,c]of[[9,colours[0]],[-9,colours[1]]]){
   add(root,new THREE.BoxGeometry(9,.45,.9),wood,x,.55,z);
   const shirt=paint(c);
   for(let i=0;i<6;i++)sit(x-3.7+i*1.45,z,shirt,(i+1)*7919+(x<0?0:331));
