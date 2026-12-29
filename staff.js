@@ -18,7 +18,7 @@ const STAFF_SHARE=[.002,.004,.007,.011,.016],STARS=5;
 const starPower=q=>q*3/STARS,pct=n=>Math.round(n*10)/10;
 let staffTab='A';
 const staffPower=role=>starPower(G.staff?.[role]?.q||0);
-const staffWage=(q,role)=>Math.max(3,Math.round(STAFF_SHARE[q-1]*myT()/roundsTotal()*(STAFF[role]?.team==='Youth'?.6:1)));
+const staffWage=(q,role)=>Math.max(10,Math.round(STAFF_SHARE[q-1]*myT()/PAY_MONTHS*(STAFF[role]?.team==='Youth'?.6:1)));
 const staffWages=()=>Object.entries(G.staff||{}).reduce((s,[k,m])=>s+staffPay(k,m),0);
 // a candidate's four stats average out to his star rating
 function makeStaffer(role,q){
@@ -46,7 +46,7 @@ function addStaff(){
 }
 // talks with a staff candidate
 const staffKey=(role,q)=>'staff-'+role+'-'+q;
-const staffFee=(role,q)=>Math.max(10,Math.round(staffWage(q,role)*3/10)*10);
+const staffFee=(role,q)=>Math.max(10,Math.round(staffWage(q,role)/10)*10);
 const staffPay=(role,m)=>m.wage||staffWage(m.q,role);
 function startStaffTalks(role,q){
  if(!STAFF[role]||!G.staffPool[role][q-1]||brokenOff(staffKey(role,q)))return;
@@ -56,9 +56,9 @@ function makeStaffOffer(){
  const{role,q,renew}=talk,c=renew?G.staff[role]:G.staffPool[role][q-1],fee=Math.round(+talk.fee),pay=Math.round(+talk.wage);
  if(!(fee>=0)||!(pay>0)){talk.msg='Type a fee and a wage.';return;}
  if(fee>G.money){talk.msg=`The club has ${eur(Math.max(0,G.money))} to spend.`;return;}
- const length={1:1.08,2:1,3:.96}[talk.years],needFee=renew?0:Math.round(staffFee(role,q)*.9/10)*10,needPay=Math.max(3,Math.round(staffWage(q,role)*1.02*length)),no=[];
+ const length={1:1.08,2:1,3:.96}[talk.years],needFee=renew?0:Math.round(staffFee(role,q)*.9/10)*10,needPay=Math.max(10,Math.round(staffWage(q,role)*1.02*length)),no=[];
  if(fee<needFee)no.push(`He wants a signing fee of at least ${eur(needFee)}.`);
- if(pay<needPay)no.push(`He wants at least ${eur(needPay)} per round.`);
+ if(pay<needPay)no.push(`He wants at least ${eur(needPay)} per month.`);
  if(no.length){
   if(++talk.tries<3){talk.msg=`Refused. ${no.join(' ')}`;return;}
   G.broken=G.broken||{};G.broken[staffKey(role,q)]=brokenKey();talk=null;
@@ -66,7 +66,7 @@ function makeStaffOffer(){
  }
  G.staff[role]={q,name:c.name,stats:c.stats,wage:pay,until:G.season+(+talk.years)-(renew?0:1)};
  if(fee)book('staff',fee);
- send('staff','Club secretary',renew?`${c.name} signs a new contract`:`${c.name} joins as ${STAFF[role].name.toLowerCase()}`,`${renew?'W':'Signing fee '+eur(fee)+', w'}age ${eur(pay)} per round, contract until the end of season ${G.staff[role].until}.`,{tab:'Staff',action:'Open staff'});
+ send('staff','Club secretary',renew?`${c.name} signs a new contract`:`${c.name} joins as ${STAFF[role].name.toLowerCase()}`,`${renew?'W':'Signing fee '+eur(fee)+', w'}age ${eur(pay)} per month, contract until the end of season ${G.staff[role].until}.`,{tab:'Staff',action:'Open staff'});
  talk=null;
 }
 // staff leave when their deal runs out
@@ -84,8 +84,8 @@ function staffTalkCard(){
  const{role,q,renew}=talk,c=renew?G.staff[role]:G.staffPool[role][q-1],wageAsk=staffWage(q,role);
  return talkWindow({name:c.name,sub:`${STAFF[role].name} · <span class="stars">${staffStarText(q)}</span>`,
   badge:`<div class="ovr"><b>${staffOverall(c)}</b><small>overall</small></div>`,
-  asks:[['Signing fee',renew?'None':eur(staffFee(role,q))],['Wage per round',eur(wageAsk)]],
-  fields:renew?[['wage','Wage per round',wageAsk]]:[['fee','Signing fee',staffFee(role,q)],['wage','Wage per round',wageAsk]],years:true});
+  asks:[['Signing fee',renew?'None':eur(staffFee(role,q))],['Wage per month',eur(wageAsk)]],
+  fields:renew?[['wage','Wage per month',wageAsk]]:[['fee','Signing fee',staffFee(role,q)],['wage','Wage per month',wageAsk]],years:true});
 }
 const fireStaff=role=>{delete G.staff[role];};
 function staffTraining(p){
@@ -99,9 +99,9 @@ let trTab='players',trRole='all';
 function staffPage(){
  const roles=Object.entries(STAFF).filter(([,s])=>s.team===staffTab);
  const card=([k,s])=>{const m=G.staff[k];
-  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} <span class="stars">${staffStarText(m.q)}</span></b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per round${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
+  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} <span class="stars">${staffStarText(m.q)}</span></b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per month${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
  return`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
- <div class="card"><h2>${staffTab==='A'?'A team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per round</small></h2></div>
+ <div class="card"><h2>${staffTab==='A'?'A team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
  <div class="facs">${roles.map(card).join('')}</div>
  <div class="card"><h2>Scouts <small>work for the first team and the youth team</small></h2></div>
  <div class="facs">${Object.entries(STAFF).filter(([,s])=>s.team==='Scout').map(card).join('')}</div>`;
@@ -110,7 +110,7 @@ const transferTabs=()=>`<div class="row sub">${[['players','Players'],['staff','
 function staffMarket(){
  const roles=Object.entries(STAFF).filter(([k,s])=>trRole==='all'||trRole===k||trRole===s.team);
  const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],['Scout','Scouts'],...Object.entries(STAFF).map(([k,s])=>[k,s.name])];
- return`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. All staff cost ${eur(staffWages())} per round.</small></div>
- <div class="card scroll"><h2>Staff</h2><table><tr><th class="left">Role</th><th class="left">Name</th><th>Stars</th><th>Overall</th><th class="left">Stats</th><th>Wage per round</th><th></th></tr>${roles.map(([k,s])=>G.staffPool[k].map((c,i)=>{const q=i+1,m=G.staff[k],mine=m&&m.q===q;
+ return`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. All staff cost ${eur(staffWages())} per month.</small></div>
+ <div class="card scroll"><h2>Staff</h2><table><tr><th class="left">Role</th><th class="left">Name</th><th>Stars</th><th>Overall</th><th class="left">Stats</th><th>Wage per month</th><th></th></tr>${roles.map(([k,s])=>G.staffPool[k].map((c,i)=>{const q=i+1,m=G.staff[k],mine=m&&m.q===q;
   return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td><span class="stars">${staffStarText(q)}</span></td><td><b>${staffOverall(c)}</b></td><td class="left">${staffStats(k,c)}<small>${s.effect(q)}</small></td><td>${eur(staffWage(q,k))}</td><td>${mine?'Signed':`<button data-stalks="${k}|${q}" ${brokenOff(staffKey(k,q))?'disabled':''}>${brokenOff(staffKey(k,q))?'Talks broke off':'Start negotiations'}</button>`}</td></tr>`;}).join('')).join('')}</table></div>`;
 }

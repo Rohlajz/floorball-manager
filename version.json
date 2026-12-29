@@ -1,6 +1,7 @@
 {
- "version": "2026-12-29.0258",
+ "version": "2026-12-29.0320",
  "notes": [
-  "Play-offs: promoted teams in green, relegated teams in red"
+  "Player and staff wages are paid monthly",
+  "Facilities now cost monthly upkeep"
  ]
 }

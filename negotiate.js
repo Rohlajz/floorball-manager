@@ -21,7 +21,7 @@ function startTalks(id){
 // what the other side will take: longer deals let the player ask a little less
 function demands(o,years){
  const p=o.p,keen=1+((p.id%5)-2)*.02,length=o.type==='loan'?1:{1:1.08,2:1,3:.96}[years]*(p.age>31&&years==='3'?.95:1);
- return{fee:Math.round(o.price*(o.type==='sale'?.92:1)*keen/10)*10,wage:Math.max(5,Math.round(wage(p)*(o.type==='loan'?1:1.03)*keen*length))};
+ return{fee:Math.round(o.price*(o.type==='sale'?.92:1)*keen/10)*10,wage:Math.max(20,Math.round(wage(p)*(o.type==='loan'?1:1.03)*keen*length))};
 }
 function makeOffer(){
  if(talk?.kind==='staff')return makeStaffOffer();
@@ -30,10 +30,10 @@ function makeOffer(){
  const fee=Math.round(+talk.fee),pay=Math.round(+talk.wage),need=demands(o,talk.years);
  if(!(fee>=0)||!(pay>0)){talk.msg='Type a fee and a wage.';return;}
  if(fee>G.budget.transfer||fee>G.money){talk.msg=`You can spend ${eur(Math.max(0,Math.min(G.budget.transfer,G.money)))} on fees.`;return;}
- if(wageBill()+pay>G.budget.wage){talk.msg=`Your wage budget has room for ${eur(Math.max(0,G.budget.wage-wageBill()))} per round. Move money in Club → Budgets.`;return;}
+ if(wageBill()+pay>G.budget.wage){talk.msg=`Your wage budget has room for ${eur(Math.max(0,G.budget.wage-wageBill()))} per month. Move money in Club → Budgets.`;return;}
  const no=[];
  if(fee<need.fee)no.push(`${o.club===null?'He wants a signing fee of':G.clubs[o.club].name+' want'} at least ${eur(need.fee)}.`);
- if(pay<need.wage)no.push(`He wants at least ${eur(need.wage)} per round.`);
+ if(pay<need.wage)no.push(`He wants at least ${eur(need.wage)} per month.`);
  if(no.length){
   if(++talk.tries<3){talk.msg=`Refused. ${no.join(' ')}`;return;}
   G.broken=G.broken||{};G.broken[talk.id]=brokenKey();talk=null;
@@ -64,23 +64,23 @@ function startRenew(id){
 }
 function makeRenewOffer(){
  const p=G.squad.find(p=>p.id===talk.id);if(!p){talk=null;return;}
- const pay=Math.round(+talk.wage),length={1:1.08,2:1,3:.96}[talk.years]*(p.age>31&&talk.years==='3'?.95:1),need=Math.max(5,Math.round(wage(p)*1.02*length));
+ const pay=Math.round(+talk.wage),length={1:1.08,2:1,3:.96}[talk.years]*(p.age>31&&talk.years==='3'?.95:1),need=Math.max(20,Math.round(wage(p)*1.02*length));
  if(!(pay>0)){talk.msg='Type a wage.';return;}
  // a raise has to fit the wage budget
  const room=G.budget.wage-wageBill()+wage(p);
- if(pay>wage(p)&&pay>room){talk.msg=`Your wage budget allows him ${eur(Math.max(wage(p),room))} per round. Move money in Club → Budgets.`;return;}
+ if(pay>wage(p)&&pay>room){talk.msg=`Your wage budget allows him ${eur(Math.max(wage(p),room))} per month. Move money in Club → Budgets.`;return;}
  if(pay<need){
-  if(++talk.tries<3){talk.msg=`Refused. He wants at least ${eur(need)} per round.`;return;}
+  if(++talk.tries<3){talk.msg=`Refused. He wants at least ${eur(need)} per month.`;return;}
   G.broken=G.broken||{};G.broken[talk.id]=brokenKey();talk=null;
   send('transfer','Club secretary',`Talks with ${p.name} break off`,'Three offers were refused. You can try again after the next match.');return;
  }
  p.salary=pay;p.until=Math.max(contractEnd(p),seasonYear())+(+talk.years);talk=null;
- send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(pay)} per round, until ${p.until}.`);
+ send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(pay)} per month, until ${p.until}.`);
 }
 function renewTalkCard(){
  const p=G.squad.find(p=>p.id===talk.id);if(!p)return'';
- return talkWindow({name:p.name,sub:`${POSNAME[p.pos]} · ${p.age} · new contract`,badge:`<div class="ovr"><b>${rating(p)}</b><small>overall</small></div>`,
-  asks:[['Signing fee','None'],['Current wage',eur(wage(p))]],fields:[['wage','Wage per round',wage(p)]],years:true});
+ return talkWindow({name:p.name,sub:`${POSNAME[p.pos]} · ${p.age} · new contract · <button class="name" data-card="${p.id}"><u>Player card</u></button>`,badge:`<div class="ovr"><b>${rating(p)}</b><small>overall</small></div>`,
+  asks:[['Signing fee','None'],['Current wage',eur(wage(p))]],fields:[['wage','Wage per month',wage(p)]],years:true});
 }
 // the negotiation window, shared by players and staff
 const initials=name=>name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
@@ -105,7 +105,7 @@ function talkCard(){
  return talkWindow({name:p.name,
   sub:`${POSNAME[p.pos]} · ${p.age} · ${o.club===null?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':' · for sale')}`,
   badge:`<div class="ovr"><b>${rating(p)}</b><small>${potText(p)}</small></div>`,
-  asks:[[feeName,eur(o.price)],['Wage per round',eur(wage(p))]],
-  fields:[['fee',feeName,o.price],['wage','Wage per round',wage(p)]],
+  asks:[[feeName,eur(o.price)],['Wage per month',eur(wage(p))]],
+  fields:[['fee',feeName,o.price],['wage','Wage per month',wage(p)]],
   years:!loan,note:'The loan runs until the end of the season.'});
 }

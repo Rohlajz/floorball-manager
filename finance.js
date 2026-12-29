@@ -9,11 +9,11 @@ const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.ro
 // a typed number of euros, back in the game's units
 const fromEur=v=>v===''?'':String(Math.round(+v*MONEY));
 const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales'};
-const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades'};
+const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades',upkeep:'Facility upkeep'};
 const myT=()=>TURNOVER[myDiv().tier];
-// wages follow the league you play in: a squad of 30 average players costs WAGES of the turnover,
+// wages are paid monthly, September to March, and follow the league you play in: a squad of 30 average players costs WAGES of the turnover,
 // and a player above or below the league's level costs more or less, within limits
-const wage=p=>p.salary||Math.max(5,Math.round(WAGES*myT()/roundsTotal()/30*clamp(1+(rating(p)-LEVEL[myDiv().tier])/30,.5,1.8)));
+const wage=p=>p.salary||Math.max(20,Math.round(WAGES*myT()/PAY_MONTHS/30*clamp(1+(rating(p)-LEVEL[myDiv().tier])/30,.5,1.8)));
 const value=p=>Math.max(100,Math.round((Math.max(0,rating(p)-35)**3*.25+Math.max(0,p.pot-rating(p))*60)*(p.age>30?.65:1)/10)*10);
 const shopMoney=l=>Math.round((SHARE.shop+(l-1)*.04)*myT()/roundsTotal());
 const prize=pos=>Math.round(SHARE.prize*myT()*(myDiv().size-pos+1)/((myDiv().size+1)/2)/100)*100;
@@ -31,16 +31,25 @@ function addFinance(){
  if(!G.eco){G.money=Math.round(G.money*50);G.eco=2;}
  if(!G.ledger)newLedger();
 }
+function wagesToMonthly(){
+ if(G.monthly)return;
+ const k=roundsTotal()/PAY_MONTHS,up=n=>Math.round(n*k);
+ for(const p of[...G.squad,...(G.loanedOut||[]).map(l=>l.p)])if(p.salary)p.salary=up(p.salary);
+ for(const m of Object.values(G.staff||{}))if(m.wage)m.wage=up(m.wage);
+ if(G.budget)G.budget.wage=Math.round(up(G.budget.wage)/10)*10;
+ G.paidMonths=monthsStarted();G.monthly=1;
+}
 // one match day; playoff games only bring ticket money
 function matchMoney(home,result,playoff,opp,neutral,won){
  const before=G.money;let income=0,costs=0;
  const add=(k,n)=>{book(k,n);k in INCOME?income+=n:costs+=n;};
- if(home){add('tickets',ticketMoney());add('shop',cafeMoney(G.fac.cafe));}
+ if(home){add('tickets',ticketMoney());}
  if(!playoff){
   const perRound=share=>Math.round(share*myT()/roundsTotal());
   add('sponsors',sponsorMoney(result,won));
   add('grants',perRound(SHARE.grants));add('shop',shopMoney(G.fac.shop));
-  add('wages',G.squad.reduce((s,p)=>s+wage(p),0));add('staff',staffWages());add('running',perRound(RUNNING));
+  for(const[k,n]of Object.entries(monthlyBills()))if(n)add(k,n);
+  add('running',perRound(RUNNING));
  }
  return{income,costs,net:G.money-before,att:gate||(home&&!neutral?crowd().total:awayCrowd(opp,neutral)),month:monthName(),neutral:!!neutral};
 }

@@ -5,7 +5,7 @@ function initInbox(){
 }
 function send(type,from,title,body,extra={}){
  initInbox();
- G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())}`,read:false,...extra});
+ G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(nextDate())}`,read:false,...extra});
  G.messages.length=Math.min(G.messages.length,60);
 }
 function headline(tag,title,body){initInbox();G.media.unshift({tag,title,body});G.media.length=Math.min(G.media.length,12);}
@@ -59,7 +59,7 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
   const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
   m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
  }
- G.results.push({season:G.season,round:next.series?null:G.round-1,label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
+ G.results.push({season:G.season,round:next.series?null:G.round-1,date:next.date,label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
  G.results=G.results.filter(r=>r.season===G.season);
  hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
  send('match','Assistant coach',`${won?'Win':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,

@@ -44,7 +44,7 @@ function teamCard(i){
  // matches against this club so far (yours is the first score)
  const met=mine?[]:(G.results||[]).filter(r=>r.name===c.name),won=met.filter(r=>r.x>r.y).length;
  const points=p=>(p.log||[]).filter(r=>r.season===G.season).reduce((s,r)=>({z:s.z+r.z,b:s.b+(r.b||0)+(r.a||0)}),{z:0,b:0});
- const link=m=>`<tr><td>${m.label}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
+ const link=m=>`<tr><td title="${m.label}">${m.date?dayShort(m.date):m.label}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
  const last=pastGames(i).slice(-5),next=nextGames(i);
  const games=(title,rows,none)=>`<section><h3>${title}</h3>${rows.length?`<table>${rows.join('')}</table>`:`<small>${none}</small>`}</section>`;
  const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':'l'}">${m.x}:${m.y}${m.ot?' OT':''}</b>`}</td></tr>`),'No matches played yet.')}

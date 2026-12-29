@@ -23,6 +23,79 @@ function fixtures(r,id=G.clubs[0].div){
   return swap?m.reverse():m;
  });
 }
+// The season calendar. Days are UTC timestamps, so that clock changes cannot move them.
+const DAY=864e5,WEEK=7*DAY;
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const saturdayFrom=t=>t+(6-new Date(t).getUTCDay())*DAY;
+const seasonStartYear=()=>FIRST_YEAR+G.season-1;
+function weekends(from,to){const out=[];for(let t=saturdayFrom(from);t<=to;t+=WEEK)out.push(t);return out;}
+// mid September to the Saturday before Christmas week, then from a week after New Year to the end of February
+function seasonBlocks(){
+ const y=seasonStartYear();
+ return[weekends(Date.UTC(y,8,12),Date.UTC(y,11,19)),weekends(Date.UTC(y+1,0,7),Date.UTC(y+1,2,0))];
+}
+// Czech national holidays that can fall in a season: the fixed ones, Good Friday and Easter Monday
+function easter(y){
+ const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-Math.floor(b/4)-Math.floor((8*b+13)/25)+15)%30,
+  l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+ return Date.UTC(y,Math.floor(n/31)-1,n%31+1);
+}
+const HOLIDAYS=[[1,1],[5,1],[5,8],[7,5],[7,6],[9,28],[10,28],[11,17]];
+function holiday(t){
+ const d=new Date(t),e=easter(d.getUTCFullYear());
+ return t===e-2*DAY||t===e+DAY||HOLIDAYS.some(([m,day])=>d.getUTCMonth()===m-1&&d.getUTCDate()===day);
+}
+const weekend=t=>[0,6].includes(new Date(t).getUTCDay());
+const spread=(list,k)=>Array.from({length:k},(_,j)=>list[Math.floor((j+.5)*list.length/k)]);
+// One date for each round of a league: a free weekend is skipped, or holidays and then Sundays are
+// added. Only the Superliga may play midweek, and in one round a season at most.
+function leagueDates(div=myDiv()){
+ const n=roundsIn(div),[autumn,winter]=seasonBlocks(),days=[...autumn,...winter];
+ if(n<=days.length){
+  const keep=[0,autumn.length-1,autumn.length,days.length-1];
+  const free=spread(days.filter((_,i)=>!keep.includes(i)),days.length-n);
+  return days.filter(t=>!free.includes(t));
+ }
+ const holidays=[];
+ for(const block of[autumn,winter])for(let t=block[0];t<block.at(-1);t+=DAY)if(holiday(t)&&!weekend(t))holidays.push(t);
+ const extra=spread(holidays,Math.min(n-days.length,holidays.length));
+ if(div.id==='L1'&&n-days.length-extra.length>0){
+  const calm=days.filter((t,i)=>i&&i!==autumn.length&&!extra.some(x=>x>t-WEEK&&x<=t));
+  extra.push(spread(calm,1)[0]-3*DAY);
+ }
+ // no Sunday after the last game before Christmas or after the end of February
+ const sundays=days.filter((_,i)=>i!==autumn.length-1&&i!==days.length-1).map(t=>t+DAY);
+ extra.push(...spread(sundays,n-days.length-extra.length));
+ return[...days,...extra].sort((a,b)=>a-b);
+}
+// play-off games: weekends and holidays, after one free weekend
+function playoffDate(slot){
+ let t=seasonBlocks()[1].at(-1)+2*WEEK;
+ for(;;t+=DAY)if((weekend(t)||holiday(t))&&!slot--)return t;
+}
+// A series starts when both its clubs are free. This counts the play-off dates each club has used.
+function playoffSlots(target){
+ const used={};
+ for(const stage of G.po.stages)for(const s of stage){
+  const start=Math.max(used[s.a]||0,used[s.b]||0);
+  if(s===target)return start;
+  used[s.a]=used[s.b]=start+s.wa+s.wb;
+ }
+ return used[0]||0;
+}
+// the date of the next game of a series
+const seriesDate=s=>playoffDate(playoffSlots(s)+s.wa+s.wb);
+// the day of your next match
+function nextDate(){
+ if(!G.po)return leagueDates()[Math.min(G.round,roundsTotal()-1)];
+ const s=mySeries();
+ return s?seriesDate(s):playoffDate(playoffSlots());
+}
+const two=n=>String(n).padStart(2,'0');
+const dayShort=t=>`${two(new Date(t).getUTCDate())}/${two(new Date(t).getUTCMonth()+1)}`;
+const dayLong=t=>`${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(t).getUTCDay()]} ${dayShort(t)}/${new Date(t).getUTCFullYear()}`;
+// September is 1, February is 6
+const leagueMonth=r=>(new Date(leagueDates()[r]).getUTCMonth()+4)%12+1;
 const byPoints=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
 const table=(id=G.clubs[0].div)=>members(id).map(i=>G.clubs[i]).sort(byPoints);
 // coloured places in a table, and what they lead to
@@ -45,7 +118,8 @@ function playElsewhere(done){
 }
 // every game a club has played this season, for its info card
 function logGame(a,b,x,y,ot,label){
- for(const[i,opp,home,f,ag]of[[a,b,true,x,y],[b,a,false,y,x]])(G.clubs[i].games=G.clubs[i].games||[]).push({opp,home,x:f,y:ag,ot,round:label?null:G.clubs[i].p-1,label:label||''});
+ const s=label&&currentStage().find(s=>[s.a,s.b].includes(a)&&[s.a,s.b].includes(b)),date=s?seriesDate(s):null;
+ for(const[i,opp,home,f,ag]of[[a,b,true,x,y],[b,a,false,y,x]])(G.clubs[i].games=G.clubs[i].games||[]).push({opp,home,x:f,y:ag,ot,round:label?null:G.clubs[i].p-1,label:label||'',date});
 }
 // your own results also tell the story of games played before clubs kept their own list
 function pastGames(i){
@@ -54,15 +128,15 @@ function pastGames(i){
   const g=fixtures(r,d.id).find(f=>f.includes(i)),home=g[0]===i,opp=home?g[1]:g[0];
   let done=kept.find(m=>m.round===r);
   if(!done&&(opp===0||i===0)){const m=(G.results||[]).find(m=>m.round===r);if(m)done=i===0?m:{x:m.y,y:m.x,ot:m.ot};}
-  rows.push({...done,opp,home,label:'R'+(r+1)});
+  rows.push({...done,opp,home,label:'R'+(r+1),date:leagueDates(d)[r]});
  }
  return[...rows,...kept.filter(m=>m.round===null)];
 }
 function nextGames(i){
  const c=G.clubs[i],d=divOf(c.div),rows=[];
- for(let r=c.p;r<roundsIn(d)&&rows.length<5;r++){const g=fixtures(r,d.id).find(f=>f.includes(i));rows.push({opp:g[0]===i?g[1]:g[0],home:g[0]===i,label:'R'+(r+1)});}
+ for(let r=c.p;r<roundsIn(d)&&rows.length<5;r++){const g=fixtures(r,d.id).find(f=>f.includes(i));rows.push({opp:g[0]===i?g[1]:g[0],home:g[0]===i,label:'R'+(r+1),date:leagueDates(d)[r]});}
  const s=G.po&&!G.po.done&&G.po.stages.length?currentStage().find(s=>!over(s)&&(s.a===i||s.b===i)):null;
- if(s&&rows.length<5){const higher=s.a===i;rows.push({opp:higher?s.b:s.a,home:!!PATTERN[s.type][s.wa+s.wb]===higher,label:s.name});}
+ if(s&&rows.length<5){const higher=s.a===i;rows.push({opp:higher?s.b:s.a,home:!!PATTERN[s.type][s.wa+s.wb]===higher,label:s.name,date:seriesDate(s)});}
  return rows;
 }
 function simulate(a,b){

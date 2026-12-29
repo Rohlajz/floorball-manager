@@ -1,6 +1,6 @@
 // finances month by month and home attendance
-const MONTHS=['September','October','November','December','January','February','March','April'];
-const monthName=()=>G.round>=roundsTotal()?'April':MONTHS[Math.floor(G.round/roundsTotal()*7)];
+const MONTHS=['September','October','November','December','January','February','March','April','May','June'];
+const monthName=()=>MONTH_NAMES[new Date(nextDate()).getUTCMonth()];
 // away crowds are an estimate from the host's league and form
 function awayCrowd(i,neutral){
  const c=G.clubs[i],base={1:1500,2:900,3:550,4:350}[divOf(c.div).tier],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;

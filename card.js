@@ -62,6 +62,12 @@ function cobweb(list){
  ${list.map(([k,v],i)=>{const[x,y,c,d]=at(i,R+16),anchor=Math.abs(c)<.3?'middle':c>0?'start':'end',top=y+(d<-.8?-12:d>.8?6:-4);return`<text x="${x.toFixed(1)}" y="${top.toFixed(1)}" text-anchor="${anchor}">${k==='Physical condition'?'Physical':k}<tspan class="${grade(v)}" x="${x.toFixed(1)}" dy="17">${v}</tspan></text>`;}).join('')}
  </svg>`;
 }
+// day/month/year: the day and month are made up by the game, the year follows the player's age
+function birthDate(p,year){
+ const h=nameHash(p.name),month=1+(h>>>8)%12,day=1+h%new Date(year,month,0).getDate();
+ const two=n=>String(n).padStart(2,'0');
+ return`${two(day)}/${two(month)}/${year}`;
+}
 function playerCard(p){
  const b=profile(p),born=FIRST_YEAR+G.season-1-p.age,mine=G.squad.includes(p),listed=offers().find(o=>o.p===p),market=!!listed,other=G.clubs.find((c,i)=>i&&c.players.includes(p));
  const fact=(k,v)=>`<div><small>${k}</small><b>${v}</b></div>`;
@@ -70,11 +76,11 @@ function playerCard(p){
  return`<div class="shade" data-close="1"><div class="player profile" role="dialog" aria-label="${p.name}">
  <div class="phead">${face(p,72)}<span class="jersey">${p.num?'#'+p.num:'–'}</span><div><h2>${p.name}</h2><small>${mine?G.clubs[0].name:market?(listed.club===null?'Free for transfer':`${G.clubs[listed.club].name} · for ${listed.type}`):other?other.name:'Youth team'}</small></div><button data-close="1" aria-label="Close">✕</button></div>
  ${photoControls(p)}
- <div class="facts">${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${fact(p.real?'Age':'Birth year',p.real?p.age:`${born} (${p.age})`)}${fact('Post',p.real?(p.gk?'Goalkeeper':forward(p)?'Forward':'Defender'):post)}${p.real?'':(p.gk?'':fact('Stick handling',HAND[p.hand]))+fact('Height',b.h+' cm')+fact('Weight',b.w+' kg')+fact('City',b.city)+fact('Nationality','Czech')+fact('Member since',born+b.joined)}</div>
+ <div class="facts">${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${p.real?fact('Age',p.age)+fact('Birth date (game)',birthDate(p,born)):fact('Birth date',`${birthDate(p,born)} (${p.age})`)}${fact('Post',p.real?(p.gk?'Goalkeeper':forward(p)?'Forward':'Defender'):post)}${p.real?'':(p.gk?'':fact('Stick handling',HAND[p.hand]))+fact('Height',b.h+' cm')+fact('Weight',b.w+' kg')+fact('City',b.city)+fact('Nationality','Czech')+fact('Member since',born+b.joined)}</div>
  ${p.renamed?'<small>You renamed this player. Ratings, skills and results are game values.</small>':''}
  <h3>Career</h3>${careerTable(p)}
  <h3>Game attributes</h3>
- <p>Rating <b class="${grade(rating(p))}">${rating(p)}</b> · Potential <b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b><br>${market?`Wage ${eur(wage(p))} per round · `:''}Value ${eur(value(p))}</p>
+ <p>Rating <b class="${grade(rating(p))}">${rating(p)}</b> · Potential <b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b><br>${market?`Wage ${eur(wage(p))} per month · `:''}Value ${eur(value(p))}</p>
  ${stat('Fitness',`<span class="${grade(p.fit)}">${p.fit}</span>`)}
  ${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]])])}</div></div>`;
 }

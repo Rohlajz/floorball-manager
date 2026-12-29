@@ -80,7 +80,7 @@ function lineCard(label,slot){
  const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
   // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
-  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick"><span ${drag}>${now?now.name:'empty'}</span></span>${now?fitBar(now.fit):''}</div>`;
+  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
  }
 function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
@@ -103,6 +103,20 @@ function setSlot(slot,id){
 // drag a player onto a place in the lineup, with a mouse or a finger
 let drag=null;
 const fits=(p,slot)=>p.gk===(slot>=GK1);
+// While a player is held near the top or bottom of the screen (or of the match window) it scrolls,
+// faster the closer to the edge. On a phone the menu stays on top, so the upper zone starts under it.
+function edgeScroll(){
+ const box=drag.box,view=box?box.getBoundingClientRect():null,bar=document.querySelector('#office aside');
+ let top=view?view.top:0;const bottom=view?view.bottom:(window.visualViewport?.height||innerHeight);
+ if(!view&&bar){const r=bar.getBoundingClientRect();if(r.width>innerWidth*.9)top=Math.max(0,r.bottom);}
+ const zone=clamp((bottom-top)*.18,60,140),up=top+zone-drag.y,down=drag.y-(bottom-zone);
+ // picking somebody up inside a zone does not scroll until he is moved towards that edge
+ const d=up>0&&(drag.y0>top+zone||drag.y<drag.y0-20)?-up:down>0&&(drag.y0<bottom-zone||drag.y>drag.y0+20)?down:0;
+ if(!d)return;
+ const step=Math.sign(d)*(4+14*Math.min(1,Math.abs(d)/zone));
+ if(box)box.scrollTop+=step;else scrollBy(0,step);
+ moveGhost();
+}
 function endDrag(){
  if(!drag)return;
  clearInterval(drag.timer);if(drag.ghost)drag.ghost.remove();
@@ -130,10 +144,11 @@ if(document.addEventListener){
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();
   const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth].find(q=>q.id===+from.dataset.drag);
-  if(p)drag={p,number,sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
+  if(p)drag={p,number,id:e.pointerId,box:from.closest('#plans .window'),sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
  });
  document.addEventListener('pointermove',e=>{
-  if(!drag)return;
+  // a second finger does not move the player
+  if(!drag||e.pointerId!==drag.id)return;
   drag.x=e.clientX;drag.y=e.clientY;
   if(!drag.ghost){
    if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;
@@ -142,16 +157,12 @@ if(document.addEventListener){
    if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num);}
    // show where this player can go
    if(!drag.number)document.querySelectorAll(drag.sp?'[data-spdrop]':'[data-drop]').forEach(s=>{if(drag.sp||fits(drag.p,+s.dataset.drop))s.classList.add('open');});
-   // scroll when held near the top or bottom edge
-   drag.timer=setInterval(()=>{
-    const d=drag.y<60?-12:drag.y>innerHeight-60?12:0;
-    if(d){scrollBy(0,d);moveGhost();}
-   },30);
+   drag.timer=setInterval(edgeScroll,30);
   }
   moveGhost();
  });
  document.addEventListener('pointerup',e=>{
-  if(!drag)return;
+  if(!drag||e.pointerId!==drag.id)return;
   if(!drag.ghost){endDrag();return;}
   const to=dropAt(e.clientX,e.clientY),id=drag.p.id,number=drag.number,sp=drag.sp;
   // the click that follows a drag must not open the player card

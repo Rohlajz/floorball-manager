@@ -62,7 +62,7 @@ function roleName(rows,k,formation){
 // the same player card as in the normal lineup; drag by the top, the face or the name
 function unitCard(p,at,role){
  const drag=p?`data-drag="${p.id}" data-spfrom="${at}"`:'';
- return`<div class="slot pcard${p?'':' vacant'}" data-spdrop="${at}"><span class="ptop${p?' grip':''}" ${drag}><b class="ppos">${p?p.pos:'–'}</b><i aria-hidden="true">${p?'⠿':''}</i><b class="povr">${p?rating(p):'–'}</b></span><span class="pface" ${drag}>${p?face(p,56):''}</span><small class="prole">${role}</small><span class="pick"><span ${drag}>${p?esc(p.name):'empty'}</span></span>${p?fitBar(p.fit):''}</div>`;
+ return`<div class="slot pcard${p?'':' vacant'}" data-spdrop="${at}"${p?` data-card="${p.id}"`:''}><span class="ptop${p?' grip':''}" ${drag}><b class="ppos">${p?p.pos:'–'}</b><i aria-hidden="true">${p?'⠿':''}</i><b class="povr">${p?rating(p):'–'}</b></span><span class="pface" ${drag}>${p?face(p,56):''}</span><small class="prole">${role}</small><span class="pick">${p?`<button class="name" data-card="${p.id}" ${drag}>${esc(p.name)}</button>`:'<span>empty</span>'}</span>${p?fitBar(p.fit):''}</div>`;
 }
 // one situation and one of its units at a time
 function specialCards(lead=''){

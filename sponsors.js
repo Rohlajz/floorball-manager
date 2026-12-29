@@ -5,14 +5,15 @@ const SPONSOR_NAMES=['Kovotherm','Stavby Horizont','Pekárna U Lípy','Elektro V
 // how each of the three offers leans: monthly money, win bonus or signing bonus
 const SPONSOR_TYPES={steady:{name:'Higher monthly pay',month:1.15,win:.85,bonus:.9},win:{name:'Higher win bonus',month:.9,win:1.15,bonus:1},upfront:{name:'Bigger signing bonus',month:1,win:1,bonus:1.15}};
 // The amounts are kept narrow enough that a lower league can never pay more than the one above it, even with
-// the best marketing office. A deal carried into another league is paid at that league's rate.
+// A deal carried into another league is paid at that league's rate.
 const leagueRate=d=>myT()/TURNOVER[d.tier||myDiv().tier];
 // sponsors pay once a month, September to March
 const PAY_MONTHS=7;
 let sponsorPick={};
 const signedDeal=k=>{const d=G.sponsors?.[k];return d&&d.until>=G.season?d:null;};
 const openSlots=()=>SPONSOR_SLOTS.filter(([k])=>!signedDeal(k));
-const monthsStarted=()=>Math.min(PAY_MONTHS,Math.floor((G.round||0)*PAY_MONTHS/roundsTotal()));
+// the March payment comes with the last league match, at the end of February
+const monthsStarted=()=>!G.round?0:G.round>=roundsTotal()?PAY_MONTHS:leagueMonth(G.round-1);
 function makeOffer3(share,names){
  const season=SHARE.sponsors*myT()*share,length=()=>1+Math.floor(Math.random()*3),vary=()=>.98+Math.random()*.04;
  return Object.entries(SPONSOR_TYPES).map(([type,t],i,all,years=length())=>({type,name:names.pop(),years,
@@ -50,18 +51,24 @@ function signSponsors(){
  }
  sponsorPick={};
 }
+// the number of months paid once this round is played; March comes with the last league match
+const monthsDue=()=>(G.round||0)>=roundsTotal()-1?PAY_MONTHS:leagueMonth(G.round||0);
+// wages and facility upkeep for the months that have started since the last payment
+function monthlyBills(){
+ const paid=G.paidMonths??monthsStarted(),months=Math.max(0,monthsDue()-paid);G.paidMonths=Math.max(paid,monthsDue());
+ return{wages:months*wageBill(),staff:months*staffWages(),upkeep:months*upkeep()};
+}
 // sponsor money for one regular-season match: the monthly payment when a new month starts, plus win bonuses
 function sponsorMoney(result,won){
  updateSponsors();
- const boost=1+(G.fac.marketing-1)*.08;
  // a match played with nothing signed pays the plain league rate
- if(!SPONSOR_SLOTS.some(([k])=>signedDeal(k)))return Math.round(SHARE.sponsors*myT()/roundsTotal()*result*boost);
+ if(!SPONSOR_SLOTS.some(([k])=>signedDeal(k)))return Math.round(SHARE.sponsors*myT()/roundsTotal()*result);
  let sum=0;
- const due=Math.min(PAY_MONTHS,Math.floor((G.round||0)*PAY_MONTHS/roundsTotal())+1);
+ const due=monthsDue();
  for(const[k]of SPONSOR_SLOTS){
   const d=signedDeal(k);if(!d)continue;
   const months=Math.max(0,due-(d.paid||0));d.paid=Math.max(d.paid||0,due);
-  const pay=Math.round((months*d.perMonth+(won?d.win:0))*leagueRate(d)*boost);d.earned+=pay;sum+=pay;
+  const pay=Math.round((months*d.perMonth+(won?d.win:0))*leagueRate(d));d.earned+=pay;sum+=pay;
  }
  return sum;
 }

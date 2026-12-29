@@ -13,7 +13,7 @@ function heroCard(){
  const badge=n=>crest(n,54);
  const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?Math.round(teamRating(G.squad)):'–'}</small></div>`;
  const theirs=`<div>${badge(o.name)}<b><button class="name" data-team="${next.opp}">${o.name}</button></b><small>rating ${Math.round(teamRating(o.players))}</small></div>`;
- return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}, series ${s.a===0?s.wa:s.wb}–${s.a===0?s.wb:s.wa}`}`:`Next match · Round ${G.round+1}`} · ${next.home?'home':'away'}</small>
+ return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}, series ${s.a===0?s.wa:s.wb}–${s.a===0?s.wb:s.wa}`}`:`Next match · Round ${G.round+1}`} · ${dayLong(nextDate())} · ${next.home?'home':'away'}</small>
  <div class="versus">${next.home?mine:theirs}<span>vs</span>${next.home?theirs:mine}</div>
  <div class="row"><button class="go" data-go="watch" ${ready()&&!openSlots().length?'':'disabled'}>Watch in 3D</button><button data-go="instant" ${ready()&&!openSlots().length?'':'disabled'}>Instant result</button></div>${openSlots().length?'<b>Sign your sponsors in Messages first.</b> <button class="link" data-tab="Messages">Open messages</button>':ready()?'':'<b>Pick a full lineup in Squad first.</b>'}</div>`;
 }
@@ -21,21 +21,27 @@ const msgRow=m=>`<button class="msg ${m.read?'':'new'} ${openMsg===m.id?'on':''}
 const cardHead=(title,tabName,label)=>`<div class="cardhead"><h2>${title}</h2>${tabName?`<button class="link" data-tab="${tabName}">${label}</button>`:''}</div>`;
 function fixtureList(all){
  const played=new Map(G.results.filter(r=>r.round!==null).map(r=>[r.round,r]));
- const row=(label,i,home,result,cls='',att)=>`<tr class="${cls}${/^R\d/.test(label)?'':' po'}"><td>${label}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;
+ const dates=leagueDates();
+ // the short card shows the date alone, the whole season adds the round
+ const row=(label,date,i,home,result,cls='',att)=>{const league=/^R\d/.test(label),when=date?dayShort(date):'';
+  return`<tr class="${cls}${league?'':' po'}"><td title="${label}">${league?all?`${label} · ${when}`:when:`${label} ${when}`}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;};
+ const pause=text=>`<tr class="pause"><td colspan="4">${text}</td></tr>`;
  const score=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?' OT':''}</b>`;
  const rows=[];
  // the whole regular season, then every play-off game, then the next one
  for(let r=0;r<roundsTotal();r++){
   const g=fixtures(r).find(f=>f.includes(0)),home=g[0]===0,done=played.get(r);
-  rows.push(row('R'+(r+1),home?g[1]:g[0],home,done?score(done):r<G.round?'–':'',r===G.round&&!G.po?'me':'',done&&(done.att??'–')));
+  if(all&&r&&dates[r]-dates[r-1]>2*WEEK)rows.push(pause('Christmas and New Year break'));
+  rows.push(row('R'+(r+1),dates[r],home?g[1]:g[0],home,done?score(done):r<G.round?'–':'',r===G.round&&!G.po?'me':'',done&&(done.att??'–')));
  }
- for(const r of G.results.filter(r=>r.round===null))rows.push(row(r.label,r.opp,r.home,score(r),'',r.att??'–'));
+ if(all)rows.push(pause(`One week break, play-off from ${dayShort(playoffDate(0))}`));
+ for(const r of G.results.filter(r=>r.round===null))rows.push(row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–'));
  const next=G.round>=roundsTotal()?nextGame():null;
- if(next)rows.push(row(next.series.name,next.opp,next.home,'','me'));
+ if(next)rows.push(row(next.series.name,nextDate(),next.opp,next.home,'','me'));
  // twelve matches by default: the last six played and the six that follow
  const done=Math.min(G.round,roundsTotal())+G.results.filter(r=>r.round===null).length;
  const from=Math.max(0,Math.min(done-6,rows.length-12)),shown=all?rows:rows.slice(from,from+12);
- return`<table class="fx"><tr><th></th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
+ return`<table class="fx"><tr><th>${all?'Round · date':'Date'}</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
  const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
@@ -53,10 +59,12 @@ function messagesPage(){
  if(m&&!m.read){m.read=true;save();}
  let detail='<p>No messages here yet.</p>';
  if(m){
-  let act='';
+  let act='',body=m.body;
   if(m.offer)act=offerOpen(m)?`<button class="go" data-accept="${m.id}" ${canSell(G.squad.find(p=>p.id===m.offer.pid))?'':'disabled'}>Accept offer</button><button data-decline="${m.id}">Decline</button>`:`<small>${m.offer.state==='accepted'?'You accepted this offer.':m.offer.state==='declined'?'You declined this offer.':'This offer has expired.'}</small>`;
+  const wanted=m.offer&&G.squad.find(p=>p.id===m.offer.pid);
+  if(wanted){body=body.replace(wanted.name,`<button class="name" data-card="${wanted.id}">${wanted.name}</button>`);act+=`<button data-card="${wanted.id}">Player card</button>`;}
   if(m.tab)act+=`<button data-tab="${m.tab}"${m.youthClub?` data-youthclub="${m.youthClub}"`:''}>${m.action}</button>`;
-  detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${m.title}</h2><small>From ${m.from} · ${m.when}</small><div class="body">${m.body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
+  detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${m.title}</h2><small>From ${m.from} · ${m.when}</small><div class="body">${body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
  }
  return`<div class="row chips">${[['all','All'],...Object.entries(MSG_TYPES)].map(([k,t])=>`<button data-filter="${k}" class="${msgFilter===k?'on':''}">${t}</button>`).join('')}${unread()?'<button class="link" data-readall="1">Mark all as read</button>':''}</div>
  <div class="mail"><div class="card list">${list.map(x=>msgRow(x).replace('class="msg ',`class="msg ${m&&m.id===x.id?'on ':''}`)).join('')||'<small>Nothing yet.</small>'}</div><article class="card read">${detail}</article></div>`;

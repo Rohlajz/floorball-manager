@@ -46,7 +46,7 @@ function signPlayer(o,fee,pay,years){
  }
  p.fit=100;p.goals=p.goals||0;G.squad.push(p);numberAll();
  const what=o.type==='loan'?`joins on loan from ${G.clubs[o.club].name} until the end of the season`:o.club===null?'signs for us':`joins us from ${G.clubs[o.club].name}`;
- send('transfer','Club secretary',`${p.name} ${o.type==='loan'?'arrives on loan':'signed'}`,`${tagName(p)} ${what} for ${eur(fee)}. His wage is ${eur(pay)} per round${years?`, contract until ${p.until}`:''}.`,{tab:'Squad',action:'Open squad'});
+ send('transfer','Club secretary',`${p.name} ${o.type==='loan'?'arrives on loan':'signed'}`,`${tagName(p)} ${what} for ${eur(fee)}. His wage is ${eur(pay)} per month${years?`, contract until ${p.until}`:''}.`,{tab:'Squad',action:'Open squad'});
  headline('Transfers',`${G.clubs[0].name} sign ${p.name}`,`The ${p.age}-year-old ${what}.`);
 }
 // loaned players go home at the end of the season
@@ -61,22 +61,22 @@ function returnLoans(){
 }
 
 // ---- budgets ----
-// a season's transfer money and the most a club may pay in wages per round
+// a season's transfer money and the most a club may pay in wages per month
 function clubBudget(i){
- const t=turnoverOf(i),rounds=roundsIn(divOf(G.clubs[i].div));
- return{transfer:Math.round(t*.15/500)*500,wage:Math.round(t*WAGES*1.15/rounds/10)*10};
+ const t=turnoverOf(i);
+ return{transfer:Math.round(t*.15/500)*500,wage:Math.round(t*WAGES*1.15/PAY_MONTHS/10)*10};
 }
 function setBudget(){
  const b=clubBudget(0);
  G.budget={season:G.season,transfer:Math.min(Math.max(0,G.money),Math.max(b.transfer,Math.round(G.money*.6))),wage:Math.max(b.wage,Math.ceil(wageBill()*1.1/10)*10)};
 }
-// the two budgets share one pot: a euro per round of wages is worth a season of transfer money
+// the two budgets share one pot: a euro a month of wages is worth a season of transfer money
 function budgetLimits(){
- const r=roundsTotal(),low=Math.min(G.budget.wage,Math.ceil(wageBill()/10)*10),high=G.budget.wage+Math.floor(G.budget.transfer/r);
+ const r=PAY_MONTHS,low=Math.min(G.budget.wage,Math.ceil(wageBill()/10)*10),high=G.budget.wage+Math.floor(G.budget.transfer/r);
  return{low,high,most:G.budget.transfer+(G.budget.wage-low)*r};
 }
 function setSplit(key,value){
- const r=roundsTotal(),{low,high}=budgetLimits();
+ const r=PAY_MONTHS,{low,high}=budgetLimits();
  const wageNow=key==='wage'?value:G.budget.wage+Math.floor((G.budget.transfer-value)/r);
  const next=Math.max(low,Math.min(high,Math.round(wageNow)));
  G.budget.transfer-=(next-G.budget.wage)*r;G.budget.wage=next;
@@ -87,9 +87,9 @@ function addMarket(){
 }
 // one slider for both: left is money for transfers, right is money for wages
 function budgetCard(){
- const{low,high}=budgetLimits(),r=roundsTotal(),used=wageBill(),free=G.budget.wage-used;
- return`<div class="card budgets"><h2>Your budgets</h2><p>Drag left for more transfer money, right for higher wages. 1 € more per round in wages costs ${eur(r*MONEY)} of transfer money.</p>
- <div class="bud"><div class="budhead"><div><small>Transfer budget</small><b id="v-transfer">${eur(G.budget.transfer)}</b></div><div class="right"><small>Wage budget per round</small><b id="v-wage">${eur(G.budget.wage)}</b></div></div>
+ const{low,high}=budgetLimits(),r=PAY_MONTHS,used=wageBill(),free=G.budget.wage-used;
+ return`<div class="card budgets"><h2>Your budgets</h2><p>Drag left for more transfer money, right for higher wages. 1 € more per month in wages costs ${eur(r*MONEY)} of transfer money.</p>
+ <div class="bud"><div class="budhead"><div><small>Transfer budget</small><b id="v-transfer">${eur(G.budget.transfer)}</b></div><div class="right"><small>Wage budget per month</small><b id="v-wage">${eur(G.budget.wage)}</b></div></div>
  <input id="b-split" type="range" data-budget="wage" aria-label="Split between transfer budget and wage budget" min="${low}" max="${high}" step="1" value="${G.budget.wage}" ${high>low?'':'disabled'}>
  <div class="budends"><span>◀ Transfers</span><span>Wages ▶</span></div></div>
  <div class="budstats"><div><small>Wages now</small><b>${eur(used)}</b></div><div><small id="l-free">${free>=0?'Free for new wages':'Over budget'}</small><b id="v-free" class="${free>=0?'ok':'over'}">${eur(Math.abs(free))}</b></div></div></div>`;
@@ -111,7 +111,7 @@ function transferResults(){
   &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(wage(o.p))<=+mf.maxWage))
   .sort((a,b)=>rating(b.p)-rating(a.p));
  const TYPE={free:'Free agent',sale:'For sale',loan:'For loan'};
- return`<small>Transfer budget ${eur(G.budget.transfer)} · wages ${eur(wageBill())} of ${eur(G.budget.wage)} per round · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
+ return`<small>Transfer budget ${eur(G.budget.transfer)} · wages ${eur(wageBill())} of ${eur(G.budget.wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
  ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell a player in Squad before you sign or loan anyone.</b></div>`:''}
  <div class="card scroll"><h2>${found.length} players <small>${found.length>60?'showing the 60 best':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th><th class="left">Nationality</th><th title="Current rating and scouted potential">Overall / Potential</th><th>Age</th><th class="left">Club</th><th class="left">Contract</th><th>Wage</th><th></th></tr>${found.slice(0,60).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,28)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td class="left">${nationality(o.p)}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'None':'Until '+contractEnd(o.p)}</td><td>${eur(wage(o.p))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Start negotiations</button>${why?`<small>${why}</small>`:''}</td></tr>`;}).join('')}</table></div>`;
 }

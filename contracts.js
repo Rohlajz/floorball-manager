@@ -5,8 +5,16 @@ function leaverNote(){
  const players=G.squad.filter(p=>!p.loan&&playerEnds(p)).length,staff=Object.values(G.staff).filter(m=>m.until<=G.season).length;
  return players||staff?`<p><b>${players} player${players===1?'':'s'} and ${staff} staff will leave unless you renew them.</b> <button class="link" data-tab="Contracts">Open contracts</button></p>`:'';
 }
+// by end of contract (soonest first) or by wage (highest first); a second press turns it round
+let contractSort={key:'ends',turn:1};
+const CONTRACT_ORDER={ends:(a,b)=>contractEnd(a)-contractEnd(b),wage:(a,b)=>wage(b)-wage(a)};
+function sortContracts(key){contractSort={key,turn:contractSort.key===key?-contractSort.turn:1};}
+function contractHead(key,label){
+ const on=contractSort.key===key,up=(key==='ends')===(contractSort.turn>0);
+ return`<th aria-sort="${on?up?'ascending':'descending':'none'}"><button class="csort ${on?'on':''}" data-csort="${key}" title="Sort by ${label.toLowerCase()}">${label} ${on?up?'▲':'▼':'↕'}</button></th>`;
+}
 function contractsPage(){
- const players=[...G.squad].sort((a,b)=>playerEnds(b)-playerEnds(a)||contractEnd(a)-contractEnd(b)||a.name.localeCompare(b.name,'cs'));
+ const by=CONTRACT_ORDER[contractSort.key],players=[...G.squad].sort((a,b)=>by(a,b)*contractSort.turn||a.name.localeCompare(b.name,'cs'));
  const staff=Object.entries(G.staff).sort((a,b)=>a[1].until-b[1].until);
  const staffRows=staff.map(([k,m])=>{const ends=m.until<=G.season,key=staffKey(k,m.q);
   return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${STAFF[k].name}</td><td><span class="stars">${staffStarText(m.q)}</span></td><td>${eur(staffPay(k,m))}</td><td>Season ${m.until}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
@@ -18,10 +26,10 @@ function contractsPage(){
  };
  const out=G.loanedOut||[];
  return`<div class="card scroll"><h2>Player contracts <small>${players.filter(playerEnds).length} expiring</small></h2><small>Players leave when their contract runs out. A blue button means the contract ends after this season. A player you loan out comes back next season.</small>
- <table class="contracts"><tr><th class="left">Player</th><th>Position</th><th>Age</th><th>Overall</th><th>Wage per round</th><th>Ends</th><th></th></tr>${players.map(p=>`<tr class="${playerEnds(p)?'ending':''}"><td class="left"><button class="name" data-card="${p.id}">${p.name}</button></td><td>${p.pos}</td><td>${p.age}</td><td>${rating(p)}</td><td>${eur(wage(p))}</td><td>${p.loan?'On loan':contractEnd(p)}</td><td>${actions(p)}</td></tr>`).join('')}</table></div>
+ <table class="contracts"><tr><th class="left">Player</th><th>Position</th><th>Age</th><th>Overall</th>${contractHead('wage','Wage per month')}${contractHead('ends','Ends')}<th></th></tr>${players.map(p=>`<tr class="${playerEnds(p)?'ending':''}"><td class="left"><button class="name" data-card="${p.id}">${p.name}</button></td><td>${p.pos}</td><td>${p.age}</td><td>${rating(p)}</td><td>${eur(wage(p))}</td><td>${p.loan?'On loan':contractEnd(p)}</td><td>${actions(p)}</td></tr>`).join('')}</table></div>
  ${out.length?`<div class="card scroll"><h2>Out on loan <small>${out.length}</small></h2><table><tr><th class="left">Player</th><th>Position</th><th>Age</th><th class="left">Playing for</th><th>Contract ends</th></tr>${out.map(l=>`<tr><td class="left">${l.p.name}</td><td>${l.p.pos}</td><td>${l.p.age}</td><td class="left">${crest(l.to)}${l.to}</td><td>${contractEnd(l.p)}</td></tr>`).join('')}</table></div>`:''}
  <div class="card scroll"><h2>Staff contracts <small>${staff.filter(([,m])=>m.until<=G.season).length} expiring</small></h2><small>Staff leave when their contract runs out. Renew an expiring one to keep them.</small>
- ${staff.length?`<table><tr><th class="left">Name</th><th class="left">Role</th><th>Stars</th><th>Wage per round</th><th>Ends after</th><th></th></tr>${staffRows}</table>`:'<small>No staff signed.</small>'}</div>`;
+ ${staff.length?`<table><tr><th class="left">Name</th><th class="left">Role</th><th>Stars</th><th>Wage per month</th><th>Ends after</th><th></th></tr>${staffRows}</table>`:'<small>No staff signed.</small>'}</div>`;
 }
 // release and loan ask for a second press before anything happens
 let pending='';
