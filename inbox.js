@@ -10,6 +10,12 @@ function send(type,from,title,body,extra={}){
 }
 function headline(tag,title,body){initInbox();G.media.unshift({tag,title,body});G.media.length=Math.min(G.media.length,12);}
 const avgRating=l=>Math.round(l.reduce((s,p)=>s+rating(p),0)/l.length);
+// a team's rating: its best fifteen skaters and best goalkeeper as the squad stands today
+function teamRating(list){
+ const by=[...list].sort((a,b)=>rating(b)-rating(a)),best=[...by.filter(p=>!p.gk).slice(0,15),...by.filter(p=>p.gk).slice(0,1)];
+ return best.length?best.reduce((s,p)=>s+rating(p),0)/best.length:0;
+}
+const clubRating=i=>{const list=i?G.clubs[i].players:G.squad;return list&&list.length?teamRating(list):G.clubs[i].level;};
 const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 // called before every screen: greets a new career and briefs you on the next match
 function inboxSync(){
@@ -24,10 +30,10 @@ function inboxSync(){
  if(G.prepKey===key)return;G.prepKey=key;
  const o=G.clubs[next.opp],best=[...o.players].sort((a,b)=>rating(b)-rating(a))[0];
  const mine=starters().filter(Boolean),tired=mine.filter(p=>p.fit<65);
- const diff=mine.length?avgRating(mine)-avgRating(o.players):0;
+ const diff=mine.length?Math.round(teamRating(G.squad)-teamRating(o.players)):0;
  send('match','Assistant coach',`Match preparation: ${o.name}`,
   `We play ${o.name} ${next.home?'at home':'away'}.`+li([
-   `Their team rating is ${avgRating(o.players)}, ours is ${mine.length?avgRating(mine):'–'}.`,
+   `Their team rating is ${Math.round(teamRating(o.players))}, ours is ${mine.length?Math.round(teamRating(G.squad)):'–'}.`,
    `They play ${o.tactics.formation}, ${o.tactics.mentality.toLowerCase()} mentality, ${o.tactics.press.toLowerCase()} pressing.`,
    `Watch out for ${tagName(best)} (${POSNAME[best.pos].toLowerCase()}, rating ${rating(best)}).`,
    tired.length?`Tired players: ${tired.map(p=>p.name+' '+p.fit+'%').join(', ')}.`:'Everyone in the lineup is fresh.',

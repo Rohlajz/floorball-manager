@@ -51,8 +51,8 @@ const jrGroupOf=i=>Object.keys(G.jr.groups).find(k=>G.jr.groups[k].includes(i));
 const jrTable=k=>[...G.jr.groups[k]].sort((a,b)=>byPoints(G.clubs[a].yt,G.clubs[b].yt));
 // one junior match; drawn games go to overtime
 function jrGame(a,b){
- const d=(youthStrength(G.clubs[a])-youthStrength(G.clubs[b]))/6;
- let x=poisson(clamp(4+d,.5,10)),y=poisson(clamp(4-d,.5,10));const ot=x===y;
+ const d=(youthStrength(G.clubs[a])-youthStrength(G.clubs[b]))/4;
+ let x=poisson(clamp(5+d,.7,11)),y=poisson(clamp(5-d,.7,11));const ot=x===y;
  if(ot)Math.random()<clamp(.5+d/10,.2,.8)?x++:y++;
  return{x,y,ot};
 }

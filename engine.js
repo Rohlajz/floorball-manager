@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 // a 40 by 20 metre rink: 24.3 units are one metre
 const METRE=24.3,W=1000,H=514,M=14,RC=80,GY=H/2,GW=19.5,GX=[M+85,W-M-85],GD=16;
 // the mouth is 160 by 115 cm as in real life; distances across it are scaled from a 100 wide goal
-const GS=GW/50,KEEPER_COVER=.39;
+const GS=GW/50,KEEPER_COVER=.33;
 // three periods, shown on a floorball clock of 20 minutes each: one real second is five on the clock
 const PERIOD=240,CLOCK=1200/PERIOD,PENALTY=120/CLOCK,MATCH=PERIOD*3;
 // overtime: 5 minutes of 3 v 3 in the league, 10 in play-offs and play-downs, then penalty shots;
@@ -146,7 +146,7 @@ function changeOver(p){
  dress();
 }
 // the gap between the two sides' ratings is widened, so the better team wins more often
-const EDGE=.35;
+const EDGE=1.1;
 const power=l=>l.reduce((s,p)=>s+(p.gk?p.gkp:(p.sho+p.pas+p.ctl+p.def+p.int+p.phy)/6),0)/l.length;
 let assists=[];
 function sharpen(l,by){
@@ -367,7 +367,7 @@ function goTo(p,x,y,max,dt){
  steer(p,dx/d*s,dy/d*s,max,dt);
 }
 // the slot: close to the opponents' goal and in front of it
-const SPREAD=2.75,REACH=19.5,BLOCK=.55,SLOT_RATE=.95,LONG_RATE=.03,QUICK_SLOT=.8,QUICK_OUT=.15;
+const SPREAD=2.75,REACH=19.5,BLOCK=.55,SLOT_RATE=.4,LONG_RATE=.012,QUICK_SLOT=.45,QUICK_OUT=.05;
 function inSlot(p){const front=(GX[1-p.t]-p.x)*(p.t?-1:1);return front>35&&front<230&&Math.abs(p.y-GY)<120;}
 // a shot straight from a pass, without stopping the ball
 function oneTimer(p){
@@ -380,8 +380,16 @@ function oneTimer(p){
 const KEEPER_SPACE=73,KEEPER_GRACE=1,FREE_WAIT=2.6;
 // a free hit being taken: the same room is owed to the taker as to a goalkeeper with the ball
 let freeHit=null;
+// "taker" stands on the spot the free hit is given from
 function startFree(t,taker){
- freeHit=taker;taker.hold=0;taker.vx=taker.vy=0;taker.fx=t?-1:1;taker.fy=0;taker.cd=0;take(taker);
+ const x=taker.x,y=taker.y,g=[0,1].find(g=>Math.abs(x-GX[g])<2&&Math.abs(Math.abs(y-GY)-(GY-M-CORNER))<2);
+ let fx=t?-1:1,fy=0;
+ // on a corner mark he faces the front of the goal
+ if(g!==undefined){const ax=GX[g]+(g?-120:120)-x,ay=GY-y,d=Math.hypot(ax,ay);fx=ax/d;fy=ay/d;}
+ taker.corner=g===undefined?null:g;
+ freeHit=taker;taker.hold=0;taker.vx=taker.vy=0;taker.fx=fx;taker.fy=fy;taker.cd=0;taker.side=0;
+ // he steps back, so that the ball lies exactly on the spot
+ taker.x=x-fx*21;taker.y=y-fy*21;boards(taker,0);take(taker);
 }
 // the goalkeeper stands up and throws. To his own half the ball may fly all the way; to send it
 // over the line he has to bounce it in his own half first
@@ -445,9 +453,9 @@ function holding(k,dt,dir){
   freeHit=null;k.hold=0;
   const front=(GX[1-k.t]-k.x)*dir;
   // from a corner the ball is played out in front of the goal
-  if(Math.abs(front)<8||Math.abs((GX[k.t]-k.x))<8){const ax=(front<8?GX[1-k.t]-dir*120:GX[k.t]+dir*120)-k.x,ay=GY-k.y,d=Math.hypot(ax,ay);k.fx=ax/d;k.fy=ay/d;pass(k);delete k.holdsOn;return;}
+  if(k.corner!==null&&k.corner!==undefined){const ax=GX[k.corner]+(k.corner?-120:120)-k.x,ay=GY-k.y,d=Math.hypot(ax,ay);k.fx=ax/d;k.fy=ay/d;pass(k);delete k.holdsOn;return;}
   // a free hit close to goal may be struck straight at it
-  if(front>35&&front<300&&Math.abs(k.y-GY)<200&&Math.random()<.5)shoot(k,Math.random()*.3+.6);else pass(k);
+  if(front>35&&front<300&&Math.abs(k.y-GY)<200&&Math.random()<.3)shoot(k,Math.random()*.3+.6);else pass(k);
   delete k.holdsOn;
  }
 }
@@ -518,9 +526,9 @@ function ai(p,dt){
     // towards the place where it is going to pass him
     if(!ball.seen){ball.seen=played;p.save=null;}
     const height=(ball.h||0)+(ball.vh||0)*when-GRAVITY*when*when/2;
-    if(when>0&&when<.4&&(Math.abs(need)>15||height>.65)&&Math.abs(need)<75){
+    if(when>0&&when<.4&&Math.abs(need)>24&&Math.abs(need)<75){
      ball.dived=true;p.leap={vy:clamp(need/when,-(150+p.gkp*1.5),150+p.gkp*1.5),left:when+.08};
-     p.save={side:Math.sign(need*p.fx)||1,high:height>.65,jump:true,left:when+.3};
+     p.save={side:Math.sign(need*p.fx)||1,reach:clamp(Math.abs(need)/50,.35,1),high:height>.65,jump:height>.8&&Math.abs(need)>34,left:when+.3};
     }
    }
    if(!p.leap&&ball.shot===1-p.t&&ball.vx*dir<-120){
@@ -528,12 +536,14 @@ function ai(p,dt){
     if(when>0){
      if(played-ball.seen<.04+(100-p.gkp)/900){p.vx*=.5;p.vy*=.5;return;}
      const need=ball.y+ball.vy*when-p.y,edge=CREASE.half;
-     p.vx=0;p.vy=Math.abs(need)<5?0:clamp(need/Math.max(when,.08),-quick*1.25,quick*1.25);
+     const want=Math.abs(need)<5?0:clamp(need/Math.max(when,.08),-quick*1.25,quick*1.25);
+     // he has to get his weight moving: no instant start
+     p.vx=0;p.vy+=clamp(want-p.vy,-2600*dt,2600*dt);
      if(Math.abs(p.y+p.vy*dt-GY)>edge)p.vy=0;
      return;
     }
    }
-   if(p.leap){p.leap.left-=dt;p.vx=0;p.vy=p.leap.vy;if(p.leap.left<=0||Math.abs(p.y-GY)>CREASE.half)p.leap=null;return;}
+   if(p.leap){p.leap.left-=dt;p.vx=0;p.vy+=clamp(p.leap.vy-p.vy,-4000*dt,4000*dt);if(p.leap.left<=0||Math.abs(p.y-GY)>CREASE.half)p.leap=null;return;}
   }
   p.leap=null;
   const near=(ball.x-own)*dir,wide=Math.abs(ball.y-GY);
@@ -788,10 +798,11 @@ function afterShot(){
 // a hard ball hitting the boards can fly over them
 function overBoards(){
  const nx=clamp(ball.x,M+RC,W-M-RC),ny=clamp(ball.y,M+RC,H-M-RC),dx=ball.x-nx,dy=ball.y-ny,d=Math.hypot(dx,dy);
- if(d<=RC-ball.r)return false;
- return(ball.vx*dx+ball.vy*dy)/d>OUT_SPEED&&Math.random()<OUT_CHANCE;
+ if(d<=RC-ball.r||(ball.h||0)<BOARD_EDGE)return false;
+ return ball.vx*dx+ball.vy*dy>0;
 }
-const OUT_SPEED=180,OUT_CHANCE=.55,CORNER=36;
+// a ball this high catches the top of the boards or clears them; anything lower bounces back
+const BOARD_EDGE=.48,CORNER=36;
 // out of play: a free hit, from where it left, for the team that did not touch it last
 function ballOut(){
  const t=1-ball.touch,x=ball.x,y=ball.y;
@@ -802,12 +813,12 @@ function ballOut(){
  const behind=x<GX[0]?0:x>GX[1]?1:-1;
  if(behind>=0){flight.x=GX[behind];flight.y=y<GY?M+CORNER:H-M-CORNER;}
  ball.owner=null;ball.last=ball.prev=null;ball.shot=null;
- state='out';wait=1.6;msg='Ball out: '+(behind>=0?'corner':'free hit')+' for '+names[t];note=2.4;
+ state='out';wait=1.6;msg='Ball out: free hit for '+names[t];note=2.4;
 }
 // the ball carries on over the boards, then is brought back for the free hit
 function updateOut(dt){
  wait-=dt;flight.age+=dt;
- if(flight.age<.5){ball.x+=ball.vx*dt*.4;ball.y+=ball.vy*dt*.4;ball.h=Math.sin(flight.age/.5*Math.PI*.8)*2.2;}
+ if(flight.age<.5){ball.x+=ball.vx*dt*.4;ball.y+=ball.vy*dt*.4;ball.h=Math.max(.7,Math.sin(flight.age/.5*Math.PI*.8)*2.2);}
  if(wait>0)return;
  const{t,x,y}=flight;flight=null;
  // a break in play: players whose even penalty has run out may come back
@@ -917,7 +928,8 @@ function update(dt){
  }
  for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){
   const a=on[i],b=on[j],d=dist(a,b)||1,over=a.r+b.r-d;
-  if(over>0){const x=(b.x-a.x)/d*over/2,y=(b.y-a.y)/d*over/2;a.x-=x;a.y-=y;b.x+=x;b.y+=y;}
+  // the man standing over a free hit is not pushed off it
+  if(over>0){const x=(b.x-a.x)/d*over/2,y=(b.y-a.y)/d*over/2,w=a===freeHit?0:b===freeHit?2:1;a.x-=x*w;a.y-=y*w;b.x+=x*(2-w);b.y+=y*(2-w);}
  }
  for(const p of on){boards(p,0);cage(p,0);cage(p,1);if(!p.gk)keepOut(p);}
  if(room&&ball.owner===room)on.forEach((p,i)=>keepAway(p,room,before[i]));
@@ -1071,9 +1083,9 @@ function looseBall(dt,on){
     if(Math.random()<BLOCK*(.5+p.def/140)){const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;ball.vx=ux*speed*.35;ball.vy=uy*speed*.35;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);tally.blocks[p.t]++;tally.blocked[1-p.t]++;continue;}
    }
    // (not the ball he has just played himself)
-   if(p.gk&&Math.hypot(ball.x-p.x,(ball.y-p.y)/(GS*KEEPER_COVER*(shot?.78:1)))<REACH+p.gkp/20+ball.r&&z<1.75&&!ball.beat&&!(p.cd>0&&ball.last===p)){
+   if(p.gk&&Math.hypot(ball.x-p.x,(ball.y-p.y)/(GS*KEEPER_COVER*(shot?1.08:1)))<REACH+p.gkp/20+ball.r&&z<1.75&&!ball.beat&&!(p.cd>0&&ball.last===p)){
     // which hand or leg went to it, for the picture
-    const lat=-(ball.x-p.x)*p.fy+(ball.y-p.y)*p.fx;p.save={side:lat<0?-1:1,high:z>.55||!!p.save?.high,jump:!!p.save?.jump,left:.55};p.leap=null;ball.thrown=null;
+    const lat=-(ball.x-p.x)*p.fy+(ball.y-p.y)*p.fx;p.save={side:lat<0?-1:1,reach:Math.max(p.save?.reach||0,clamp(Math.abs(lat)/24,.2,1)),high:z>.55||!!p.save?.high,jump:!!p.save?.jump,left:.55};p.leap=null;ball.thrown=null;
     if(ball.shot===1-p.t){ball.shot=null;if(!shootout)tally.saves[p.t]++;if(!shot)tally.on[1-p.t]++;log(p.t,'Save by '+p.name);}
     if(backpass(p)){
      if(mayCatch(p)&&Math.random()<.02+(100-p.int)/900+(100-p.dis)/1500)return handsFault(p);

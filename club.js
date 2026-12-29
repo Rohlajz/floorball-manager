@@ -398,7 +398,7 @@ $('pull').onclick=e=>{pullGoalie(0,!pulled[0]);e.target.blur();};
 $('cam').onclick=e=>{camera=(camera+1)%CAMERAS.length;e.target.blur();};
 $('skip').onclick=()=>{finishNow();};
 $('plansbtn').onclick=e=>{e.target.blur();openPlans();};
-$('plans').onclick=e=>{const tab=e.target.closest('[data-spsit],[data-spunit],[data-planset],[data-plantab]');if(tab){const d=tab.dataset;if(d.spsit){spKind=d.spsit;planSet='special';}else if(d.spunit!==undefined)spUnit=+d.spunit;else if(d.planset)planSet=d.planset;else planTab=d.plantab;specialChanged();return;}const sort=e.target.closest('[data-sort]');if(sort){chooseSort(sort.dataset.sort);specialChanged();return;}if(e.target===$('plans')||e.target.closest('[data-shut]'))closePlans();};
+$('plans').onclick=e=>{const tab=e.target.closest('[data-spsit],[data-spunit],[data-planset],[data-plantab],[data-planline]');if(tab){const d=tab.dataset;if(d.spsit){spKind=d.spsit;planSet='special';}else if(d.spunit!==undefined)spUnit=+d.spunit;else if(d.planset)planSet=d.planset;else if(d.planline!==undefined)planLine=+d.planline;else planTab=d.plantab;specialChanged();return;}const sort=e.target.closest('[data-sort]');if(sort){chooseSort(sort.dataset.sort);specialChanged();return;}if(e.target===$('plans')||e.target.closest('[data-shut]'))closePlans();};
 $('statsbtn').onclick=e=>{$('report').classList.remove('closed');e.target.blur();};
 // the cross or a click beside the window closes it
 $('report').onclick=e=>{if(e.target===$('report')||e.target.closest('[data-shut]'))$('report').classList.add('closed');};

@@ -37,7 +37,7 @@ const POS_ORDER=['GK','LD','RD','C','LW','RW'];
 function teamCard(i){
  const c=G.clubs[i],t=TEAMS[c.name]||{town:c.town},mine=!i,d=divOf(c.div);
  const list=[...(mine?G.squad:c.players)].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos)||rating(b)-rating(a));
- const avg=f=>list.length?list.reduce((s,p)=>s+f(p),0)/list.length:0,strength=avg(rating).toFixed(1);
+ const avg=f=>list.length?list.reduce((s,p)=>s+f(p),0)/list.length:0,strength=teamRating(list).toFixed(1);
  const place=table(c.div).indexOf(c)+1;
  const tile=(k,v,small='')=>`<div><small>${k}</small><b>${v}</b>${small?` <span>${small}</span>`:''}</div>`;
  const listed=new Map(offers().filter(o=>o.club===i).map(o=>[o.p.id,o]));

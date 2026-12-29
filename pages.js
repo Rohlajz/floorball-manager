@@ -11,8 +11,8 @@ function heroCard(){
  if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<button class="go" data-next="1">Start next season</button></div>`;}
  const o=G.clubs[next.opp],s=next.series;
  const badge=n=>crest(n,54);
- const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?avgRating(starters()):'–'}</small></div>`;
- const theirs=`<div>${badge(o.name)}<b><button class="name" data-team="${next.opp}">${o.name}</button></b><small>rating ${avgRating(o.players)}</small></div>`;
+ const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?Math.round(teamRating(G.squad)):'–'}</small></div>`;
+ const theirs=`<div>${badge(o.name)}<b><button class="name" data-team="${next.opp}">${o.name}</button></b><small>rating ${Math.round(teamRating(o.players))}</small></div>`;
  return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}, series ${s.a===0?s.wa:s.wb}–${s.a===0?s.wb:s.wa}`}`:`Next match · Round ${G.round+1}`} · ${next.home?'home':'away'}</small>
  <div class="versus">${next.home?mine:theirs}<span>vs</span>${next.home?theirs:mine}</div>
  <div class="row"><button class="go" data-go="watch" ${ready()&&!openSlots().length?'':'disabled'}>Watch in 3D</button><button data-go="instant" ${ready()&&!openSlots().length?'':'disabled'}>Instant result</button></div>${openSlots().length?'<b>Sign your sponsors in Messages first.</b> <button class="link" data-tab="Messages">Open messages</button>':ready()?'':'<b>Pick a full lineup in Squad first.</b>'}</div>`;

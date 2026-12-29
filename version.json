@@ -1,8 +1,8 @@
 {
- "version": "2026-12-29.0017",
+ "version": "2026-12-29.0058",
  "notes": [
-  "Kits show each player's own name and squad number",
-  "Kit files are now PNG pictures",
-  "New pass-back rule for goalkeepers"
+  "Free hits start from the corner marks, and the ball bounces off the boards",
+  "Team ratings follow the current squads",
+  "Pick one line at a time in the match lineup window"
  ]
 }

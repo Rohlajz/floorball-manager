@@ -111,12 +111,13 @@ function specialChanged(){
 // ---- the Squad and Lineups window beside a running match ----
 let plansPaused=false,inWindow=false;
 // the window in the match: who plays (Squad) and how each line plays (Tactics)
-let planTab='squad',planSet='5v5';
+let planTab='squad',planSet='5v5',planLine=0;
 function normalLines(list){
  const rows=f=>formationRows(f,FORMATIONS);
- const lines=[0,1,2].map(l=>{const f=G.tactics[l].formation;
+ const pick=`<div class="row tabs linepick">${[0,1,2].map(l=>`<button data-planline="${l}" class="${l===planLine?'on':''}" aria-pressed="${l===planLine}">Line ${l+1}</button>`).join('')}</div>`;
+ const lines=[planLine].map(l=>{const f=G.tactics[l].formation;
   return`<div class="linehead"><h3>Line ${l+1}</h3><label class="plan"><span>Formation</span>${pickList(l,'formation')}</label></div><div class="pitch">${rows(f).map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>lineCard(POS[k],slotAt(l,POS[k]))).join('')}</div>`).join('')}</div>`;}).join('');
- return`<div class="squadgrid spgrid"><div><div class="card lines">${lines}<h3>Goalkeeper</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div></div></div>${unitTable(list,true)}</div>`;
+ return`<div class="squadgrid spgrid"><div><div class="card lines">${pick}${lines}<h3>Goalkeeper</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div></div></div>${unitTable(list,true)}</div>`;
 }
 function plansBody(){
  inWindow=true;
@@ -135,6 +136,7 @@ function plansBody(){
 function openPlans(){
  if(state==='over'||state==='off')return;
  plansPaused=state!=='pause';if(plansPaused)pause();
+ planLine=line;
  plansBody();hud();
 }
 function closePlans(){

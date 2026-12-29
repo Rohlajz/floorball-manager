@@ -125,14 +125,14 @@ function drawView(dt){
    const coming=ball.shot===1-p.t&&!ball.owner&&dist(p,ball)<170;
    // he goes by where the ball will pass him, not by where it is now
    const when=coming&&Math.abs(ball.vx)>60?(p.x-ball.x)/ball.vx:-1,need=when>0?ball.y+ball.vy*when-p.y:0;
-   const aim=p.save?p.save.side:when>0?clamp(need*p.fx/40,-1,1):0;
+   const aim=p.save?p.save.side*(p.save.reach??.7):when>0?clamp(need*p.fx/55,-1,1):0;
    const high=p.save?p.save.high:coming&&(ball.h||0)+(ball.vh||0)*.1>.55;
-   const quick=Math.min(1,dt*(aim?18:7)*Math.max(1,speed));
+   const quick=Math.min(1,dt*(aim?13:6)*Math.max(1,speed));
    f.dive+=(aim-f.dive)*quick;f.high+=((high?1:0)-f.high)*quick;
    const out=Math.abs(f.dive),way=f.dive<0?0:1;
    f.body.rotation.x=f.dive*.24;
    // off the floor when he has to jump for it
-   f.jump+=((p.save?.jump?(p.save.high?.62:.14):0)-f.jump)*Math.min(1,dt*13*Math.max(1,speed));
+   f.jump+=((p.save?.jump?.45:0)-f.jump)*Math.min(1,dt*10*Math.max(1,speed));
    if(p.save?.jump)f.body.rotation.x=f.dive*.55;
    f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.16+f.jump,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
    f.limbs.arms.forEach((g,k)=>{
