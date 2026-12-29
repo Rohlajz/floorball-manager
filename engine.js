@@ -5,7 +5,9 @@ const METRE=24.3,W=1000,H=514,M=14,RC=80,GY=H/2,GW=19.5,GX=[M+85,W-M-85],GD=16;
 // the mouth is 160 by 115 cm as in real life; distances across it are scaled from a 100 wide goal
 const GS=GW/50,KEEPER_COVER=.3;
 // three periods, shown on a floorball clock of 20 minutes each: one real second is five on the clock
-const PERIOD=150,CLOCK=1200/PERIOD,PENALTY=120/CLOCK,MATCH=PERIOD*3;
+const CLOCK=8,PENALTY=120/CLOCK;
+// a period in real seconds: 20 match minutes, or 15 in the early rounds of the cup
+let PERIOD=1200/CLOCK;
 // overtime: 5 minutes of 3 v 3 in the league, 10 in play-offs and play-downs, then penalty shots;
 // the Superfinále plays 20 minute periods of 5 v 5 until somebody scores
 let ot={len:300/CLOCK,size:3,shootout:true};
@@ -36,8 +38,10 @@ function dress(fresh){
   const size=period===4?ot.size:5,count=x=>size===5?5-boxed(x):Math.min(5,size+boxed(1-x));
   const own=count(t),other=count(1-t),extra=players[t*6+5]&&!players[t*6+5].gk?1:0;
   // the special lineup for this many skaters, if there is one
-  const wanted=pulled[t]&&own===5?'6v5':own+(extra&&pulled[t]?1:0)+'v'+other,kind=specials[t]?.[wanted]?wanted:null;
-  const down=own<other&&!pulled[t];
+  // the other side has taken its goalkeeper off and we are at full strength
+  const facing=!pulled[t]&&pulled[1-t]&&own===5&&other===5;
+  const wanted=pulled[t]&&own===5?'6v5':facing?'5v6':own+(extra&&pulled[t]?1:0)+'v'+other,kind=specials[t]?.[wanted]?wanted:null;
+  const down=(own<other||facing)&&!pulled[t];
   if(kind!==kinds[t]){kinds[t]=kind;since[t]=played;}
   const unit=kind&&specials[t][kind][Math.floor((played-since[t])/SHIFT)%2];
   // the penalty bench shows the players who are really there
@@ -204,7 +208,8 @@ function relineup(list){
  if(k&&k.gk)Object.assign(k,lineups[0][15]);
  dress();
 }
-function kickOff(home,away,mustWin,playoff,final){
+function kickOff(home,away,mustWin,playoff,final,minutes=20){
+ PERIOD=minutes*60/CLOCK;
  knockout=!!mustWin;playoffGame=!!playoff;overtime=0;period=1;
  ot=final?{len:1200/CLOCK,size:5,shootout:false}:{len:(playoff?600:300)/CLOCK,size:3,shootout:true};
  edge=(power(home.lineup)-power(away.lineup))*EDGE;
@@ -220,7 +225,7 @@ const gameClock=()=>clockText(Math.ceil(Math.max(0,time)*CLOCK));
 const periodName=()=>period<4?'P'+period:'OT';
 // "sec" is the time played on the clock, counted through all the periods
 function log(t,text){
- const sec=shootout?null:period<4?(period-1)*1200+Math.round((PERIOD-Math.max(0,time))*CLOCK):3600+Math.round(overtime*CLOCK);
+ const sec=shootout?null:period<4?(period-1)*PERIOD*CLOCK+Math.round((PERIOD-Math.max(0,time))*CLOCK):3*PERIOD*CLOCK+Math.round(overtime*CLOCK);
  events.push({t,text,sec,at:shootout?'SO':periodName()+' '+gameClock()});
 }
 // plays quickly on until the whistle that ends the period now being played

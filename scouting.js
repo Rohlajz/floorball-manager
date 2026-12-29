@@ -51,7 +51,7 @@ function scoutCard(role,n){
  const m=G.staff[role],job=G.scout.jobs[role],b=scoutBrief[role];
  if(!m)return`<div class="card"><h2>Scout ${n}</h2><small>No scout hired for this place.</small><button class="plus" data-findstaff="${role}" aria-label="Hire a scout">+</button></div>`;
  const select=(key,label,options)=>`<label>${label}<select data-brief="${role}|${key}">${options.map(([v,t])=>`<option value="${v}" ${b[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
- return`<div class="card"><h2>Scout ${n}</h2><b>${m.name} <span class="stars">${staffStarText(m.q)}</span></b>${job?`<p><b>On a mission:</b> ${job.team==='youth'?'juniors':'first team players'}, back after ${job.left} more match${job.left>1?'es':''}. Names sent so far: ${job.sent}.</p>`
+ return`<div class="card"><h2>Scout ${n}</h2><b>${m.name} ${staffGrade(m)}</b>${job?`<p><b>On a mission:</b> ${job.team==='youth'?'juniors':'first team players'}, back after ${job.left} more match${job.left>1?'es':''}. Names sent so far: ${job.sent}.</p>`
   :`<div class="filters">${select('team','Looking for',[['senior','First team'],['youth','Youth (U19)']])}${select('league','League',[['all','All he can reach'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${b.team==='youth'?'':select('maxAge','Oldest age',[['','Any'],['21','21'],['25','25'],['29','29']])}</div><button class="go" data-sendscout="${role}" ${G.money>=scoutCost()?'':'disabled'}>Send on a mission · ${eur(scoutCost())}</button>`}</div>`;
 }
 function scoutingPage(){

@@ -7,8 +7,9 @@ const attack=(title,size,formation)=>({title,size,type:'attack',extra:['shoot','
 const SPECIAL={
  '5v4':attack('Power play 5 v 4',5,'1-3-1'),'5v3':attack('Power play 5 v 3',5,'1-3-1'),'4v3':attack('Power play 4 v 3',4,'Diamond'),
  '4v5':defend('Penalty kill 4 v 5',4,'Box'),'3v5':defend('Penalty kill 3 v 5',3,'Triangle'),'3v4':defend('Penalty kill 3 v 4',3,'Triangle'),
- '4v4':level('4 v 4',4,'Box'),'3v3':level('3 v 3',3,'Triangle'),'6v5':attack('Goalkeeper pulled 6 v 5',6,'2-2-2')};
-const SPECIAL_GROUPS=[['Power play',['5v4','5v3','4v3']],['Penalty kill',['4v5','3v5','3v4']],['Even',['4v4','3v3']],['Empty net',['6v5']]];
+ '4v4':level('4 v 4',4,'Box'),'3v3':level('3 v 3',3,'Triangle'),'6v5':attack('Goalkeeper pulled 6 v 5',6,'2-2-2'),
+ '5v6':defend('Their net is empty 5 v 6',5,'2-1-2')};
+const SPECIAL_GROUPS=[['Power play',['5v4','5v3','4v3']],['Penalty kill',['4v5','3v5','3v4']],['Even',['4v4','3v3']],['Empty net',['6v5','5v6']]];
 const formationsOf=kind=>Object.keys(SHAPES).filter(f=>SHAPES[f].length===SPECIAL[kind].size);
 const roleWants=(kind,formation)=>({3:formation==='Triangle'?['LD','LW','RW']:['LD','RD','C'],4:formation==='Diamond'?['LD','LW','RW','C']:['LD','RD','LW','RW'],5:POS,6:['LD','RD','LW','RW','C','C']})[SPECIAL[kind].size];
 let lineView='lines',spKind='5v4',spUnit=0;

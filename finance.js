@@ -8,7 +8,7 @@ const eurValue=n=>n/MONEY;
 const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.round(v);return v.toLocaleString('cs-CZ',{minimumFractionDigits:Number.isInteger(v)?0:2})+'\u00a0€';};
 // a typed number of euros, back in the game's units
 const fromEur=v=>v===''?'':String(Math.round(+v*MONEY));
-const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales'};
+const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales',cup:'Czech Cup prize money'};
 const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades',upkeep:'Facility upkeep'};
 const myT=()=>TURNOVER[myDiv().tier];
 // wages are paid monthly, September to March, and follow the league you play in: a squad of 30 average players costs WAGES of the turnover,
@@ -38,6 +38,13 @@ function wagesToMonthly(){
  for(const m of Object.values(G.staff||{}))if(m.wage)m.wage=up(m.wage);
  if(G.budget)G.budget.wage=Math.round(up(G.budget.wage)/10)*10;
  G.paidMonths=monthsStarted();G.monthly=1;
+}
+// cup matches bring ticket money at home, and the two finalists are paid
+function cupMoney(next,won){
+ const before=G.money,att=gate;
+ if(next.home&&!next.neutral)book('tickets',Math.round(ticketMoney()*.4));
+ if(next.cup.slot===CUP_FINAL)book('cup',Math.round((won?.06:.025)*myT()/100)*100);
+ return{income:G.money-before,costs:0,net:G.money-before,att,month:monthName(),neutral:!!next.neutral};
 }
 // one match day; playoff games only bring ticket money
 function matchMoney(home,result,playoff,opp,neutral,won){

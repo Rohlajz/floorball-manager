@@ -57,10 +57,10 @@ function leagueDates(div=myDiv()){
   return days.filter(t=>!free.includes(t));
  }
  const holidays=[];
- for(const block of[autumn,winter])for(let t=block[0];t<block.at(-1);t+=DAY)if(holiday(t)&&!weekend(t))holidays.push(t);
+ for(const block of[autumn,winter])for(let t=block[0];t<block.at(-1);t+=DAY)if(holiday(t)&&!weekend(t)&&!cupDates().includes(t))holidays.push(t);
  const extra=spread(holidays,Math.min(n-days.length,holidays.length));
  if(div.id==='L1'&&n-days.length-extra.length>0){
-  const calm=days.filter((t,i)=>i&&i!==autumn.length&&!extra.some(x=>x>t-WEEK&&x<=t));
+  const calm=days.filter((t,i)=>i&&i!==autumn.length&&!extra.some(x=>x>t-WEEK&&x<=t)&&!cupDates().includes(t-3*DAY));
   extra.push(spread(calm,1)[0]-3*DAY);
  }
  // no Sunday after the last game before Christmas or after the end of February
@@ -85,11 +85,42 @@ function playoffSlots(target){
 }
 // the date of the next game of a series
 const seriesDate=s=>playoffDate(playoffSlots(s)+s.wa+s.wb);
-// the day of your next match
-function nextDate(){
+// the day of your next league or play-off match
+function leagueNextDate(){
  if(!G.po)return leagueDates()[Math.min(G.round,roundsTotal()-1)];
  const s=mySeries();
  return s?seriesDate(s):playoffDate(playoffSlots());
+}
+// the day of your next match of any kind
+function nextDate(){const c=cupMine();return c&&(!leagueNext()||c.date<leagueNextDate())?c.date:leagueNextDate();}
+// ---- day by day: the game has a date of its own, which moves towards the next match ----
+const seasonStart=()=>Date.UTC(seasonStartYear(),7,10);
+function today(){
+ // careers saved before there were days start from their last match
+ if(!G.date)G.date=G.po?nextDate()-DAY:G.round?leagueDates()[G.round-1]:seasonStart();
+ return G.date;
+}
+const recoveryShare=level=>.08+(level-1)*.015;
+// everything that happens overnight
+function newDay(){
+ // a share of the lost fitness comes back, so tired players recover fastest
+ const share=recoveryShare(G.fac.medical)+staffPower('doctor')*.004;
+ for(const p of G.squad)p.fit=Math.min(100,p.fit+Math.ceil((100-p.fit)*share));
+ cupCatchUp();
+ dailyMail();
+}
+// stops early when a cup draw brings a match nearer
+function advanceTo(date){while(today()<date&&(!nextGame()||today()<nextDate())){G.date+=DAY;newDay();}}
+// the coming week, for the home page
+function weekStrip(){
+ const from=today(),matches=new Map();
+ if(!G.po)for(let r=G.round;r<roundsTotal();r++){const m=fixtures(r).find(f=>f.includes(0));matches.set(leagueDates()[r],{i:m[0]||m[1],home:m[0]===0});}
+ else{const n=leagueNext();if(n)matches.set(leagueNextDate(),{i:n.opp,home:n.home});}
+ const c=cupMine();if(c)matches.set(c.date,{i:c.opp,home:c.home});
+ return`<div class="week">${Array.from({length:7},(_,k)=>{
+  const t=from+k*DAY,m=matches.get(t);
+  return`<div class="${k?'':'now'} ${m?'match':''}"><small>${k?dayLong(t).slice(0,3):'Today'}</small><b>${dayShort(t)}</b>${m?`${crest(G.clubs[m.i].name,26)}<small>${m.home?'Home':'Away'}</small>`:`<small>${holiday(t)?'Holiday':'Free'}</small>`}</div>`;
+ }).join('')}</div>`;
 }
 const two=n=>String(n).padStart(2,'0');
 const dayShort=t=>`${two(new Date(t).getUTCDate())}/${two(new Date(t).getUTCMonth()+1)}`;
@@ -117,8 +148,8 @@ function playElsewhere(done){
  }
 }
 // every game a club has played this season, for its info card
-function logGame(a,b,x,y,ot,label){
- const s=label&&currentStage().find(s=>[s.a,s.b].includes(a)&&[s.a,s.b].includes(b)),date=s?seriesDate(s):null;
+function logGame(a,b,x,y,ot,label,day){
+ const s=label&&!day&&currentStage().find(s=>[s.a,s.b].includes(a)&&[s.a,s.b].includes(b)),date=day||(s?seriesDate(s):null);
  for(const[i,opp,home,f,ag]of[[a,b,true,x,y],[b,a,false,y,x]])(G.clubs[i].games=G.clubs[i].games||[]).push({opp,home,x:f,y:ag,ot,round:label?null:G.clubs[i].p-1,label:label||'',date});
 }
 // your own results also tell the story of games played before clubs kept their own list
@@ -130,14 +161,17 @@ function pastGames(i){
   if(!done&&(opp===0||i===0)){const m=(G.results||[]).find(m=>m.round===r);if(m)done=i===0?m:{x:m.y,y:m.x,ot:m.ot};}
   rows.push({...done,opp,home,label:'R'+(r+1),date:leagueDates(d)[r]});
  }
- return[...rows,...kept.filter(m=>m.round===null)];
+ return[...rows,...kept.filter(m=>m.round===null)].sort((a,b)=>(a.date||0)-(b.date||0));
 }
 function nextGames(i){
  const c=G.clubs[i],d=divOf(c.div),rows=[];
  for(let r=c.p;r<roundsIn(d)&&rows.length<5;r++){const g=fixtures(r,d.id).find(f=>f.includes(i));rows.push({opp:g[0]===i?g[1]:g[0],home:g[0]===i,label:'R'+(r+1),date:leagueDates(d)[r]});}
  const s=G.po&&!G.po.done&&G.po.stages.length?currentStage().find(s=>!over(s)&&(s.a===i||s.b===i)):null;
  if(s&&rows.length<5){const higher=s.a===i;rows.push({opp:higher?s.b:s.a,home:!!PATTERN[s.type][s.wa+s.wb]===higher,label:s.name,date:seriesDate(s)});}
- return rows;
+  const cup=G.cup;
+ if(cup&&cup.season===G.season&&cup.slot<=CUP_FINAL){const m=cup.games[cup.slot].find(m=>(m.a===i||m.b===i)&&m.x===undefined);
+  if(m)rows.push({opp:m.a===i?m.b:m.a,home:m.a===i,label:'Czech Cup · '+CUP_ROUNDS[cup.slot][0],date:cupDate(cup.slot)});}
+ return rows.sort((a,b)=>a.date-b.date).slice(0,5);
 }
 function simulate(a,b){
  const d=(clubRating(a)-clubRating(b))/5;

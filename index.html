@@ -178,6 +178,9 @@ i.t1{background:var(--t1,#e5342b)}
 @media (max-width:600px){#stage{aspect-ratio:4/3}#board{top:4px;left:4px;font-size:12px}#board .row{height:26px;grid-template-columns:18px 3em 2ch;gap:5px;padding:0 6px}#board .row .crest{width:18px;height:18px}#board .row b{font-size:16px}#clock{font-size:10px}#clock span{padding:2px 4px}.side{height:26px}.side span{font-size:9px;padding:2px 5px;gap:3px}}
 .tc-fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:8px 0}.tc-fx h3{margin:4px 0;font-size:14px}.tc-fx table{width:100%;font-size:13px}.tc-fx .crest{width:18px;height:18px}
 #plans .linepick{flex-wrap:nowrap;gap:6px}#plans .linepick button{flex:1;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}.groups h3{margin:10px 0 4px}.groups button.name,.ties button.name{text-align:left}.groups button.name{display:inline-flex;align-items:center;vertical-align:middle;max-width:calc(100% - 26px)}
+.ties td{vertical-align:middle}.card tr.me td{background:rgba(255,196,0,.08)}
+.seriesscore{display:grid;justify-items:center}.seriesscore b{font-size:30px}.seriesscore small{font-size:11px}
 </style>
 <style>
 :root{--bg:#0b111b;--panel:#131c2b;--panel2:#1a2537;--line:#ffffff12;--text:#e8eef7;--muted:#8b9bb4;--accent:#ffc400;--ink:#10151f;--win:#2fbf71;--loss:#f0554b}
@@ -253,6 +256,22 @@ nav .newcareer{margin-top:18px;font-weight:500;font-size:13px}@media (max-width:
 .cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cardhead h2{margin:0}
 .hero{background:radial-gradient(120% 140% at 0 0,#27406b,transparent 60%),var(--panel);text-align:center}
 .hero .row{justify-content:center}
+.daypass{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#050a10cc}
+.daybox{width:min(260px,86vw);text-align:center}
+.daybox p{margin:8px 0 0;font-weight:700}.daybox .mail{font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daybox .sky{position:relative;height:56px;overflow:hidden}
+.daybox .sky i{position:absolute;left:0;top:40px;width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent);animation:sunarc var(--pace) linear both}
+.daybox .page{display:flex;flex-direction:column;align-items:center;background:#eef3f8;color:#14202e;border-radius:14px;border-top:14px solid #d9534f;padding:8px 0 12px;transform-origin:top;animation:flip calc(var(--pace) * .6) ease-out both}
+.daybox .page.match{border-top-color:var(--accent)}
+.daybox .page b{font-size:64px;line-height:1.1}
+@keyframes flip{from{transform:perspective(500px) rotateX(-80deg);opacity:.3}to{transform:perspective(500px) rotateX(0);opacity:1}}
+@keyframes sunarc{0%{transform:translate(0,0)}50%{transform:translate(119px,-34px)}100%{transform:translate(238px,0)}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 12px}
+.week>div{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.week small{font-size:11px;color:var(--muted)}.week b{font-size:13px}
+.week .match{border-color:var(--accent)}.week .now{background:#27406b}
+.week .crest{margin:0}
+@media (max-width:600px){.week{gap:3px}.week b{font-size:11px}.week small{font-size:10px}}
 .versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
 .versus div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:16px;min-width:0}
 .versus>span{color:var(--muted);font-weight:800}
@@ -320,7 +339,8 @@ nav .newcareer{margin-top:18px;font-weight:500;font-size:13px}@media (max-width:
 .versus .crest{margin:0 auto;display:block}
 .teamhead{display:flex;align-items:center;gap:14px}.teamhead h2{margin:0}
 img.crest{object-fit:contain}
-.stars{color:var(--accent);letter-spacing:1px}
+.stars{position:relative;display:inline-block;white-space:nowrap;color:rgba(148,163,184,.35);letter-spacing:1px}
+.stars i{position:absolute;left:0;top:0;overflow:hidden;font-style:normal;color:var(--accent)}.grade{margin-left:4px}
 .hire{display:flex;flex-direction:column;gap:6px;width:100%}.hire button{text-align:left}.hire small{display:block;font-weight:500}
 .bignum{font-size:34px;font-weight:900;color:var(--accent)}
 .cups{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:8px}
@@ -420,22 +440,23 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-29.0320"></script>
-<script src="view3d.js?v=2026-12-29.0320"></script>
-<script src="figures.js?v=2026-12-29.0320"></script>
-<script src="arena.js?v=2026-12-29.0320"></script>
-<script src="crest.js?v=2026-12-29.0320"></script><script src="teams.js?v=2026-12-29.0320"></script><script src="halls.js?v=2026-12-29.0320"></script><script src="hall3d.js?v=2026-12-29.0320"></script>
-<script src="squad.js?v=2026-12-29.0320"></script>
-<script src="tactics.js?v=2026-12-29.0320"></script>
-<script src="special.js?v=2026-12-29.0320"></script>
-<script src="matchkit.js?v=2026-12-29.0320"></script>
-<script src="numbers.js?v=2026-12-29.0320"></script>
-<script src="youth.js?v=2026-12-29.0320"></script>
-<script src="juniors.js?v=2026-12-29.0320"></script>
-<script src="league.js?v=2026-12-29.0320"></script>
-<script src="playoffs.js?v=2026-12-29.0320"></script>
-<script src="bracket.js?v=2026-12-29.0320"></script>
-<script src="finance.js?v=2026-12-29.0320"></script><script src="market.js?v=2026-12-29.0320"></script><script src="negotiate.js?v=2026-12-29.0320"></script><script src="facilities.js?v=2026-12-29.0320"></script><script src="rosters.js?v=2026-12-29.0320"></script><script src="card.js?v=2026-12-29.0320"></script><script src="inbox.js?v=2026-12-29.0320"></script><script src="pages.js?v=2026-12-29.0320"></script><script src="xlsx.js?v=2026-12-29.0320"></script><script src="faces.js?v=2026-12-29.0320"></script><script src="settings.js?v=2026-12-29.0320"></script><script src="ratings.js?v=2026-12-29.0320"></script><script src="results.js?v=2026-12-29.0320"></script><script src="setup.js?v=2026-12-29.0320"></script><script src="staff.js?v=2026-12-29.0320"></script><script src="sponsors.js?v=2026-12-29.0320"></script><script src="overview.js?v=2026-12-29.0320"></script><script src="scouting.js?v=2026-12-29.0320"></script><script src="hall.js?v=2026-12-29.0320"></script><script src="contracts.js?v=2026-12-29.0320"></script><script src="club.js?v=2026-12-29.0320"></script>
-<script src="update.js?v=2026-12-29.0320"></script>
+<script src="engine.js?v=2026-12-29.0357"></script>
+<script src="view3d.js?v=2026-12-29.0357"></script>
+<script src="figures.js?v=2026-12-29.0357"></script>
+<script src="arena.js?v=2026-12-29.0357"></script>
+<script src="crest.js?v=2026-12-29.0357"></script><script src="teams.js?v=2026-12-29.0357"></script><script src="halls.js?v=2026-12-29.0357"></script><script src="hall3d.js?v=2026-12-29.0357"></script>
+<script src="squad.js?v=2026-12-29.0357"></script>
+<script src="tactics.js?v=2026-12-29.0357"></script>
+<script src="special.js?v=2026-12-29.0357"></script>
+<script src="matchkit.js?v=2026-12-29.0357"></script>
+<script src="numbers.js?v=2026-12-29.0357"></script>
+<script src="youth.js?v=2026-12-29.0357"></script>
+<script src="juniors.js?v=2026-12-29.0357"></script>
+<script src="league.js?v=2026-12-29.0357"></script>
+<script src="playoffs.js?v=2026-12-29.0357"></script>
+<script src="cup.js?v=2026-12-29.0357"></script>
+<script src="bracket.js?v=2026-12-29.0357"></script>
+<script src="finance.js?v=2026-12-29.0357"></script><script src="market.js?v=2026-12-29.0357"></script><script src="negotiate.js?v=2026-12-29.0357"></script><script src="facilities.js?v=2026-12-29.0357"></script><script src="rosters.js?v=2026-12-29.0357"></script><script src="card.js?v=2026-12-29.0357"></script><script src="inbox.js?v=2026-12-29.0357"></script><script src="pages.js?v=2026-12-29.0357"></script><script src="xlsx.js?v=2026-12-29.0357"></script><script src="faces.js?v=2026-12-29.0357"></script><script src="settings.js?v=2026-12-29.0357"></script><script src="ratings.js?v=2026-12-29.0357"></script><script src="results.js?v=2026-12-29.0357"></script><script src="setup.js?v=2026-12-29.0357"></script><script src="staff.js?v=2026-12-29.0357"></script><script src="sponsors.js?v=2026-12-29.0357"></script><script src="overview.js?v=2026-12-29.0357"></script><script src="scouting.js?v=2026-12-29.0357"></script><script src="hall.js?v=2026-12-29.0357"></script><script src="contracts.js?v=2026-12-29.0357"></script><script src="club.js?v=2026-12-29.0357"></script>
+<script src="update.js?v=2026-12-29.0357"></script>
 </body>
 </html>

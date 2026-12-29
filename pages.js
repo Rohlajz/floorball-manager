@@ -5,6 +5,29 @@ const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button dat
 function clubPage(){
  return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+financeCard()+overviewCards():facilityCards());
 }
+// days passing: a calendar page turns for each one, faster when there are many
+let passing=false;
+function playDays(date){
+ if(passing)return;
+ const done=()=>{passing=false;save();render();};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){advanceTo(date);done();return;}
+ const days=Math.round((date-today())/DAY);if(days<1)return;
+ passing=true;
+ const pace=days===1?900:Math.max(160,Math.min(450,2600/days)),newest=G.msgId;
+ const box=document.body.appendChild(Object.assign(document.createElement('div'),{className:'daypass'}));
+ box.setAttribute('role','status');
+ const show=()=>{
+  const d=new Date(G.date),match=nextGame()&&G.date===nextDate(),mail=G.messages.filter(m=>m.id>=newest);
+  box.innerHTML=`<div class="daybox"><div class="sky" style="--pace:${pace}ms"><i></i></div>
+  <div class="page ${match?'match':''}" style="--pace:${pace}ms"><small>${d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})}</small><b>${d.getUTCDate()}</b><span>${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}</span></div>
+  <p>${match?'Match day':holiday(G.date)?'National holiday':'Training day'}</p><p class="mail">${mail.length?`✉ ${mail.length} new · ${mail[0].title}`:'&nbsp;'}</p></div>`;
+ };
+ const step=()=>{
+  if(G.date>=date||nextGame()&&G.date>=nextDate()){box.remove();done();return;}
+  advanceTo(G.date+DAY);show();setTimeout(step,pace);
+ };
+ step();
+}
 function heroCard(){
  const next=nextGame(),me=G.clubs[0];
  if(G.po&&G.po.choice)return`<div class="card hero"><h2>Choose your play-off opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`;
@@ -13,9 +36,13 @@ function heroCard(){
  const badge=n=>crest(n,54);
  const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?Math.round(teamRating(G.squad)):'–'}</small></div>`;
  const theirs=`<div>${badge(o.name)}<b><button class="name" data-team="${next.opp}">${o.name}</button></b><small>rating ${Math.round(teamRating(o.players))}</small></div>`;
- return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}, series ${s.a===0?s.wa:s.wb}–${s.a===0?s.wb:s.wa}`}`:`Next match · Round ${G.round+1}`} · ${dayLong(nextDate())} · ${next.home?'home':'away'}</small>
- <div class="versus">${next.home?mine:theirs}<span>vs</span>${next.home?theirs:mine}</div>
- <div class="row"><button class="go" data-go="watch" ${ready()&&!openSlots().length?'':'disabled'}>Watch in 3D</button><button data-go="instant" ${ready()&&!openSlots().length?'':'disabled'}>Instant result</button></div>${openSlots().length?'<b>Sign your sponsors in Messages first.</b> <button class="link" data-tab="Messages">Open messages</button>':ready()?'':'<b>Pick a full lineup in Squad first.</b>'}</div>`;
+ // the series score reads like the clubs beside it: home side first
+ let middle='<span>vs</span>';
+ if(s&&need(s)>1){const me=s.a===0?s.wa:s.wb,them=s.a===0?s.wb:s.wa;middle=`<span class="seriesscore" title="Games won in the series"><b>${next.home?me:them} : ${next.home?them:me}</b><small>series</small></span>`;}
+ return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}`}`:next.cup?`Czech Cup · ${next.cup.label} · 3 × ${cupMinutes(next.cup.m,next.cup.slot)} min`:`Next match · Round ${G.round+1}`} · ${dayLong(nextDate())} · ${next.neutral&&next.cup?'Prostějov':next.home?'home':'away'}</small>
+ <div class="versus">${next.home?mine:theirs}${middle}${next.home?theirs:mine}</div>
+ ${weekStrip()}
+ <div class="row">${today()<nextDate()?'<button class="go" data-day="next">Next day</button><button data-day="match">Go to match day</button>':`<button class="go" data-go="watch" ${ready()&&!openSlots().length?'':'disabled'}>Watch in 3D</button><button data-go="instant" ${ready()&&!openSlots().length?'':'disabled'}>Instant result</button>`}</div>${openSlots().length?'<b>Sign your sponsors in Messages first.</b> <button class="link" data-tab="Messages">Open messages</button>':ready()?'':'<b>Pick a full lineup in Squad first.</b>'}</div>`;
 }
 const msgRow=m=>`<button class="msg ${m.read?'':'new'} ${openMsg===m.id?'on':''}" data-msg="${m.id}"><i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><b>${m.title}</b><small>${m.from} · ${m.when}</small></button>`;
 const cardHead=(title,tabName,label)=>`<div class="cardhead"><h2>${title}</h2>${tabName?`<button class="link" data-tab="${tabName}">${label}</button>`:''}</div>`;
@@ -27,20 +54,21 @@ function fixtureList(all){
   return`<tr class="${cls}${league?'':' po'}"><td title="${label}">${league?all?`${label} · ${when}`:when:`${label} ${when}`}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;};
  const pause=text=>`<tr class="pause"><td colspan="4">${text}</td></tr>`;
  const score=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?' OT':''}</b>`;
- const rows=[];
- // the whole regular season, then every play-off game, then the next one
+ const rows=[],add=(t,html,done)=>rows.push({t,html,done});
+ // the whole regular season, cup and play-off games, in the order of their days
  for(let r=0;r<roundsTotal();r++){
   const g=fixtures(r).find(f=>f.includes(0)),home=g[0]===0,done=played.get(r);
-  if(all&&r&&dates[r]-dates[r-1]>2*WEEK)rows.push(pause('Christmas and New Year break'));
-  rows.push(row('R'+(r+1),dates[r],home?g[1]:g[0],home,done?score(done):r<G.round?'–':'',r===G.round&&!G.po?'me':'',done&&(done.att??'–')));
+  if(all&&r&&dates[r]-dates[r-1]>2*WEEK)add(dates[r]-DAY,pause('Christmas and New Year break'),true);
+  add(dates[r],row('R'+(r+1),dates[r],home?g[1]:g[0],home,done?score(done):r<G.round?'–':'',r===G.round&&!G.po&&!cupMine()?'me':'',done&&(done.att??'–')),r<G.round);
  }
- if(all)rows.push(pause(`One week break, play-off from ${dayShort(playoffDate(0))}`));
- for(const r of G.results.filter(r=>r.round===null))rows.push(row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–'));
- const next=G.round>=roundsTotal()?nextGame():null;
- if(next)rows.push(row(next.series.name,nextDate(),next.opp,next.home,'','me'));
+ if(all)add(playoffDate(0)-DAY,pause(`One week break, play-off from ${dayShort(playoffDate(0))}`),true);
+ for(const r of G.results.filter(r=>r.round===null))add(r.date,row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–'),true);
+ const next=G.round>=roundsTotal()?leagueNext():null,c=cupMine();
+ if(next)add(leagueNextDate(),row(next.series.name,leagueNextDate(),next.opp,next.home,'','me'),false);
+ if(c)add(c.date,row('Cup · '+c.label,c.date,c.opp,c.home,'',nextGame().cup?'me':''),false);
+ rows.sort((a,b)=>a.t-b.t);
  // twelve matches by default: the last six played and the six that follow
- const done=Math.min(G.round,roundsTotal())+G.results.filter(r=>r.round===null).length;
- const from=Math.max(0,Math.min(done-6,rows.length-12)),shown=all?rows:rows.slice(from,from+12);
+ const at=rows.findIndex(r=>!r.done),from=Math.max(0,Math.min((at<0?rows.length:at)-6,rows.length-12)),shown=(all?rows:rows.slice(from,from+12)).map(r=>r.html);
  return`<table class="fx"><tr><th>${all?'Round · date':'Date'}</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
@@ -79,13 +107,14 @@ function leaguePicker(){
  const d=divOf(shownDiv)||myDiv();
  const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
   <button class="${leaguePick==='league'?'on':''}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
- const leagues=leaguePick==='league'?`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`:'';
+ const leagues=leaguePick==='league'?`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2></div><div class="tier"><em>♛</em><div><button data-cup="1" class="cupbtn ${leagueView==='cup'?'on':''}">Czech Cup<small>All clubs</small></button></div></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`:'';
  return`<div class="shade" data-close="1"><div class="bubbles">${countries}${leagues}</div></div>`;
 }
 function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
  // the table, or the play-off bracket; during the play-offs the bracket comes first
  const view=leagueView||(G.po?'bracket':'table');
+ if(view==='cup')return cupPage();
  const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
  // an opponent you still have to choose is offered above the table too

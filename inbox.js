@@ -5,7 +5,7 @@ function initInbox(){
 }
 function send(type,from,title,body,extra={}){
  initInbox();
- G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(nextDate())}`,read:false,...extra});
+ G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(today())}`,read:false,...extra});
  G.messages.length=Math.min(G.messages.length,60);
 }
 function headline(tag,title,body){initInbox();G.media.unshift({tag,title,body});G.media.length=Math.min(G.media.length,12);}
@@ -26,7 +26,7 @@ function inboxSync(){
   headline('Club news',`${G.clubs[0].name} appoint a new coach`,`The season in the ${myDiv().name} is about to begin.`);
  }
  const next=nextGame();if(!next||G.po&&G.po.choice)return;
- const s=next.series,key=[G.season,G.round,s?s.name+(s.wa+s.wb):''].join('-');
+ const s=next.series,key=[G.season,G.round,s?s.name+(s.wa+s.wb):'',next.cup?'cup'+next.cup.slot:''].join('-');
  if(G.prepKey===key)return;G.prepKey=key;
  const o=G.clubs[next.opp],best=[...o.players].sort((a,b)=>rating(b)-rating(a))[0];
  const mine=starters().filter(Boolean),tired=mine.filter(p=>p.fit<65);
@@ -54,12 +54,12 @@ function matchRatings(players,x,y){
 function afterMatch({players,x,y,ot,next,money,improved,note,others}){
  initInbox();
  const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y;
- const comp=next.series?next.series.name:myDiv().name,phase=next.series?'Play-offs':'Regular season';
+ const comp=next.cup?'Czech Cup':next.series?next.series.name:myDiv().name,phase=next.cup?'Cup':next.series?'Play-offs':'Regular season';
  for(const m of marks){
   const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
   m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
  }
- G.results.push({season:G.season,round:next.series?null:G.round-1,date:next.date,label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
+ G.results.push({season:G.season,round:next.series||next.cup?null:G.round-1,date:next.date,label:next.cup?'Czech Cup · '+next.cup.label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
  G.results=G.results.filter(r=>r.season===G.season);
  hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
  send('match','Assistant coach',`${won?'Win':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
@@ -75,6 +75,35 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
   if(lead.name!==G.leader)headline('Standings',`${lead.name} lead the ${myDiv().name}`,`${lead.pts} points after ${lead.p} games.`);
   G.leader=lead.name;
  }
+}
+// post that arrives as the days pass, built from how things really stand
+function dailyMail(){
+ initInbox();
+ const next=nextGame(),day=new Date(G.date),any=list=>list[rnd(list.length)];
+ if(day.getUTCDate()===1&&[8,9,10,11,0,1,2].includes(day.getUTCMonth()))
+  send('board','Club secretary',`Accounts for ${MONTH_NAMES[day.getUTCMonth()]}`,`The club has ${eur(G.money)}. This month's wages come to ${eur(wageBill()+staffWages())} and facility upkeep to ${eur(upkeep())}.`,{tab:'Club',action:'Open finances'});
+ if(!next)return;
+ const o=G.clubs[next.opp];
+ if(nextDate()-G.date===DAY){
+  const star=[...o.players].sort((a,b)=>rating(b)-rating(a))[0],tired=starters().filter(p=>p&&p.fit<90);
+  send('match','Assistant coach',`Tomorrow: ${o.name}`,`We play ${next.home?'at home':'away'}. Watch ${star.name}, their best player (rating ${rating(star)}). ${tired.length?`Not fully fresh: ${tired.map(p=>`${p.name} ${p.fit}%`).join(', ')}.`:'Everyone in the lineup is fresh.'}`,{tab:'Squad',action:'Open squad'});
+  return;
+ }
+ if(Math.random()>.35)return;
+ const p=any(G.squad),skill=any(p.gk?['Positioning','Reflexes','Distribution']:['Shooting','Passing','Ball control','Defending']);
+ const tired=G.squad.filter(q=>q.fit<85).sort((a,b)=>a.fit-b.fit).slice(0,4);
+ // one of the three brightest juniors
+ const junior=[...(G.clubs[0].youth||[])].sort((a,b)=>potRange(b)[1]-potRange(a)[1])[rnd(Math.min(3,G.clubs[0].youth?.length||0))];
+ const place=table().indexOf(G.clubs[0])+1;
+ const notes={
+  training:()=>send('staff','Assistant coach','Training report',`${p.name} looked sharp today, above all in ${skill.toLowerCase()}. ${any(['The whole group worked hard.','Tempo was high from the first drill.','We finished with small games.'])}`),
+  physio:tired.length&&(()=>send('staff','Physio','Fitness report',`Still recovering: ${tired.map(q=>`${q.name} ${q.fit}%`).join(', ')}.`,{tab:'Squad',action:'Open squad'})),
+  youth:junior&&(()=>send('staff','Youth coach','From the juniors',`${junior.name} (${junior.age}) keeps pushing in training. I rate his potential highly.`,{tab:'Youth',action:'Open youth'})),
+  board:G.round>2&&(()=>send('board','Club chairman','How we stand',`We are ${place}. in the ${myDiv().name}. ${place<=3?'Keep it up.':place<=8?'A solid position, but I believe we can climb.':'I expect better results soon.'}`)),
+  fans:()=>send('board','Fan club',any(['The fans are ready','A message from the stands','Supporters are talking']),`${any(['We will be loud','The drums are coming','Bring us a good game'])} against ${o.name}.`)
+ };
+ const open=Object.keys(notes).filter(k=>notes[k]&&k!==G.lastNote);
+ G.lastNote=any(open);notes[G.lastNote]();
 }
 // between matches: scouts, offers for your players, the physio
 function roundMail(){

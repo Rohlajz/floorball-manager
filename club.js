@@ -41,7 +41,7 @@ function newGame(pick){
  addFacilities();addRealSeats();newSeason();applyRosters();addYouth();dropMadeUp();applyResults();applyRatings();buildJuniors();autoPick();addStaff();addHall();refreshMarket();buildListings();setBudget();save();
 }
 function newSeason(){
- G.round=0;G.po=null;G.paidMonths=0;
+ G.round=0;G.po=null;G.paidMonths=0;G.date=seasonStart();
  G.clubs.forEach((c,i)=>{Object.assign(c,{p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0,games:[]});
   if(i&&!c.players){const keep=c.level;c.players=roster(keep);}});
  G.squad.forEach(p=>{p.fit=100;p.goals=0;});
@@ -115,6 +115,11 @@ function poisson(m){let k=0,p=1;const L=Math.exp(-m);do{k++;p*=Math.random();}wh
 let opp=1,settled=true,speed=1,carried=0,seenMarks=0;
 // your next game: a league round, or the next one of your playoff series
 function nextGame(){
+ const c=cupMine();
+ if(c&&(!leagueNext()||c.date<leagueNextDate()))return{opp:c.opp,home:c.home,neutral:c.neutral,cup:c};
+ return leagueNext();
+}
+function leagueNext(){
  if(G.round<roundsTotal()){const m=fixtures(G.round).find(f=>f.includes(0));return{opp:m[0]||m[1],home:m[0]===0};}
  const s=mySeries();
  if(!s)return null;
@@ -132,9 +137,10 @@ function restorePlans(){
 function playMatch(mode){
  const next=nextGame();
  if(!ready()||!next)return;
+ advanceTo(nextDate());
  opp=next.opp;
  keepPlans();
- kickOff(side(0),side(opp),true,!!next.series,next.series?.name==='Superfinále');settled=false;
+ kickOff(side(0),side(opp),true,!!next.series||next.cup?.slot>=3,next.series?.name==='Superfinále',next.cup?cupMinutes(next.cup.m,next.cup.slot):20);settled=false;
  gate=0;
  if(mode==='instant'){finishNow();settle();return;}
  speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed');
@@ -144,6 +150,8 @@ function playMatch(mode){
  $('plans').innerHTML='';inWindow=false;setupKits(names,home?0:1);
  // the crowd in the hall is the attendance that goes into the books
  gate=home&&!next.neutral?crowd().total:awayCrowd(opp,next.neutral);
+ // cup evenings draw smaller crowds
+ if(next.cup&&next.cup.slot<CUP_FINAL)gate=Math.round(gate*.4);
  startView(5,names[home?0:1],next.neutral?undefined:home?0:opp);hud();
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -249,26 +257,29 @@ function develop(p){
 }
 function settle(){
  if(settled)return;settled=true;
- const[x,y]=score,mine=starters().slice(0,GK1+1),next=Object.assign(nextGame(),{date:nextDate()}),po=!!next.series,games=po?[]:fixtures(G.round);
+ const[x,y]=score,mine=starters().slice(0,GK1+1),next=Object.assign(nextGame(),{date:nextDate()}),po=!!next.series,cup=next.cup,games=po||cup?[]:fixtures(G.round);
  const others=[];
  for(const[a,b]of games){
   if(a===0){record(0,b,x,y,overtime>0);logGame(0,b,x,y,overtime>0);}else if(b===0){record(a,0,y,x,overtime>0);logGame(a,0,y,x,overtime>0);}
   else{const A=G.clubs[a],B=G.clubs[b],ga=A.gf,gb=B.gf;simulate(a,b);others.push({a:A.name,b:B.name,x:A.gf-ga,y:B.gf-gb});}
  }
  for(const p of mine){facilityTraining(p);staffTraining(p);}
- const money=matchMoney(next.home,overtime?1:x>y?1.3:.7,po,next.opp,next.neutral,x>y);
+ const money=cup?cupMoney(next,x>y):matchMoney(next.home,overtime?1:x>y?1.3:.7,po,next.opp,next.neutral,x>y);
 // how tiring the game was depends on the pressing of the player's own line
  const tiredness=id=>{const t=G.tactics[Math.floor(G.lineup.indexOf(id)/5)];return!t?20:t.press==='High'?26:t.press==='Low'?14:20;};
  let better=[];
  for(const p of G.squad){
   if(mine.some(m=>m.id===p.id)){
-   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6)*(1.5-p.phy/125))+(G.fac.medical-1)*2+Math.round(staffPower('physio')));
+   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6)*(1.5-p.phy/125)*(cup?cupMinutes(cup.m,cup.slot)/20:1))+(G.fac.medical-1)*2+Math.round(staffPower('physio')));
    p.fit=Math.min(100,p.fit);
    if(rating(p)<p.pot&&Math.random()<(p.age<=21?.25:p.age<=25?.15:.05)*(.75+G.fac.training*.25)*(1+staffPower('assistant')*.08+(p.gk?staffPower('gkcoach')*.1:0))){if(develop(p))better.push(p.name);}
-  }else p.fit=Math.min(100,p.fit+30+(G.fac.medical-1)*8+Math.round(staffPower('doctor')*3));
+  }
  }
  let youthNews='';
- if(po){
+ if(cup){
+  youthNews=cup.slot<3?'':x>y?cup.slot===CUP_FINAL?'You have won the Czech Cup!':'You go through to the next round of the cup.':'You are out of the Czech Cup.';
+  cupSettle(next,x,y,overtime>0);
+ }else if(po){
   const s=next.series;
   if(next.home)logGame(0,next.opp,x,y,overtime>0,s.name);else logGame(next.opp,0,y,x,overtime>0,s.name);
   playoffResult(s,x>y);
@@ -277,8 +288,8 @@ function settle(){
   playElsewhere(G.round);G.round++;
   if(G.round>=roundsTotal())startPlayoffs();
  }
- youthRound();youthNews=[youthNews,jrAdvance()].filter(Boolean).join(' ');
- refreshMarket();scoutTick();
+ if(!cup){youthRound();youthNews=[youthNews,jrAdvance()].filter(Boolean).join(' ');
+  refreshMarket();scoutTick();}
  G.news=`${x>y?'Won':'Lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[opp].name}.`;
  afterMatch({players:mine,x,y,ot:overtime>0,next,money,improved:better,note:youthNews,others});
  roundMail();
@@ -294,6 +305,7 @@ function render(){
  if(choosing){
   $('head').innerHTML='<h1>New career</h1>';$('tabs').innerHTML='';$('club').textContent='';$('view').innerHTML=setupScreen();return;
  }
+ cupEnsure();
  inboxSync();
  sponsorMail();
  let h='';
@@ -306,7 +318,7 @@ function render(){
  if(tab==='Leagues')h+=leaguePage();
  $('club').textContent=G.clubs[0].name;
  const mark=document.querySelector?.('.brand .logo');if(mark){mark.classList.add('own');mark.innerHTML=crest(G.clubs[0].name,36);}
- $('head').innerHTML=`<h1>${tab}</h1><div class="meta"><span>Season ${G.season}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(nextDate())}</span>`:''}<span class="money">${eur(G.money)}</span></div>`;
+ $('head').innerHTML=`<h1>${tab}</h1><div class="meta"><span>Season ${G.season}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(today())}</span>`:''}<span class="money">${eur(G.money)}</span></div>`;
  $('tabs').innerHTML=navButtons();
  if(tab==='Squad')h+=`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics'],['numbers','Squad numbers']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='tactics')h+=tacticsScreen();
@@ -365,6 +377,9 @@ $('office').onclick=e=>{
  else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
  else if(d.leagues)leaguePick='league';
  else if(d.country)leaguePick='league';
+ else if(d.cup){leagueView='cup';cupShown=null;leaguePick=null;}
+ else if(d.cupstage!==undefined)cupShown=+d.cupstage;
+ else if(d.cupview)G.cupView=d.cupview;
  else if(d.youth!==undefined||d.promote||d.release||d.scout)youthAction(d);
  else if(d.card)card=+d.card;
  else if(d.csort)sortContracts(d.csort);
@@ -377,7 +392,7 @@ $('office').onclick=e=>{
  else if(d.readall)G.messages.forEach(m=>m.read=true);
  else if(d.accept)answerOffer(+d.accept,true);
  else if(d.decline)answerOffer(+d.decline,false);
- else if(d.div){shownDiv=d.div;leaguePick=null;}
+ else if(d.div){shownDiv=d.div;leaguePick=null;if(leagueView==='cup')leagueView=null;}
  else if(d.sub)squadTab=d.sub;
  else if(d.linev)lineView=d.linev;
  else if(d.spauto)autoSpecial();
@@ -390,6 +405,7 @@ $('office').onclick=e=>{
  else if(d.sort)chooseSort(d.sort);
  else if(d.view)G.poView=d.view;
  else if(d.lview)leagueView=d.lview;
+ else if(d.day){playDays(d.day==='match'?nextDate():today()+DAY);return;}
  else if(d.go){playMatch(d.go);if(d.go!=='instant')return;}
  else if(d.auto)autoPick();
  else if(d.rotate)G.rotateGK=!G.rotateGK;

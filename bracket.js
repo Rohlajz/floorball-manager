@@ -46,7 +46,7 @@ function bracketBox(s,x,y,named,kind=seniorSeries){
  const style=`left:${x}px;top:${y}px`;
  if(!s)return`<div class="bbox tbd" style="${style}"><small>To be decided</small></div>`;
  const label=kind.name||clubName,own=kind.own?kind.own(s):s.a===0||s.b===0;
- const row=(i,w)=>`<div class="${kind.over(s)&&kind.winner(s)!==i?'out':''}"><span>${label(i)}</span><b>${w}</b></div>`;
+ const row=(i,w)=>`<div class="${!kind.over(s)?'':kind.winner(s)!==i?'out':kind.green?'fate up':''}"><span>${label(i)}</span><b>${w}</b></div>`;
  return`<div class="bbox${own?' own':''}${named?'':' plain'}" style="${style}">${named?`<small>${s.name}</small>`:''}${row(s.a,s.wa)}${row(s.b,s.wb)}</div>`;
 }
 // before the play-offs: the shape of the bracket with every series still open
