@@ -23,7 +23,7 @@ function mainColours(px){
 // a club with a logo takes its colours from it; the others keep the colours of their drawn crest
 const LOGO_COLOURS=new Map();
 function hallColours(name){
- const drawn=CREST_COLORS[nameHash(name)%CREST_COLORS.length],url=LOGOS.get(name);
+ name=mainName(name);const drawn=CREST_COLORS[nameHash(name)%CREST_COLORS.length],url=LOGOS.get(name);
  if(!url)return drawn;
  if(!LOGO_COLOURS.has(url)){
   LOGO_COLOURS.set(url,null);

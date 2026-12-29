@@ -55,7 +55,7 @@ async function removeLogo(team){
  redraw();
 }
 function logoCard(){
- const names=G.clubs.map(c=>c.name).sort((a,b)=>a.localeCompare(b,'cs'));
+ const names=G.clubs.map(c=>c.name).filter(n=>mainName(n)===n).sort((a,b)=>a.localeCompare(b,'cs'));
  if(!names.includes(logoTeam))logoTeam=G.clubs[0].name;
  const esc2=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
  return`<div class="card"><h2>Team logos <small>only you can upload</small></h2>

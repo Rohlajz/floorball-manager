@@ -122,8 +122,9 @@ function stands(root,level){
   add(root,new THREE.BoxGeometry(alongX?length:.1,.1,alongX?.1:length),rail,alongX?x:x-out*.9,1.2,alongX?z-out*.9:z);
  });
  const share=Math.min(1,gate/(people.length||1));
- const spots=people.sort(()=>Math.random()-.5).slice(0,Math.round(people.length*share)).map(([x,y,z])=>({x,y,z,yaw:Math.abs(x)>24?(x>0?Math.PI:0):(z>0?Math.PI/2:-Math.PI/2),stand:false}));
- fans(root,spots,['#ffc400','#e5342b'],1.3);
+ const seats=people.sort(()=>Math.random()-.5).map(([x,y,z])=>({x,y,z,yaw:Math.abs(x)>24?(x>0?Math.PI:0):(z>0?Math.PI/2:-Math.PI/2),stand:false}));
+ const count=Math.round(seats.length*share),taken=supporters(root,seats,count,1.3,{x:1,z:1});
+ fans(root,seats.filter(p=>!taken.has(p)).slice(0,Math.max(0,count-taken.size)),['#ffc400','#e5342b'],1.3);
 }
 // several shapes drawn as one, so that a whole crowd costs a few draw calls
 function joined(parts){
@@ -134,7 +135,7 @@ function joined(parts){
  return out;
 }
 // one spectator, facing +x, with his hips at the height 0: shirt, skin, hair and trousers
-function fanShape(stand){
+function fanShape(stand,raised){
  const tube=(r0,r1,a,b)=>{
   const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),g=new THREE.CylinderGeometry(r1,r0,d.length(),6);
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())));
@@ -144,27 +145,92 @@ function fanShape(stand){
  const shirt=[tube(.13,.17,[0,0,0],[0,.34,0]),ball(.175,0,.34,0,.8,.75,1.2)],skin=[tube(.055,.05,[0,.4,0],[.01,.52,0]),ball(.12,.015,.6,0,.95,1.12,.92)];
  const hair=[ball(.128,0,.615,0,1,1.12,.98,Math.PI*.46)],legs=[ball(.15,0,0,0,.85,.7,1.1)];
  for(const s of[-1,1]){
-  const hand=stand?[.07,-.02,s*.24]:[.2,.08,s*.09];
-  shirt.push(tube(.065,.052,[0,.36,s*.2],[.02,.16,s*.25]));skin.push(tube(.045,.035,[.02,.16,s*.25],hand),ball(.04,...hand));
+  const hand=raised?[.07,.9,s*.34]:stand?[.07,-.02,s*.24]:[.2,.08,s*.09],elbow=raised?[.04,.62,s*.36]:[.02,.16,s*.25];
+  shirt.push(tube(.065,.052,[0,.36,s*.2],elbow));skin.push(tube(.045,.035,elbow,hand),ball(.04,...hand));
   if(stand)legs.push(tube(.09,.06,[0,0,s*.09],[0,-.62,s*.11]),ball(.07,.04,-.63,s*.11,1.5,.7,1));
   else legs.push(tube(.09,.072,[0,0,s*.09],[.3,.02,s*.11]),tube(.07,.052,[.3,.02,s*.11],[.34,-.34,s*.11]),ball(.065,.37,-.35,s*.11,1.5,.7,1));
  }
  return[shirt,skin,hair,legs].map(joined);
 }
 // the crowd: each with his own build, clothes, skin and hair; many in the club colours
+// every supporter jumps in his own time; the graphics card does the work
+const crowdCheer={amp:{value:0},time:{value:0},kit:[{value:0},{value:0}]};
+function jumpy(material,amp=crowdCheer.amp){
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.cheerAmp=amp;shader.uniforms.cheerTime=crowdCheer.time;
+  shader.vertexShader='uniform float cheerAmp,cheerTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_INSTANCING
+ float seat=fract(sin(instanceMatrix[3].x*12.9898+instanceMatrix[3].z*78.233)*43758.5453);
+ transformed.y+=cheerAmp*step(.12,seat)*abs(sin(cheerTime*(7.+seat*3.)+seat*40.))*.4;
+#endif`);
+ };
+ return material;
+}
+// About one in twenty wears a team shirt. Each side's supporters take a block of their own on
+// the far side, by the end their team attacks: the home side's is the big one, its ultras.
+function supporters(parent,seats,count,size,scale){
+ const home=matchKits.home,taken=new Set(),blocks=[];
+ for(const t of[home,1-home]){
+  const ax=t?-18.5:18.5,cost=p=>{const x=p.x*scale.x,z=p.z*scale.z;return Math.hypot(x-ax,(z+17)*1.6)+(z>-13?1000:0);};
+  const block=seats.filter(p=>!taken.has(p)).sort((a,b)=>cost(a)-cost(b)).slice(0,Math.max(t===home?8:4,Math.round(count*(t===home?.04:.012))));
+  block.forEach(p=>taken.add(p));blocks[t]=block;
+  if(!block.length)continue;
+  // where players come to celebrate with them: in front of the block
+  const mid=block.reduce((n,p)=>n+p.x*scale.x,0)/block.length,front=Math.max(...block.map(p=>p.z*scale.z));
+  (arena.userData.fanSpot??=[])[t]={x:Math.max(-19,Math.min(19,mid)),z:Math.max(-16,Math.min(-13.6,front+1.6))};
+ }
+ const kit=new THREE.Group();parent.add(kit);
+ arena.userData.dress=()=>{
+  for(const o of[...kit.children]){kit.remove(o);o.geometry.dispose();o.material.dispose();}
+  blocks.forEach((block,t)=>{
+   const out=matchKits.sides[t].out,body=out.body;
+   let trim=out.colours?.[1]||out.shorts;
+   if(!trim||trim.toLowerCase()===body.toLowerCase())trim=body.toLowerCase()==='#ffffff'?'#1b1e24':'#ffffff';
+   // some hold their scarves over their heads, others wear them round the neck
+   const held=block.filter((p,i)=>i%5<(t===home?3:2));
+   kitFans(kit,held,true,body,trim,size,crowdCheer.kit[t]);
+   kitFans(kit,block.filter(p=>!held.includes(p)),false,body,trim,size,crowdCheer.kit[t]);
+  });
+ };
+ arena.userData.dress();
+ return taken;
+}
+function kitFans(parent,list,raised,body,trim,size,amp){
+ if(!list.length)return;
+ const[shirt,skin,hair,legs]=fanShape(true,raised);
+ const box=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g;};
+ const band=new THREE.CylinderGeometry(.162,.156,.09,8,1,true);band.translate(0,.22,0);
+ const a=[],b=[];
+ // a scarf in stripes of both colours
+ if(raised)for(let i=0;i<6;i++)(i%2?a:b).push(box(.035,.13,.13,.07,.92,-.325+i*.13));
+ else{
+  const ring=new THREE.TorusGeometry(.085,.032,6,10);ring.rotateX(Math.PI/2);ring.translate(.01,.43,0);b.push(ring);
+  for(const s of[-1,1])for(let i=0;i<3;i++)(i%2?b:a).push(box(.03,.09,.075,.165,.37-i*.09,s*.065));
+ }
+ const parts=[[shirt,body],[skin,'#e0ac89'],[hair,'#4a3020'],[legs,'#22252b'],[joined([band,...a]),trim],[joined(b),body]];
+ const o=new THREE.Object3D();
+ for(const[geo,colour]of parts){
+  const mesh=new THREE.InstancedMesh(geo,jumpy(paint(colour),amp),list.length);
+  list.forEach((p,i)=>{
+   const k=size*(.95+(i*37%10)/80);
+   o.position.set(p.x,p.y+(p.stand?.64:.6)*size,p.z);o.rotation.set(0,p.yaw,0);o.scale.set(k,k,k);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+  });
+  parent.add(mesh);
+ }
+}
 function fans(parent,spots,club,size){
  const tint=list=>list.map(c=>new THREE.Color(c));
- const own=tint(club),other=tint(['#e6ebf2','#3f7fc1','#2e3744','#3c8c5a','#8a2f3c','#6d5b8f','#d0742f','#1b1e24','#9aa4b0']);
+ const other=tint(['#e6ebf2','#3f7fc1','#2e3744','#3c8c5a','#8a2f3c','#6d5b8f','#d0742f','#1b1e24','#9aa4b0']);
  const skins=tint(['#f0c3a4','#e0ac89','#d9a98a','#b97f5c','#8a5b3f']),hairs=tint(['#1d1612','#4a3020','#7a5230','#c9a45c','#8d8f94','#5a2a18']),trousers=tint(['#1f2937','#31445e','#22252b','#5a5348','#3a4f7a']);
  const o=new THREE.Object3D(),one=l=>l[Math.random()*l.length|0];
  for(const stand of[false,true]){
   const list=spots.filter(p=>!!p.stand===stand);if(!list.length)continue;
-  const meshes=fanShape(stand).map(g=>new THREE.InstancedMesh(g,paint(0xffffff),list.length));
+  const meshes=fanShape(stand).map(g=>new THREE.InstancedMesh(g,jumpy(paint(0xffffff)),list.length));
   list.forEach((p,i)=>{
    const k=size*(.9+Math.random()*.18);
    o.position.set(p.x,p.y+(stand?.64:.2)*size,p.z);o.rotation.set(0,p.yaw+(Math.random()-.5)*.7,0);o.scale.set(k,k*(.95+Math.random()*.1),k);o.updateMatrix();
    meshes.forEach(m=>m.setMatrixAt(i,o.matrix));
-   meshes[0].setColorAt(i,Math.random()<.5?one(own):one(other));meshes[1].setColorAt(i,one(skins));meshes[2].setColorAt(i,one(hairs));meshes[3].setColorAt(i,one(trousers));
+   meshes[0].setColorAt(i,one(other));meshes[1].setColorAt(i,one(skins));meshes[2].setColorAt(i,one(hairs));meshes[3].setColorAt(i,one(trousers));
   });
   meshes.forEach(m=>parent.add(m));
  }
@@ -172,11 +238,19 @@ function fans(parent,spots,club,size){
 // team benches with substitutes, and the officials' table, along the far boards
 function benches(root,colours,z){
  const wood=paint(0x8a5a2b),black=paint(0x1c232c);
- const sit=(x,at,shirt,seed)=>{const p=human({pose:'sit',seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;root.add(p);};
+ const sit=(x,at,shirt,seed,into=root)=>{const p=human({pose:'sit',seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
+ root.userData.benches=[];
  for(const[x,c]of[[-11,colours[0]],[11,colours[1]]]){
+  // the players sit in a group of their own, so that they can get up for a goal
+  const row=new THREE.Group();row.userData={keep:true,x,z};root.add(row);root.userData.benches.push(row);
   add(root,new THREE.BoxGeometry(9,.45,.9),wood,x,.55,z);
-  const shirt=paint(c);
-  for(let i=0;i<6;i++)sit(x-3.7+i*1.45,z,shirt,(i+1)*7919+(x<0?0:331));
+  // called again when the shirts of the match arrive
+  row.userData.seat=colour=>{
+   for(const o of[...row.children]){disposeAll(o);row.remove(o);}
+   const shirt=paint(colour);
+   for(let i=0;i<6;i++)sit(x-3.7+i*1.45,z,shirt,(i+1)*7919+(x<0?0:331),row);
+  };
+  row.userData.seat(c);
  }
  add(root,new THREE.BoxGeometry(4,1,1),paint(0xe8ecf1),0,.5,z);
  for(const x of[-1.2,1.2])sit(x,z-.85,paint(0x222a35),x<0?4111:9973);
@@ -197,7 +271,9 @@ function seatCrowd(model,share,club){
  }
  seats.instanceMatrix.needsUpdate=true;
  for(let i=spots.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[spots[i],spots[j]]=[spots[j],spots[i]];}
- fans(model,spots.slice(0,Math.round(spots.length*Math.min(1,share))),club,1);
+ const count=Math.round(spots.length*Math.min(1,share));
+ const taken=supporters(model,spots,count,1,model.scale);
+ fans(model,spots.filter(p=>!taken.has(p)).slice(0,Math.max(0,count-taken.size)),club,1);
 }
 // the home club's hall, the same model as on its team card, sized to the full rink
 function homeHall(root,venue,colours){

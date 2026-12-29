@@ -1,0 +1,15 @@
+﻿DIVIZE A LOGOS
+
+Put the pictures in this folder.
+
+  FBC DDM Kati Kadaň  ->  fbc-ddm-kati-kadan.png
+  FBC Panthers Liberec  ->  fbc-panthers-liberec.png
+  FD Teplice  ->  fd-teplice.png
+  FbC Barracudas Slaný  ->  fbc-barracudas-slany.png
+  Florbal Jablonec  ->  florbal-jablonec.png
+  Mocní Tuleni Podbořany  ->  mocni-tuleni-podborany.png
+  SC Florbal Cheb  ->  sc-florbal-cheb.png
+  SK Bivoj Litvínov  ->  sk-bivoj-litvinov.png
+  SK Slavia Praha Florbal  ->  sk-slavia-praha-florbal.png
+  T.K.S. Sokol Koberovy  ->  t-k-s-sokol-koberovy.png
+  T.K.S. TJ Turnov  ->  t-k-s-tj-turnov.png

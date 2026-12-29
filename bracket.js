@@ -52,7 +52,7 @@ function bracketBox(s,x,y,named,kind=seniorSeries){
 // before the play-offs: the shape of the bracket with every series still open
 function bracketPreview(d){
  const real=G.po,seeds={};
- for(const v of DIVS)seeds[v.id]=table(v.id).map(c=>G.clubs.indexOf(c));
+ for(const v of DIVS)seeds[v.id]=seedList(v);
  G.po={v:2,seeds,stages:[],picks:{},choice:null,done:false,preview:true};
  try{
   G.po.stages=[buildStage(0)];

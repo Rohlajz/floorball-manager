@@ -14,6 +14,13 @@ L4D:`FBC Mohelnice|Mohelnice|OLK;Aligators Klobouky|Klobouky u Brna|JHM;Florbal 
 L4E:`MVIL Ostrava|Ostrava|MSK;FbK Horní Suchá|Horní Suchá|MSK;Z.F.K. Petrovice|Petrovice|MSK;FBC Spartak Bílovec|Bílovec|MSK;Kayaku Florbal Vsetín|Vsetín|ZLK;Warriors Nový Jičín|Nový Jičín|MSK;FBC Šternberk|Šternberk|OLK;FBC AGA24 Český Těšín|Český Těšín|MSK;FBC ORCA Krnov|Krnov|MSK;1. FBK Sršni Rožnov|Rožnov pod Radhoštěm|ZLK;FBC Hranice|Hranice|OLK;FBC ZŠ Uničov|Uničov|OLK`};
 // regional-league sides that can come up when a club drops out of the Divize
 const REGIONAL='FbK Neveklov|Neveklov|STC;Florbal Jesenice|Jesenice|STC;SK Black Dragons|;Las Plantas|;TJ Sokol Dobříš|Dobříš|STC;FbK 1996 Příbram|Příbram|STC';
+// where the towns are on the map: [degrees east, degrees north]; the first ones are the homes of
+// the clubs, the rest are further towns you may give your own club
+const TOWNS={'Praha':[14.42,50.08],'Ostrava':[18.26,49.83],'Mladá Boleslav':[14.91,50.41],'Liberec':[15.06,50.77],'Brno':[16.61,49.20],'Pardubice':[15.78,50.04],'Česká Lípa':[14.54,50.69],'Kladno':[14.10,50.15],'Ústí nad Labem':[14.04,50.66],'Karlovy Vary':[12.87,50.23],'Plzeň':[13.38,49.75],'Stará Boleslav':[14.68,50.20],'Havířov':[18.44,49.78],'Kopřivnice':[18.14,49.60],'Zlín':[17.67,49.22],'Olomouc':[17.25,49.59],'Šumperk':[16.97,49.97],'Hradec Králové':[15.83,50.21],'Otrokovice':[17.53,49.21],'Znojmo':[16.05,48.86],'Děčín':[14.21,50.78],'Chomutov':[13.42,50.46],'Kutná Hora':[15.27,49.95],'Písek':[14.15,49.31],'Říčany':[14.65,49.99],'Brandýs nad Labem':[14.66,50.19],'Kralupy nad Vltavou':[14.31,50.24],'Milevsko':[14.36,49.45],'Přerov':[17.45,49.46],'Náchod':[16.16,50.42],'Pelhřimov':[15.22,49.43],'Vysoké Mýto':[16.16,49.95],'Třinec':[18.67,49.68],'Litomyšl':[16.31,49.87],'Štěpánkovice':[18.04,49.96],'Orlová':[18.43,49.85],'Hluk':[17.53,48.99],'Slaný':[14.09,50.23],'Litvínov':[13.61,50.60],'Kadaň':[13.27,50.38],'Cheb':[12.37,50.08],'Teplice':[13.82,50.64],'Jablonec nad Nisou':[15.17,50.72],'Koberovy':[15.23,50.64],'Podbořany':[13.41,50.23],'Turnov':[15.16,50.59],'Jindřichův Hradec':[15.00,49.14],'České Budějovice':[14.47,48.97],'Strakonice':[13.90,49.26],'Rudná':[14.23,50.03],'Benešov':[14.69,49.78],'Soběslav':[14.72,49.26],'Králův Dvůr':[14.03,49.95],'Dačice':[15.44,49.08],'Holice':[15.99,50.07],'Rtyně v Podkrkonoší':[16.07,50.50],'Všestary':[15.76,50.27],'Trutnov':[15.91,50.56],'Dvůr Králové nad Labem':[15.81,50.43],'Kolín':[15.20,50.03],'Jičín':[15.35,50.44],'Jaroměř':[15.92,50.36],'Dobruška':[16.16,50.29],'Mohelnice':[16.92,49.78],'Klobouky u Brna':[16.86,49.00],'Havlíčkův Brod':[15.58,49.61],'Česká Třebová':[16.44,49.90],'Letohrad':[16.50,50.04],'Hodonín':[17.13,48.85],'Žďár nad Sázavou':[15.94,49.56],'Blansko':[16.64,49.36],'Hodonice':[16.16,48.84],'Horní Suchá':[18.48,49.80],'Petrovice':[18.54,49.89],'Bílovec':[18.02,49.76],'Vsetín':[18.00,49.34],'Nový Jičín':[18.01,49.59],'Šternberk':[17.30,49.73],'Český Těšín':[18.63,49.75],'Krnov':[17.70,50.09],'Rožnov pod Radhoštěm':[18.14,49.46],'Hranice':[17.73,49.55],'Uničov':[17.12,49.77],'Neveklov':[14.53,49.75],'Jesenice':[14.51,49.97],'Dobříš':[14.17,49.78],'Příbram':[14.01,49.69],'Jihlava':[15.59,49.40],'Třebíč':[15.88,49.21],'Tábor':[14.66,49.41],'Klatovy':[13.29,49.40],'Tachov':[12.63,49.80],'Domažlice':[12.93,49.44],'Rokycany':[13.59,49.74],'Sokolov':[12.64,50.18],'Most':[13.64,50.50],'Louny':[13.80,50.36],'Litoměřice':[14.13,50.53],'Žatec':[13.55,50.33],'Mělník':[14.47,50.35],'Nymburk':[15.04,50.19],'Beroun':[14.07,49.96],'Rakovník':[13.73,50.10],'Poděbrady':[15.12,50.14],'Chrudim':[15.80,49.95],'Svitavy':[16.47,49.76],'Ústí nad Orlicí':[16.39,49.97],'Rychnov nad Kněžnou':[16.27,50.16],'Vrchlabí':[15.61,50.63],'Semily':[15.34,50.60],'Nový Bor':[14.56,50.76],'Prachatice':[14.00,49.01],'Český Krumlov':[14.32,48.81],'Třeboň':[14.77,49.00],'Humpolec':[15.36,49.54],'Nové Město na Moravě':[16.07,49.56],'Vyškov':[17.00,49.28],'Břeclav':[16.88,48.76],'Kyjov':[17.12,49.01],'Boskovice':[16.66,49.49],'Prostějov':[17.11,49.47],'Jeseník':[17.20,50.23],'Kroměříž':[17.39,49.30],'Uherské Hradiště':[17.46,49.07],'Uherský Brod':[17.65,49.03],'Valašské Meziříčí':[17.97,49.47],'Opava':[17.90,49.94],'Karviná':[18.54,49.86],'Frýdek-Místek':[18.35,49.69],'Bohumín':[18.36,49.90],'Bruntál':[17.46,49.99]};
+const plainTown=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const TOWN_PLACES=Object.fromEntries(Object.entries(TOWNS).map(([n,p])=>[plainTown(n),p]));
+TOWN_PLACES.prague=TOWNS.Praha;TOWN_PLACES.pilsen=TOWNS['Plzeň'];
+const townPlace=town=>TOWN_PLACES[plainTown(town)];
 const parseTeams=s=>s.split(';').map(x=>{const[name,town,reg,year]=x.split('|');return{name,town:town||'',region:REG[reg]||'',year:year?+year:0};});
 const TEAMS=Object.fromEntries([...Object.values(TEAM_LISTS),REGIONAL].flatMap(parseTeams).map(t=>[t.name,t]));
 const namesIn=id=>parseTeams(TEAM_LISTS[id]).map(t=>t.name);
@@ -34,27 +41,47 @@ function realNames(){
 }
 const teamLink=(i,label=G.clubs[i].name)=>`<button class="name" data-team="${i}">${crest(G.clubs[i].name)}${label}</button>`;
 const POS_ORDER=['GK','LD','RD','C','LW','RW'];
+const squadOrder=list=>[...list].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos)||rating(b)-rating(a));
+// the full squad lists open from the team card, in a window of their own
+let squadShown=null;
+const SQUADS={main:'Main team',b:'B team',youth:'Youth team'};
+function squadButtons(i){
+ const kinds=reserveOf(i)>=0?Object.keys(SQUADS):['main','youth'];
+ return`<div class="row tc-buttons">${kinds.map(k=>`<button class="blue" data-squad="${k}">${SQUADS[k]}</button>`).join('')}</div>`;
+}
+function squadWindow(i){
+ // a B team's youth team is its main club's
+ const c=G.clubs[i],juniors=G.clubs[mainOf(i)>=0?mainOf(i):i],own=!i,b=reserveOf(i),kind=squadShown==='b'&&b<0?'main':squadShown,youth=kind==='youth';
+ const list=squadOrder(youth?juniors.youth||[]:kind==='b'?G.clubs[b].players:own?G.squad:c.players);
+ // your own players, B team and youth included, have no transfer status to negotiate
+ const stats=own&&kind==='main';
+ const listed=new Map(offers().filter(o=>o.club===(kind==='b'?b:i)).map(o=>[o.p.id,o]));
+ const points=p=>(p.log||[]).filter(r=>r.season===G.season).reduce((s,r)=>({z:s.z+r.z,b:s.b+(r.b||0)+(r.a||0)}),{z:0,b:0});
+ const status=p=>{if(own||youth)return`<button class="mini" data-card="${p.id}">Profile</button>`;
+  const o=listed.get(p.id),why=o?blocked(o):'Not for sale or loan';
+  return`<button class="mini${why?'':' blue'}" data-teamtalk="${p.id}" ${why?`disabled title="${why}"`:`title="Listed for ${o.type}"`}>Negotiate</button>`;};
+ const row=p=>{const s=stats?points(p):null;return`<tr><td class="no">${p.num||'–'}</td><td class="left">${face(p,28)}<button class="name" data-card="${p.id}">${p.name}</button>${p.real?'':' <span class="nat">CZ</span>'}</td>
+ <td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}${p.gk?'':`<small>${p.hand}</small>`}</span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td>
+ ${stats?`<td>${s.z}</td><td>${p.gk?'':s.b}</td>`:youth?`<td>${potText(p)}</td>`:`<td>${potText(p)}</td><td>${eur(value(p))}</td>`}<td>${status(p)}</td></tr>`;};
+ const name=kind==='b'?G.clubs[b].name:youth?juniors.name+' U19':c.name;
+ return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${name} squad">
+ <div class="tc-head">${crest(c.name,40)}<div><h2>${name}</h2><small>${SQUADS[kind]} · ${list.length} players</small></div><button data-close="1" aria-label="Close">✕</button></div>
+ ${squadButtons(i).replace(`data-squad="${kind}"`,`data-squad="${kind}" aria-pressed="true"`)}
+ <div class="scroll"><table class="tc-squad"><tr><th>#</th><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th>${stats?'<th title="Games this season">GP</th><th title="Points this season">PTS</th>':youth?'<th title="Potential">Pot</th>':'<th title="Potential">Pot</th><th>Value</th>'}<th>Status</th></tr>${list.map(row).join('')}</table></div></div></div>`;
+}
 function teamCard(i){
  const c=G.clubs[i],t=TEAMS[c.name]||{town:c.town},mine=!i,d=divOf(c.div);
- const list=[...(mine?G.squad:c.players)].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos)||rating(b)-rating(a));
+ const list=squadOrder(mine?G.squad:c.players);
  const avg=f=>list.length?list.reduce((s,p)=>s+f(p),0)/list.length:0,strength=teamRating(list).toFixed(1);
  const place=table(c.div).indexOf(c)+1;
  const tile=(k,v,small='')=>`<div><small>${k}</small><b>${v}</b>${small?` <span>${small}</span>`:''}</div>`;
- const listed=new Map(offers().filter(o=>o.club===i).map(o=>[o.p.id,o]));
  // matches against this club so far (yours is the first score)
  const met=mine?[]:(G.results||[]).filter(r=>r.name===c.name),won=met.filter(r=>r.x>r.y).length;
- const points=p=>(p.log||[]).filter(r=>r.season===G.season).reduce((s,r)=>({z:s.z+r.z,b:s.b+(r.b||0)+(r.a||0)}),{z:0,b:0});
- const link=m=>`<tr><td title="${m.label}">${m.date?dayShort(m.date):m.label}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
+ const link=m=>`<tr><td>${compTag(m.label)}</td><td title="${m.label}">${[/^(Czech )?Cup/.test(m.label)?cupShort(m.label):m.label,m.date?dayShort(m.date):''].filter(Boolean).join(' · ')}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
  const last=pastGames(i).slice(-5),next=nextGames(i);
  const games=(title,rows,none)=>`<section><h3>${title}</h3>${rows.length?`<table>${rows.join('')}</table>`:`<small>${none}</small>`}</section>`;
  const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':'l'}">${m.x}:${m.y}${m.ot?' OT':''}</b>`}</td></tr>`),'No matches played yet.')}
  ${games('Next 5 matches',next.map(m=>link(m)+'</tr>'),G.po&&!G.po.done?'Out of the play-offs.':'No matches left this season.')}</div>`;
- const status=p=>{if(mine)return`<button class="mini" data-card="${p.id}">Profile</button>`;
-  const o=listed.get(p.id),why=o?blocked(o):'Not for sale or loan';
-  return`<button class="mini${why?'':' blue'}" data-teamtalk="${p.id}" ${why?`disabled title="${why}"`:`title="Listed for ${o.type}"`}>Negotiate</button>`;};
- const row=p=>{const s=mine?points(p):null;return`<tr><td class="no">${p.num||'–'}</td><td class="left">${face(p,28)}<button class="name" data-card="${p.id}">${p.name}</button>${p.real?'':' <span class="nat">CZ</span>'}</td>
- <td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}${p.gk?'':`<small>${p.hand}</small>`}</span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td>
- ${mine?`<td>${s.z}</td><td>${p.gk?'':s.b}</td>`:`<td>${potText(p)}</td><td>${eur(value(p))}</td>`}<td>${status(p)}</td></tr>`;};
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${c.name}">
  <div class="tc-head">${crest(c.name,54)}<div><h2>${c.name}</h2><small>${mine?'Your club · ':''}${t.town||'Town not known'} · ${d.name} · strength ${strength} · ${place}. place, ${c.pts} pts</small></div><button data-close="1" aria-label="Close">✕</button></div>
  ${kitRow(c.name,list)}
@@ -65,7 +92,7 @@ function teamCard(i){
  ${hall3d(i)}
  ${mine?'':`<p class="tc-line"><small>Against us this season</small>${met.length?`<b>${won}–${met.length-won}</b>${met.map(r=>`<i class="${r.x>r.y?'w':'l'}">${r.home?'H':'A'} ${r.x}:${r.y}</i>`).join('')}`:'<span>not played yet</span>'}</p>`}
  ${fx}
- <div class="scroll"><table class="tc-squad"><tr><th>#</th><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th>${mine?'<th title="Games this season">GP</th><th title="Points this season">PTS</th>':'<th title="Potential">Pot</th><th>Value</th>'}<th>Status</th></tr>${list.map(row).join('')}</table></div></div></div>`;
+ ${squadButtons(i)}</div></div>`;
 }
 
 // Kits, as [shirt, trim]. Tatran's three kits follow the user's match photos;
@@ -157,7 +184,7 @@ function kitLines(t,x,y,size,width,colour,weight){
  return kitText(t.slice(0,at),x,y,size,width,colour,weight)+kitText(t.slice(at+1),x,y+size*1.05,size,width,colour,weight);
 }
 function kitBadge(name,x,y){
- const html=crest(name,9),url=LOGOS.get(name);
+ const html=crest(name,9),url=LOGOS.get(mainName(name));
  return url?`<image href="${url}" x="${x}" y="${y}" width="14" height="14"/>`:`<g transform="translate(${x} ${y})">${html}</g>`;
 }
 // the wearer's name and number, for a kit that is a picture: where they go on each half

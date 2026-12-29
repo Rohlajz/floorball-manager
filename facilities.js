@@ -3,15 +3,15 @@ const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{nam
 const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,3000,5000];
 let seatPick={type:'seated',count:'100'};
 const FACILITIES={
- training:{name:'Training centre',cost:[6000,12000,22000,38000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*25}%`},
- gym:{name:'Gym',cost:[4000,8000,15000,26000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*1.5}% chance per player and match`},
- analysis:{name:'Video analysis room',cost:[5000,9000,17000,30000],about:'Players learn to read the game.',effect:l=>`${(l-1)*1.5}% chance to gain intelligence after a match`},
- medical:{name:'Fitness and medical',cost:[5000,10000,18000,32000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${(l-1)*2} · ${Math.round(recoveryShare(l)*1000)/10}% of lost fitness back a day`},
- academy:{name:'Youth academy',cost:[7500,15000,25000,45000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${Math.round((30+l*7)*.3)}% per round`},
- shop:{name:'Fan shop',cost:[5500,11000,20000,35000],about:'Shirts and scarves earn money every round.',effect:l=>`${eur(shopMoney(l))} per round`}
+ training:{name:'Training centre',cost:[6000,12000,44000,76000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*25}%`},
+ gym:{name:'Gym',cost:[4000,8000,30000,52000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*1.5}% chance per player and match`},
+ analysis:{name:'Video analysis room',cost:[5000,9000,34000,60000],about:'Players learn to read the game.',effect:l=>`${(l-1)*1.5}% chance to gain intelligence after a match`},
+ medical:{name:'Fitness and medical',cost:[5000,10000,36000,64000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${(l-1)*2} · ${Math.round(recoveryShare(l)*1000)/10}% of lost fitness back a day`},
+ academy:{name:'Youth academy',cost:[7500,15000,50000,90000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${Math.round((30+l*7)*.3)}% per round`},
+ shop:{name:'Fan shop',cost:[5500,11000,40000,70000],about:'Shirts and scarves earn money every round.',effect:l=>`${eur(shopMoney(l))} per round`}
 };
-// each month a facility costs 2 % of what its upgrades cost; level 1 costs nothing
-const upkeepAt=(k,l)=>Math.round(FACILITIES[k].cost.slice(0,l-1).reduce((s,c)=>s+c,0)*.02);
+// each month a facility costs 2 % of what its first two upgrades cost, and levels 4 and 5 cost double to run; level 1 costs nothing
+const upkeepAt=(k,l)=>Math.round(FACILITIES[k].cost.slice(0,l-1).reduce((s,c,i)=>s+(i<2?c:c/2),0)*.02*(l>=4?2:1));
 const upkeep=()=>Object.keys(FACILITIES).reduce((s,k)=>s+upkeepAt(k,G.fac[k]),0);
 // facilities that have left the game: what was spent on them comes back once
 const REMOVED={scouting:[4500,9000,16000,28000],cafe:[3500,7500,14000,24000],parking:[3000,6000,12000,22000],marketing:[5000,10000,19000,33000]};
@@ -56,6 +56,13 @@ function ticketCard(){
  <p>A higher price brings in more money, but fewer people show up.</p>
  <div class="tickets">${Object.entries(TICKETS).map(([k,t])=>{const c=crowd(k),on=k===ticketKey();
   return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.values(SEAT_TYPES).map(x=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span></button>`;}).join('')}</div></div>`;
+}
+function clauseCard(){
+ const locked=seasonBegun();
+ return`<div class="card"><h2>Promotion and relegation <small>player contracts</small></h2>
+ <p>If the club goes up, your players' contract wages rise by this much. If it goes down, they are cut by the same, and staff wages drop to the new league's level.</p>
+ <div class="row">${CLAUSES.map(n=>`<button data-clause="${n}" class="${clause()===n?'on':''}" aria-pressed="${clause()===n}" ${locked?'disabled':''}>${n}%</button>`).join('')}</div>
+ <small>${locked?'The season has begun. You can change this before the next one.':'Choose before your first match of the season.'}</small></div>`;
 }
 function buildSeats(){
  const type=SEAT_TYPES[seatPick.type],n=Math.min(+seatPick.count,MAX_SEATS-capacity()),cost=n*type.cost;

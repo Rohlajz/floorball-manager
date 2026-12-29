@@ -5,7 +5,7 @@ let mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
 // each club lists a player or two it can spare
 function buildListings(){
  G.listed=[];
- G.clubs.forEach((c,i)=>{if(i&&c.players){const n=1+rnd(2);for(let k=0;k<n;k++)listOne(i);}});
+ G.clubs.forEach((c,i)=>{if(i&&c.players&&i!==myReserve()){const n=1+rnd(2);for(let k=0;k<n;k++)listOne(i);}});
 }
 function listOne(i){
  const taken=new Set(G.listed.map(l=>l.id)),pool=G.clubs[i].players.filter(p=>!taken.has(p.id));
@@ -17,22 +17,23 @@ function listOne(i){
 function offers(){
  const free=G.market.map(p=>({p,type:'free',club:null,price:value(p)}));
  const listed=(G.listed||[]).flatMap(l=>{
-  const c=G.clubs[l.club],p=c.players.find(q=>q.id===l.id);
+  const c=G.clubs[l.club],p=l.club===myReserve()?null:c.players.find(q=>q.id===l.id);
   return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.scouted?1.5:1.15)/10)*10}]:[];
  });
  return[...free,...listed];
 }
-const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0);
+const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0)+sentDownWages();
 const loans=()=>G.squad.filter(p=>p.loan).length;
 // why talks cannot start; money is checked when you make an offer
 function blocked(o){
- if(G.squad.length+(G.loanedOut?.length||0)>=MAX)return'Squad full';
+ // a player out on loan does not take up a place
+ if(G.squad.length>=MAX)return'Squad full';
  if(o.type==='loan'&&loans()>=MAX_LOANS)return'Loan limit';
  return brokenOff(o.p.id)?'Talks broke off':'';
 }
 function signPlayer(o,fee,pay,years){
  const p=o.p;
- book('buys',fee);G.budget.transfer-=fee;
+ book('buys',fee);
  p.salary=pay;if(years)p.until=seasonYear()+years-1;
  if(o.club===null)G.market=G.market.filter(q=>q!==p);
  else{
@@ -61,43 +62,45 @@ function returnLoans(){
 }
 
 // ---- budgets ----
-// a season's transfer money and the most a club may pay in wages per month
-function clubBudget(i){
- const t=turnoverOf(i);
- return{transfer:Math.round(t*.15/500)*500,wage:Math.round(t*WAGES*1.15/PAY_MONTHS/10)*10};
+// Budgets come from the money in the account and what comes in and goes out each month, so a signing cannot sink the club.
+// Prize money, win bonuses and player sales are not counted on: they are not certain.
+function monthlyIncome(){
+ const signed=SPONSOR_SLOTS.map(([k])=>signedDeal(k)).filter(Boolean);
+ const sponsors=signed.length?signed.reduce((s,d)=>s+d.perMonth*leagueRate(d),0):SHARE.sponsors*myT()/PAY_MONTHS;
+ const matches=SHARE.grants*myT()+shopMoney(G.fac.shop)*roundsTotal()+ticketMoney()*roundsTotal()/2;
+ return Math.round(sponsors+matches/PAY_MONTHS);
 }
-function setBudget(){
- const b=clubBudget(0);
- G.budget={season:G.season,transfer:Math.min(Math.max(0,G.money),Math.max(b.transfer,Math.round(G.money*.6))),wage:Math.max(b.wage,Math.ceil(wageBill()*1.1/10)*10)};
+// everything but the players' wages
+const monthlyCosts=()=>Math.round(RUNNING*myT()/PAY_MONTHS+staffWages()+upkeep());
+// what is safe to promise: the account, less half a month of bills kept back, plus this season's surplus or less a season's shortfall
+function spare(){
+ const bills=monthlyCosts()+wageBill(),margin=monthlyIncome()-bills,left=Math.max(0,PAY_MONTHS-(G.paidMonths??monthsStarted()));
+ return Math.floor(clamp(G.money-bills/2+margin*(margin>0?left:PAY_MONTHS),0,Math.max(0,G.money)));
 }
-// the two budgets share one pot: a euro a month of wages is worth a season of transfer money
-function budgetLimits(){
- const r=PAY_MONTHS,low=Math.min(G.budget.wage,Math.ceil(wageBill()/10)*10),high=G.budget.wage+Math.floor(G.budget.transfer/r);
- return{low,high,most:G.budget.transfer+(G.budget.wage-low)*r};
+// the two budgets share that one pot: a euro a month of wages is worth a season of transfer money
+function budget(){
+ const pot=spare(),extra=Math.floor(pot*(G.split??.5)/PAY_MONTHS);
+ return{pot,transfer:pot-extra*PAY_MONTHS,wage:wageBill()+extra};
 }
-function setSplit(key,value){
- const r=PAY_MONTHS,{low,high}=budgetLimits();
- const wageNow=key==='wage'?value:G.budget.wage+Math.floor((G.budget.transfer-value)/r);
- const next=Math.max(low,Math.min(high,Math.round(wageNow)));
- G.budget.transfer-=(next-G.budget.wage)*r;G.budget.wage=next;
-}
+function setSplit(extra){const pot=spare();G.split=pot?clamp(extra*PAY_MONTHS/pot,0,1):.5;}
 function addMarket(){
  if(!G.listed)buildListings();
- if(!G.budget||G.budget.season!==G.season)setBudget();
 }
 // one slider for both: left is money for transfers, right is money for wages
 function budgetCard(){
- const{low,high}=budgetLimits(),r=PAY_MONTHS,used=wageBill(),free=G.budget.wage-used;
- return`<div class="card budgets"><h2>Your budgets</h2><p>Drag left for more transfer money, right for higher wages. 1 € more per month in wages costs ${eur(r*MONEY)} of transfer money.</p>
- <div class="bud"><div class="budhead"><div><small>Transfer budget</small><b id="v-transfer">${eur(G.budget.transfer)}</b></div><div class="right"><small>Wage budget per month</small><b id="v-wage">${eur(G.budget.wage)}</b></div></div>
- <input id="b-split" type="range" data-budget="wage" aria-label="Split between transfer budget and wage budget" min="${low}" max="${high}" step="1" value="${G.budget.wage}" ${high>low?'':'disabled'}>
+ const b=budget(),used=wageBill(),extra=b.wage-used,most=Math.floor(b.pot/PAY_MONTHS),income=monthlyIncome(),out=monthlyCosts()+used;
+ const stat=(label,value,tone='')=>`<div><small>${label}</small><b class="${tone}">${value}</b></div>`;
+ return`<div class="card budgets"><h2>Your budgets</h2><p>They come from the money in your account and your monthly income and bills, so signing a player cannot leave the club bankrupt.</p>
+ <div class="budstats">${stat('In the account',eur(G.money))}${stat('Monthly income',eur(income),'ok')}${stat('Monthly bills',eur(out),'over')}${stat('Each month',(income<out?'−':'+')+eur(Math.abs(income-out)),income<out?'over':'ok')}</div>
+ <p>${b.pot?`Drag left for more transfer money, right for higher wages. 1 ${curSign()} more per month in wages costs ${PAY_MONTHS} ${curSign()} of transfer money.`:'There is no room to sign anyone. Sell or release a player, or earn more.'}</p>
+ <div class="bud"><div class="budhead"><div><small>Transfer budget</small><b id="v-transfer">${eur(b.transfer)}</b></div><div class="right"><small>Wage budget per month</small><b id="v-wage">${eur(b.wage)}</b></div></div>
+ <input id="b-split" type="range" data-budget="wage" aria-label="Split between transfer budget and wage budget" min="0" max="${most}" step="1" value="${extra}" ${most?'':'disabled'}>
  <div class="budends"><span>◀ Transfers</span><span>Wages ▶</span></div></div>
- <div class="budstats"><div><small>Wages now</small><b>${eur(used)}</b></div><div><small id="l-free">${free>=0?'Free for new wages':'Over budget'}</small><b id="v-free" class="${free>=0?'ok':'over'}">${eur(Math.abs(free))}</b></div></div></div>`;
+ <div class="budstats">${stat('Wages now',eur(used))}<div><small>Free for new wages</small><b id="v-free" class="ok">${eur(extra)}</b></div></div></div>`;
 }
 function budgetInput(el){
- setSplit('wage',+el.value);
- for(const key of['transfer','wage'])$('v-'+key).textContent=eur(G.budget[key]);
- const free=G.budget.wage-wageBill();$('v-free').textContent=eur(Math.abs(free));$('v-free').className=free>=0?'ok':'over';$('l-free').textContent=free>=0?'Free for new wages':'Over budget';
+ setSplit(+el.value);const b=budget();
+ $('v-transfer').textContent=eur(b.transfer);$('v-wage').textContent=eur(b.wage);$('v-free').textContent=eur(b.wage-wageBill());
 }
 
 // ---- the transfer screen ----
@@ -108,16 +111,16 @@ function transferResults(){
  const found=offers().filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
   &&(mf.type==='all'||o.type===mf.type)&&(mf.pos==='all'||o.p.pos===mf.pos)
   &&words.every(w=>plain(o.p.name+' '+(o.club===null?'free agent':G.clubs[o.club].name)).includes(w))
-  &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(wage(o.p))<=+mf.maxWage))
+  &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(offerWage(o))<=+mf.maxWage))
   .sort((a,b)=>rating(b.p)-rating(a.p));
  const TYPE={free:'Free agent',sale:'For sale',loan:'For loan'};
- return`<small>Transfer budget ${eur(G.budget.transfer)} · wages ${eur(wageBill())} of ${eur(G.budget.wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
- ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell a player in Squad before you sign or loan anyone.</b></div>`:''}
- <div class="card scroll"><h2>${found.length} players <small>${found.length>60?'showing the 60 best':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th><th class="left">Nationality</th><th title="Current rating and scouted potential">Overall / Potential</th><th>Age</th><th class="left">Club</th><th class="left">Contract</th><th>Wage</th><th></th></tr>${found.slice(0,60).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,28)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td class="left">${nationality(o.p)}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'None':'Until '+contractEnd(o.p)}</td><td>${eur(wage(o.p))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Start negotiations</button>${why?`<small>${why}</small>`:''}</td></tr>`;}).join('')}</table></div>`;
+ return`<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
+ ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
+ <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the 100 best':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th><th title="Nationality">Nat.</th><th title="Current rating and scouted potential">OVR / POT</th><th>Age</th><th class="left">Club</th><th class="left">Until</th><th>Wage</th><th></th></tr>${found.slice(0,100).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const number=(key,label)=>`<label>${label}<input type="number" min="0" data-mf="${key}" value="${mf[key]}" inputmode="numeric"></label>`;
- return`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage €')}<button data-mfclear="1">Clear</button></div></div>
+ return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
  <div id="trResults">${transferResults()}</div>`;
 }

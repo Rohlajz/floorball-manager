@@ -1,0 +1,14 @@
+﻿DIVIZE D LOGOS
+
+Put the pictures in this folder.
+
+  Aligators Klobouky  ->  aligators-klobouky.png
+  FBC Gepardi Brno  ->  fbc-gepardi-brno.png
+  FBC Letohrad  ->  fbc-letohrad.png
+  FBC Mohelnice  ->  fbc-mohelnice.png
+  FBK Atlas Blansko  ->  fbk-atlas-blansko.png
+  FbK Orlicko-Třebovsko  ->  fbk-orlicko-trebovsko.png
+  Florbal Erupting Dragons  ->  florbal-erupting-dragons.png
+  Hippos Žďár nad Sázavou  ->  hippos-zdar-nad-sazavou.png
+  TJ Hodonice  ->  tj-hodonice.png
+  Tigers Hodonín  ->  tigers-hodonin.png

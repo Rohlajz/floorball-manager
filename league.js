@@ -6,9 +6,11 @@ const DIVS=[
  {id:'L3E',name:'Národní Liga Východ',tier:3,size:12},
  ...[...'ABCDE'].map(x=>({id:'L4'+x,name:'Divize '+x,tier:4,size:12}))];
 // by tier: typical player rating
-const LEVEL={1:74,2:65,3:57,4:49};
+const LEVEL={1:74,2:65,3:57,4:49,5:43};
 
-const divOf=id=>DIVS.find(d=>d.id===id);
+// below the Divize: not played out, it only holds B teams that had to make way for their main team
+const REG_LEAGUE={id:'REG',name:'Regional league',tier:5,size:12};
+const divOf=id=>DIVS.find(d=>d.id===id)||(id==='REG'?REG_LEAGUE:undefined);
 const myDiv=()=>divOf(G.clubs[0].div);
 // club numbers in a division; your club, number 0, comes first in its own
 const members=id=>G.clubs.map((c,i)=>c.div===id?i:-1).filter(i=>i>=0);
@@ -106,8 +108,11 @@ function newDay(){
  // a share of the lost fitness comes back, so tired players recover fastest
  const share=recoveryShare(G.fac.medical)+staffPower('doctor')*.004;
  for(const p of G.squad)p.fit=Math.min(100,p.fit+Math.ceil((100-p.fit)*share));
+ reserveDay();
  cupCatchUp();
  dailyMail();
+ bidsDay();
+ staffBidsDay();
 }
 // stops early when a cup draw brings a match nearer
 function advanceTo(date){while(today()<date&&(!nextGame()||today()<nextDate())){G.date+=DAY;newDay();}}
@@ -129,11 +134,17 @@ const dayLong=t=>`${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(t).getU
 const leagueMonth=r=>(new Date(leagueDates()[r]).getUTCMonth()+4)%12+1;
 const byPoints=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
 const table=(id=G.clubs[0].div)=>members(id).map(i=>G.clubs[i]).sort(byPoints);
+// B teams play in the Divize at the highest, and they take no part in its play-off
+const isB=c=>!c.own&&/ B$/.test(c.name);
+// the order clubs qualify in: in the Divize the B teams go behind everyone else
+const seedList=d=>{const t=table(d.id);return(d.tier===4?[...t.filter(c=>!isB(c)),...t.filter(isB)]:t).map(c=>G.clubs.indexOf(c));};
 // coloured places in a table, and what they lead to
 function zones(d){
  if(d.tier<=2)return{of:i=>i<6?'up':i<10?'mid':'risk',keys:[['up','1–6: quarter-finals'],['mid','7–10: preliminary round'],['risk','11–14: play-down']]};
  if(d.tier===3)return{of:i=>i<8?'up':'risk',keys:[['up','1–8: play-off'],['risk','9–12: play-down']]};
- return{of:i=>i===0?'up':i<6?'mid':i>=10?'down':i===9?'risk':'',keys:[['up','1st: play-up round 2'],['mid','2–5: play-up (and the two best 6th)'],['risk','10th: the four worst go down'],['down','11–12: go down']]};
+ const t=table(d.id),rank=i=>t.slice(0,i).filter(c=>!isB(c)).length;
+ const of=i=>i>=10?'down':i===9?'risk':isB(t[i])?'':rank(i)===0?'up':rank(i)<6?'mid':'';
+ return{of,keys:[['up','1st: play-up round 2'],['mid','2–5: play-up (and the two best 6th); B teams are passed over'],['risk','10th: the four worst go down'],['down','11–12: go down']]};
 }
 // the other divisions keep pace, so that all seasons end together
 function playElsewhere(done){
@@ -178,9 +189,37 @@ function simulate(a,b){
  let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
- record(a,b,x,y,ot);logGame(a,b,x,y,ot);
+ record(a,b,x,y,ot);logGame(a,b,x,y,ot);creditGame(a,x);creditGame(b,y);
 }
 // moves clubs between divisions and returns what happened to yours
+// ---- where clubs are ----
+// roughly the middle of each region: [degrees east, degrees north]
+const PLACES={Prague:[14.45,50.08],'Central Bohemia':[14.6,50],'South Bohemia':[14.4,49.1],'Plzeň':[13.4,49.65],'Karlovy Vary':[12.8,50.2],'Ústí nad Labem':[13.8,50.5],Liberec:[15,50.75],'Hradec Králové':[15.9,50.35],Pardubice:[16.1,49.95],'Vysočina':[15.55,49.4],'South Moravia':[16.6,49.1],Olomouc:[17.2,49.75],'Zlín':[17.7,49.2],'Moravia-Silesia':[18.25,49.8]};
+// for a club whose town is not known: the middle of the league it was first seen in
+const PLACE_OF_DIV={L3W:[14,50],L3E:[17,49.6],L4A:[13.9,50.5],L4B:[14.3,49.4],L4C:[15.6,50.2],L4D:[16.3,49.4],L4E:[17.9,49.6]};
+function placeOf(c){
+ const name=mainName(c.name),team=TEAMS[name],spot=townPlace(team?.town||c.town);
+ return spot||(team?.region?PLACES[team.region]:c.geo||(c.geo=PLACE_OF_DIV[c.div]||(c.region==='E'?[17,49.6]:[14.2,50])));
+}
+// the groups of a level are drawn anew every season. Národní liga: the twelve clubs furthest
+// west and the twelve furthest east. Divize: each group has its home area and takes twelve clubs,
+// shared out so that all the clubs together are as near to their area as possible
+const AREAS={L4A:[14.2,50.5],L4B:[14.1,49.5],L4C:[15.8,50.2],L4D:[16.3,49.3],L4E:[17.9,49.6]};
+const far=(c,id)=>{const[x,y]=placeOf(c),[ax,ay]=AREAS[id];return((x-ax)*.65)**2+(y-ay)**2;};
+// the line between West and East leans a little, as it does in the real groups
+const eastness=c=>{const[x,y]=placeOf(c);return x-.2*y;};
+function regroup(){
+ const at=tier=>G.clubs.filter(c=>divOf(c.div)?.tier===tier);
+ at(3).sort((a,b)=>eastness(a)-eastness(b)||a.name.localeCompare(b.name,'cs')).forEach((c,k,all)=>{c.div=k<all.length/2?'L3W':'L3E';c.region=c.div==='L3W'?'W':'E';});
+ // start from the groups they are in and swap two clubs as long as that brings them closer to home
+ const four=at(4);
+ for(let again=true,n=0;again&&n<50;n++){
+  again=false;
+  for(const a of four)for(const b of four){
+   if(a.div!==b.div&&far(a,b.div)+far(b,a.div)<far(a,a.div)+far(b,b.div)-1e-9){[a.div,b.div]=[b.div,a.div];again=true;}
+  }
+ }
+}
 function promoteAndRelegate(){
  const before=myDiv(),club=i=>G.clubs[i],win=id=>club(winner(find(id))),lose=id=>club(loser(find(id)));
  const order=Object.fromEntries(DIVS.map(d=>[d.id,table(d.id)]));
@@ -198,46 +237,129 @@ function promoteAndRelegate(){
  for(const i of[0,1,2,3])toNL.push(win('PU3-'+i));
  for(const i of[0,1,2,3]){const s=find('B3-'+i);if(winner(s)===s.b){toNL.push(club(s.b));toDivize.push(club(s.a));}}
  moves.forEach(([c,to])=>c.div=to);
- // western clubs go West while there is room
+ // the newcomers take the free places; who plays in which group is settled by geography below
  toNL.forEach(c=>c.div='');
- toNL.sort((a,b)=>b.region.localeCompare(a.region));
- const room={L3W:12-members('L3W').filter(i=>!toDivize.includes(club(i))).length};
- toNL.forEach((c,k)=>c.div=k<room.L3W?'L3W':'L3E');
- toNL.forEach(c=>c.region=c.div==='L3W'?'W':'E');
- // fill the holes in the Divize groups, by region where possible
+ const free=['L3W','L3E'].flatMap(g=>Array(12-members(g).filter(i=>!toDivize.includes(club(i))).length).fill(g));
+ toNL.forEach((c,k)=>c.div=free[k]||'L3E');
  toDivize.forEach(c=>c.div='');
  const holes=DIVIZE.flatMap(id=>Array(12-members(id).length).fill(id));
- toDivize.sort((a,b)=>b.region.localeCompare(a.region)).forEach((c,k)=>c.div=holes[k]);
+ toDivize.forEach((c,k)=>c.div=holes[k]);
  replaceRelegated(order);
+ // a B team that somehow stood higher changes places with the best other club of the Divize
+ for(const b of G.clubs.filter(c=>isB(c)&&divOf(c.div).tier<4)){
+  const up=G.clubs.filter(c=>divOf(c.div).tier===4&&!isB(c)).sort(byPoints)[0];
+  [b.div,up.div]=[up.div,b.div];
+ }
+ const lost=separateReserves();
+ fillGroups();
+ regroup();
  const after=myDiv();
- return after.tier<before.tier?` Promoted to the ${after.name}!`:after.tier>before.tier?` Relegated to the ${after.name}.`:'';
+ return(after.tier<before.tier?` Promoted to the ${after.name}!`:after.tier>before.tier?` Relegated to the ${after.name}.`:after.id!==before.id?` Your club is now in the ${after.name} group.`:'')+lost;
+}
+// A main team and its B team are never in the same league. When the main team is in the Divize, the
+// B team goes a league lower and a new club comes up into its place; it returns when there is room.
+// your own B team is not moved down: you lose it, and its players may sign for anyone
+function loseReserve(r){
+ const b=G.clubs[r],count=b.players.length;
+ for(const p of b.players){delete p.salary;delete p.until;delete p.fromMain;p.fit=100;p.freed=G.season;G.market.push(p);}
+ b.players=[];b.gone=true;b.div='REG';
+ G.listed=(G.listed||[]).filter(l=>l.club!==r);
+ if(G.teamLines)delete G.teamLines.b;
+ for(const role in G.staff||{})if(STAFF[role]?.team==='B')delete G.staff[role];
+ return` You have lost ${b.name}: it cannot stay in the same league as your main team. Its ${count} players are free agents and its staff have left.`;
+}
+// a club from the regional leagues takes a free place
+function newClub(div,region,tactics){
+ const form=rnd(13)-6,i=G.clubs.length,taken=new Set(G.clubs.map(c=>c.name));
+ const c={name:freeNames().find(n=>!taken.has(n))||'Club '+i,div,form,level:LEVEL[divOf(div).tier]+form,region,youth:[],tactics:{...tactics},...emptyRecord(),ow:0,ol:0,l:0,w:0,games:[],yt:emptyRecord()};
+ G.clubs.push(c);c.players=roster(c.level);fillYouth(c,i);
+}
+// no group is left short, for example after your B team has folded
+function fillGroups(){
+ for(const d of DIVS)for(let n=d.size-members(d.id).length;n>0;n--)newClub(d.id,'W',G.clubs[1].tactics);
+}
+function separateReserves(){
+ let news='';
+ for(let m=0;m<G.clubs.length;m++){
+  const r=reserveOf(m);if(r<0)continue;
+  const main=G.clubs[m],b=G.clubs[r],low=divOf(main.div).tier>=4;
+  const spare=list=>list.filter(c=>c!==G.clubs[0]&&!isB(c)&&reserveOf(G.clubs.indexOf(c))<0).sort(byPoints).pop();
+  if(low&&m===0){news+=loseReserve(r);continue;}
+  if(low&&b.div!=='REG'){
+   if(r===0){
+    // you run the B team yourself, so it is the main team that stays up
+    const up=spare(G.clubs.filter(c=>divOf(c.div).tier===3));
+    if(up)[main.div,up.div]=[up.div,main.div];
+    continue;
+   }
+   newClub(b.div,b.region,b.tactics);b.div='REG';
+  }else if(!low&&b.div==='REG'){
+   const out=spare(G.clubs.filter(c=>divOf(c.div).tier===4));
+   if(out){b.div=out.div;out.div='REG';}
+  }
+ }
+ return news;
 }
 // 11th, 12th and the four worst 10th leave the Divize; new clubs come up from the regions
 function replaceRelegated(order){
  const tenths=DIVIZE.map(d=>order[d][9]).sort(byPoints).slice(1);
  const gone=[...DIVIZE.flatMap(d=>order[d].slice(10)),...tenths];
+ // your own club and your B team stay
+ const kept=[G.clubs[0],G.clubs[myReserve()]];
  // when unused names run out, a relegated side's name comes back with a new squad
- const free=[...freeNames(),...gone.filter(c=>c!==G.clubs[0]).map(c=>c.name).reverse()];
+ const free=[...freeNames(),...gone.filter(c=>!kept.includes(c)).map(c=>c.name).reverse()];
  for(const c of gone){
   // there is no regional league to play in, so your own club stays
-  if(c===G.clubs[0])continue;
+  if(kept.includes(c))continue;
   const i=G.clubs.indexOf(c),form=rnd(13)-6;
   Object.assign(c,{name:free.shift(),form,level:LEVEL[4]+form,youth:[]});
   c.players=roster(c.level);
   fillYouth(c,i);
  }
 }
-// computer clubs drift towards the level of the division they are in
+// Computer clubs plan ahead. Over the summer their players grow or fade, ageing squads bring in prospects,
+// clubs that need it strengthen, and those chasing you invest more. (Ages, retirement and juniors: youthNewSeason.)
+const grows=p=>p.age<=21?12:p.age<=24?8:p.age<=27?4:0;
+function summerTraining(p){
+ for(let k=grows(p);k>0;k--)develop(p);
+ if(p.age>30){for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(3));}
+ if(p.age>27)p.pot=rating(p);
+}
+// a young player with a lot still to learn
+function prospect(level,gk,pos){
+ const p=makePlayer(level-4,gk);p.age=17+rnd(5);p.pot=Math.min(95,rating(p)+8+rnd(16));if(pos)p.pos=pos;return p;
+}
+function planSquad(c,level){
+ const swap=(p,next)=>{c.players[c.players.indexOf(p)]=next;};
+ const loose=()=>c.players.filter(p=>!p.fromMain&&!p.fromYouth).sort((a,b)=>rating(a)-rating(b));
+ // the future: always a few young players coming through
+ const young=c.players.filter(p=>p.age<=22).length;
+ for(const p of loose().filter(p=>p.age>=29).slice(0,Math.max(0,Math.min(3,4-young))))swap(p,prospect(level,p.gk,p.pos));
+ // the present: a side below its aim signs players in their best years, the further behind the more of them
+ const behind=level-teamRating(c.players),buys=behind>1?Math.min(5,Math.ceil(behind)):1;
+ for(const p of loose().slice(0,buys))if(rating(p)<level-(behind>1?0:4)){
+  const next=Object.assign(makePlayer(level+2,p.gk),{pos:p.pos,age:20+rnd(9)});next.pot=Math.min(95,rating(next)+(next.age<=23?4+rnd(10):rnd(4)));
+  if(rating(next)>rating(p))swap(p,next);
+ }
+ // a club that dropped down cannot keep its most expensive stars
+ for(const p of loose())if(p.age>24&&rating(p)>level+14)swap(p,Object.assign(makePlayer(level,p.gk),{pos:p.pos}));
+}
 function adjustClubs(){
+ const mine=myReserve(),myTeam=clubRating(0),myDivision=G.clubs[0].div;
  G.clubs.forEach((c,i)=>{
   if(!i)return;
-  const target=LEVEL[divOf(c.div).tier]+c.form;
-  c.level=Math.round(c.level+(target-c.level)*.5);
-  if(realOnly(c))return;
-  const weakest=[...c.players].sort((a,b)=>rating(a)-rating(b)).slice(0,2);
-  for(const p of weakest)if(rating(p)<c.level-4)c.players[c.players.indexOf(p)]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});
-  // and clubs that dropped down lose their most expensive stars
-  c.players.forEach((p,k)=>{if(rating(p)>c.level+14)c.players[k]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});});
+  const tier=divOf(c.div).tier;
+  // a good season makes a club ambitious, a bad one careful
+  if(c.p)c.form=clamp(c.form+((c.w+c.ow)/c.p>.65?1:(c.w+c.ow)/c.p<.3?-1:0),-6,8);
+  let target=LEVEL[tier]+c.form;
+  // clubs in your league will not watch you run away with it
+  if(c.div===myDivision&&tier<6)target=clamp(myTeam-5+c.form*.8,target,LEVEL[tier]+14);
+  c.level=Math.round(c.level+(target-c.level)*.6);
+  // nobody touches the players of your own B team behind your back
+  if(i===mine)return;
+  c.players.forEach(summerTraining);
+  // Superliga clubs with real squads bring through only their own people
+  if(!realOnly(c))planSquad(c,c.level);
  });
 }
 // fills the pyramid with computer clubs; your club starts in 4th league A

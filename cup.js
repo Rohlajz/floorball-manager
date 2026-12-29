@@ -18,7 +18,7 @@ const cupRank=list=>{const r=new Map(list.map(i=>[i,clubRating(i)]));return[...l
 const cupTie=(a,b)=>{const swap=tierOf(a)===tierOf(b)?clubRating(a)>clubRating(b):tierOf(a)<tierOf(b);return{a:swap?b:a,b:swap?a:b};};
 const pairUp=list=>{const s=shuffled(list);return Array.from({length:s.length/2},(_,i)=>cupTie(s[2*i],s[2*i+1]));};
 function cupStart(){
- const all=cupRank(G.clubs.map((_,i)=>i));
+ const all=cupRank(G.clubs.map((_,i)=>i).filter(i=>G.clubs[i].div!=='REG'));
  // six of the best enter late; the other eight of the Superliga play in the top part with eight drawn clubs
  const late=all.slice(0,6),elite=all.slice(6,14),drawn=shuffled(all.filter(i=>tierOf(i)===2||tierOf(i)===3)).slice(0,8);
  const top=shuffled([...elite,...drawn]),open=all.filter(i=>!late.includes(i)&&!top.includes(i));
@@ -72,6 +72,7 @@ function cupResolve(){
  for(const m of c.games[slot])if(m.x===undefined)cupSimulate(m,slot);
  c.slot++;
  if(slot===CUP_FINAL){
+  if(!c.games[slot][0])return;
   c.champion=cupWinner(c.games[slot][0]);
   headline('Czech Cup',`${G.clubs[c.champion].name} win the Czech Cup`,`The final in Prostějov finished ${c.games[slot][0].x}:${c.games[slot][0].y}.`);
   return;
@@ -79,7 +80,7 @@ function cupResolve(){
  if(c.slot>=3){
   c.games[c.slot]=cupDraw(c.slot);
   // the final is on neutral ground
-  if(c.slot===CUP_FINAL)c.games[c.slot][0].neutral=true;
+  if(c.slot===CUP_FINAL&&c.games[c.slot][0])c.games[c.slot][0].neutral=true;
   const mine=c.games[c.slot].find(m=>m.a===0||m.b===0);
   if(mine){const o=G.clubs[mine.a||mine.b];send('match','Český florbal',`Czech Cup draw: ${o.name}`,`Our opponent in the ${CUP_ROUNDS[c.slot][0].toLowerCase()} is ${o.name} (${divOf(o.div).name}). The match is on ${dayLong(cupDate(c.slot))}, ${mine.neutral?'in Prostějov':mine.a===0?'at home':'away'}.`,{tab:'Leagues',action:'Open leagues'});}
  }

@@ -5,11 +5,11 @@ const UP=new THREE.Vector3(0,1,0),v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // a tapered limb from one point to another
 function limb(parent,a,b,ra,rb,mat){
  const d=b.clone().sub(a),len=d.length();
- const m=add(parent,new THREE.CylinderGeometry(rb,ra,len,10),mat,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+ const m=add(parent,new THREE.CylinderGeometry(rb,ra,len,Math.max(ra,rb)<.03?5:9),mat,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
  m.quaternion.setFromUnitVectors(UP,d.normalize());return m;
 }
 function ball3(parent,r,mat,at,sx=1,sy=1,sz=1){
- const m=add(parent,new THREE.SphereGeometry(r,14,10),mat,at.x,at.y,at.z);m.scale.set(sx,sy,sz);return m;
+ const m=add(parent,new THREE.SphereGeometry(r,...(r<.035?[6,4]:r<.11?[9,6]:[14,10])),mat,at.x,at.y,at.z);m.scale.set(sx,sy,sz);return m;
 }
 // cloth and skin that catch the light softly; "map" is a painted picture for the surface
 const soft=(color,rough=.8,map=null)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0,map});
@@ -98,13 +98,13 @@ function head(parent,at,o){
 function muscle(parent,a,b,radii,mat){
  const d=b.clone().sub(a),len=d.length(),n=radii.length-1;
  const points=radii.map((r,i)=>new THREE.Vector2(r,len*i/n));
- const m=add(parent,new THREE.LatheGeometry(points,16),mat,a.x,a.y,a.z);
+ const m=add(parent,new THREE.LatheGeometry(points,11),mat,a.x,a.y,a.z);
  m.quaternion.setFromUnitVectors(UP,d.normalize());return m;
 }
 // the shirt: hips to collar, wider than it is deep; its picture wraps round it
 function torso(parent,mat,width){
  const shape=[[.232,0],[.222,.09],[.214,.18],[.228,.27],[.258,.36],[.296,.45],[.322,.54],[.335,.62],[.318,.7],[.265,.78],[.165,.85],[.095,.9]].map(([r,y])=>new THREE.Vector2(r,y));
- const m=add(parent,new THREE.LatheGeometry(shape,32),mat,0,0,0);m.scale.set(.72*width,1,1.16*width);return m;
+ const m=add(parent,new THREE.LatheGeometry(shape,20),mat,0,0,0);m.scale.set(.72*width,1,1.16*width);return m;
 }
 // a hand closed round the stick, or open in the air
 function hand(parent,at,o,along){
@@ -139,7 +139,7 @@ function stickAt(parent,top,blade,side){
  limb(parent,top,blade,.028,.022,new THREE.MeshStandardMaterial({color:0x10151d,roughness:.35,metalness:.3}));
  limb(parent,top,top.clone().lerp(blade,.22),.04,.04,soft(0xf4f6f8));
  const shape=new THREE.Shape();shape.moveTo(-.02,-.04);shape.quadraticCurveTo(.2,-.075,.4,-.03);shape.quadraticCurveTo(.46,.04,.36,.075);shape.quadraticCurveTo(.18,.055,-.02,.035);
- const plate=add(parent,new THREE.ExtrudeGeometry(shape,{depth:.022,bevelEnabled:false}),soft(0xf4f6f8,.45),blade.x-.02,.085,blade.z);plate.rotation.y=-side*.2;
+ const plate=add(parent,new THREE.ExtrudeGeometry(shape,{depth:.022,bevelEnabled:false}),soft(0xf4f6f8,.45),blade.x-.02,blade.y>.5?blade.y:.085,blade.z);plate.rotation.y=-side*.2;
 }
 // pose: 'stick', 'keeper', 'stand' or 'sit'
 function human(o){
@@ -200,7 +200,30 @@ function human(o){
   grip(poses.two,v3(.42,1.5,-side*.06),v3(1.22,.09,side*.52),true);
   grip(poses.reach,v3(.92,1.42,-side*.04),v3(1.9,.09,side*.5),false);free(poses.reach,v3(-.42,1.62,side*.82),v3(-.1,1.85,side*.68));
   grip(poses.guard,v3(.45,1.45,-side*.14),v3(1.22,.09,side*.52),false);free(poses.guard,v3(.14,1.82,side*1.02),v3(-.1,1.86,side*.74));
-  poses.reach.visible=poses.guard.visible=false;
+  // celebrating: both arms up, the stick held high
+  poses.cheer=group();
+  const high=s=>v3(.22,hip+1.55,s*.66),shaft=v3(.3,hip+2.7,side*.98);
+  for(const s of[-1,1])arm(poses.cheer,shoulder(s),bend(shoulder(s),high(s),v3(.04,-.06,s*.18)),high(s),o,s===side?shaft.clone().sub(high(s)):undefined);
+  stickAt(poses.cheer,high(side),shaft,side);
+  poses.cheer.userData.spot=poses.cheer;
+  // for clapping hands in passing, running or standing in a line: the hand on that side held out and the stick low in the other
+  for(const[name,s]of[['fiveL',-1],['fiveR',1]]){
+   const g=poses[name]=group(),low=v3(.3,hip+.12,-s*.52),tip=v3(.95,.09,-s*.68);
+   arm(g,shoulder(s),v3(0,hip+.66,s*.72),v3(.14,hip+.98,s*1.06),o);
+   arm(g,shoulder(-s),v3(-.06,hip+.32,-s*.56),low,o,tip.clone().sub(low));stickAt(g,low.clone().add(v3(-.1,.22,0)),tip,side);
+  }
+  // a fist in the air, the stick hanging from the other hand
+  const hanging=(g,s)=>{const grip=v3(.12,hip+.22,s*.56),foot=v3(.5,.09,s*.8);arm(g,shoulder(s),v3(-.06,hip+.42,s*.58),grip,o,foot.clone().sub(grip));stickAt(g,grip.clone().add(v3(-.08,.18,-s*.04)),foot,side);};
+  poses.fist=group();
+  arm(poses.fist,shoulder(-side),v3(.3,hip+.82,-side*.62),v3(.22,hip+1.42,-side*.46),o);
+  hanging(poses.fist,side);
+  // arms thrown round the men on either side
+  poses.hug=group();
+  arm(poses.hug,shoulder(-side),v3(.3,hip+.74,-side*.72),v3(.86,hip+.86,-side*.46),o);
+  arm(poses.hug,shoulder(side),v3(.34,hip+.6,side*.7),v3(.78,hip+.7,side*.34),o);
+  stickAt(poses.hug,v3(.76,hip+.72,side*.34),v3(1.0,.09,side*.7),side);
+  for(const g of Object.values(poses))g.userData.spot??=g;
+  for(const n in poses)poses[n].visible=n==='two';
  }else if(o.pose==='keeperup'){
   // standing with the ball in his hands, then throwing it overarm
   const side=o.side,group=(x,y,z)=>{const g=new THREE.Group(),spot=new THREE.Object3D();spot.position.set(x,y,z);g.add(spot);g.userData.spot=spot;body.add(g);return g;};
@@ -211,6 +234,12 @@ function human(o){
   arm(poses.throw,shoulder(side),v3(-.34,hip+.95,side*.56),v3(-.27,hip+1.34,side*.46),o);
   arm(poses.throw,shoulder(-side),v3(.3,hip+.55,-side*.46),v3(.7,hip+.6,-side*.3),o);
   poses.throw.visible=false;
+  for(const[name,s]of[['fiveL',-1],['fiveR',1]]){
+   const g=poses[name]=group(.62,hip+.47,0);
+   arm(g,shoulder(s),v3(0,hip+.66,s*.72),v3(.14,hip+.98,s*1.06),o);
+   arm(g,shoulder(-s),v3(-.02,hip+.3,-s*.56),v3(.2,hip+.02,-s*.56),o);
+   g.visible=false;
+  }
  }else for(const s of[-1,1]){
   const from=shoulder(s);
   if(keeper){const g=joint(from);arm(g,v3(0,0,0),v3(.16,hip+.36,s*.74).sub(from),v3(.6,hip+.18,s*.72).sub(from),o);limbs.arms.push(g);}

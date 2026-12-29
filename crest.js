@@ -18,21 +18,35 @@ function crestInitials(name){
 const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const TRIED=new Set();
 let logoTimer=0;
+// a B team and a youth team wear the main team's logo
+const mainName=name=>name.replace(/ (B|U19)$/,'');
+// the logos folder has one folder for each league, named like the kit folders. A club's logo may
+// lie in any of them (it may have moved up or down since, and the cup mixes them all), so its
+// own league is looked in first, then the rest, and last the logos folder itself
+function logoFolders(name){
+ const all=DIVS.map(d=>logoFile(d.name));
+ const club=typeof G!=='undefined'&&G?.clubs?.find(c=>c.name===name),own=club&&DIVS.find(d=>d.id===club.div);
+ const first=own?[logoFile(own.name)]:[];
+ return[...new Set([...first,...all,''])].map(f=>f?f+'/':'');
+}
 function folderLogo(name){
  if(typeof Image==='undefined'||window.claude||TRIED.has(name))return;
  TRIED.add(name);
- const file=logoFile(name),next=([ext,...rest])=>{
-  if(!ext||!file)return;
-  const img=new Image(),url=`logos/${file}.${ext}`;
+ const file=logoFile(name);if(!file)return;
+ const urls=['png','jpg','svg'].flatMap(ext=>logoFolders(name).map(folder=>`logos/${folder}${file}.${ext}`));
+ const next=([url,...rest])=>{
+  if(!url)return;
+  const img=new Image();
   img.onload=()=>{LOGOS.set(name,url);clearTimeout(logoTimer);logoTimer=setTimeout(()=>{redraw();const mark=document.querySelector('.brand .logo.own');if(mark&&typeof G!=='undefined')mark.innerHTML=crest(G.clubs[0].name,36);},150);};
   img.onerror=()=>next(rest);
   img.src=url;
  };
- next(['png','jpg','svg']);
+ next(urls);
 }
 // every logo is drawn half as big again as the size asked for
 function crest(name,size=20){
  size=Math.round(size*1.5);
+ name=mainName(name);
  folderLogo(name);
  const url=LOGOS.get(name);
  if(url)return`<img class="crest" width="${size}" height="${size}" src="${url}" alt="">`;

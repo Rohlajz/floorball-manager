@@ -1,0 +1,14 @@
+﻿DIVIZE C LOGOS
+
+Put the pictures in this folder.
+
+  FBC KAMAT Dobruška  ->  fbc-kamat-dobruska.png
+  FBC Pitbulls Kolín  ->  fbc-pitbulls-kolin.png
+  FBC Trutnov Šelma  ->  fbc-trutnov-selma.png
+  FBK Jičín  ->  fbk-jicin.png
+  FBŠ Všestary  ->  fbs-vsestary.png
+  HAGA Pardubice  ->  haga-pardubice.png
+  IBK Holice  ->  ibk-holice.png
+  Orel Rtyně v Podkrkonoší  ->  orel-rtyne-v-podkrkonosi.png
+  TJ Sokol Dvůr Králové  ->  tj-sokol-dvur-kralove.png
+  TJ Sokol Jaroměř  ->  tj-sokol-jaromer.png

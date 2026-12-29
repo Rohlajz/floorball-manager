@@ -1,0 +1,16 @@
+﻿DIVIZE E LOGOS
+
+Put the pictures in this folder.
+
+  1. FBK Sršni Rožnov  ->  1-fbk-srsni-roznov.png
+  FBC AGA24 Český Těšín  ->  fbc-aga24-cesky-tesin.png
+  FBC Hranice  ->  fbc-hranice.png
+  FBC ORCA Krnov  ->  fbc-orca-krnov.png
+  FBC Spartak Bílovec  ->  fbc-spartak-bilovec.png
+  FBC ZŠ Uničov  ->  fbc-zs-unicov.png
+  FBC Šternberk  ->  fbc-sternberk.png
+  FbK Horní Suchá  ->  fbk-horni-sucha.png
+  Kayaku Florbal Vsetín  ->  kayaku-florbal-vsetin.png
+  MVIL Ostrava  ->  mvil-ostrava.png
+  Warriors Nový Jičín  ->  warriors-novy-jicin.png
+  Z.F.K. Petrovice  ->  z-f-k-petrovice.png

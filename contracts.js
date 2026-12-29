@@ -25,7 +25,7 @@ function contractsPage(){
   return`<div class="acts"><button class="mini ${ends?'blue':''}" data-prenew="${p.id}" ${off?'disabled title="Talks broke off"':''}>Renew</button>${button('loan','Loan')}${button('release','Release')}</div>`;
  };
  const out=G.loanedOut||[];
- return`<div class="card scroll"><h2>Player contracts <small>${players.filter(playerEnds).length} expiring</small></h2><small>Players leave when their contract runs out. A blue button means the contract ends after this season. A player you loan out comes back next season.</small>
+ return bidsCard(true)+staffBidsCard()+`<div class="card scroll"><h2>Player contracts <small>${players.filter(playerEnds).length} expiring</small></h2><small>Players leave when their contract runs out. A blue button means the contract ends after this season. A player you loan out comes back next season.</small>
  <table class="contracts"><tr><th class="left">Player</th><th>Position</th><th>Age</th><th>Overall</th>${contractHead('wage','Wage per month')}${contractHead('ends','Ends')}<th></th></tr>${players.map(p=>`<tr class="${playerEnds(p)?'ending':''}"><td class="left"><button class="name" data-card="${p.id}">${p.name}</button></td><td>${p.pos}</td><td>${p.age}</td><td>${rating(p)}</td><td>${eur(wage(p))}</td><td>${p.loan?'On loan':contractEnd(p)}</td><td>${actions(p)}</td></tr>`).join('')}</table></div>
  ${out.length?`<div class="card scroll"><h2>Out on loan <small>${out.length}</small></h2><table><tr><th class="left">Player</th><th>Position</th><th>Age</th><th class="left">Playing for</th><th>Contract ends</th></tr>${out.map(l=>`<tr><td class="left">${l.p.name}</td><td>${l.p.pos}</td><td>${l.p.age}</td><td class="left">${crest(l.to)}${l.to}</td><td>${contractEnd(l.p)}</td></tr>`).join('')}</table></div>`:''}
  <div class="card scroll"><h2>Staff contracts <small>${staff.filter(([,m])=>m.until<=G.season).length} expiring</small></h2><small>Staff leave when their contract runs out. Renew an expiring one to keep them.</small>
@@ -38,23 +38,36 @@ function contractAction(key){
  if(!p||!canSell(p)){pending='';return;}
  if(pending!==key){pending=key;return;}
  pending='';
+ if(kind==='release'){leaveSquad(p);send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);return;}
+ loanOut(p);
+}
+// gone from your squad, and no longer on any list
+function leaveSquad(p){
+ const i=myReserve();if(i>=0)G.clubs[i].players=G.clubs[i].players.filter(q=>q!==p);
+ G.clubs[0].youth=G.clubs[0].youth.filter(q=>q!==p);
  G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(x=>x===p.id?null:x);
- if(kind==='release'){send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);return;}
+ delete p.noOffers;delete p.loanList;delete p.saleList;
+}
+function loanOut(p,wanted){
+ const team=teamOf(p);leaveSquad(p);
  // his contract date is fixed now so it cannot drift while he is away
  p.until=contractEnd(p);
- const tier=myDiv().tier,clubs=G.clubs.slice(1).filter(c=>divOf(c.div).tier>=tier),to=clubs[rnd(clubs.length)].name;
- G.loanedOut=[...(G.loanedOut||[]),{p,to}];
+ const tier=myDiv().tier,clubs=G.clubs.slice(1).filter(c=>divOf(c.div).tier>=tier),to=wanted||clubs[rnd(clubs.length)].name;
+ G.loanedOut=[...(G.loanedOut||[]),{p,to,team}];
  send('transfer','Club secretary',`${p.name} joins ${to} on loan`,`${tagName(p)} is away until the end of the season. You pay no wage for him.`);
 }
 // at the end of the season; young players come back having learned something
 function returnLoanedOut(){
- const back=(G.loanedOut||[]).map(l=>l.p);
+ const out=G.loanedOut||[],back=out.map(l=>l.p);
  if(!back.length)return'';
  G.loanedOut=[];
- for(const p of back){
+ for(const{p,team}of out){
   if(p.age<=25)for(let i=0;i<4;i++)if(rating(p)<p.pot)develop(p);
-  p.fit=100;if(G.squad.some(q=>q.num===p.num))p.num=0;
-  G.squad.push(p);
+  p.fit=100;
+  // back to the team he left
+  if(team==='youth')G.clubs[0].youth.push(p);
+  else if(team==='b'&&myReserve()>=0)G.clubs[myReserve()].players.push(p);
+  else{if(G.squad.some(q=>q.num===p.num))p.num=0;G.squad.push(p);}
  }
  numberAll();
  return` Back from loan: ${back.map(p=>p.name).join(', ')}.`;

@@ -1,0 +1,18 @@
+﻿SUPERLIGA LOGOS
+
+Put the pictures in this folder.
+
+  1. SC Vítkovice  ->  1-sc-vitkovice.png
+  ACEMA Sparta Praha  ->  acema-sparta-praha.png
+  BA Sokoli Pardubice  ->  ba-sokoli-pardubice.png
+  Bulldogs Brno  ->  bulldogs-brno.png
+  FAT PIPE Florbal Chodov  ->  fat-pipe-florbal-chodov.png
+  FBC Liberec  ->  fbc-liberec.png
+  FBC Ostrava  ->  fbc-ostrava.png
+  FBC Česká Lípa  ->  fbc-ceska-lipa.png
+  Florbal MB  ->  florbal-mb.png
+  Florbal Vary Bohemians  ->  florbal-vary-bohemians.png
+  Florbal Ústí  ->  florbal-usti.png
+  Hattrick Brno  ->  hattrick-brno.png
+  Kanonýři Kladno  ->  kanonyri-kladno.png
+  Tatran Střešovice  ->  tatran-stresovice.png

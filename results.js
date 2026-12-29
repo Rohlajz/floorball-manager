@@ -55,3 +55,84 @@ function applyResults(){
   if(by)for(const p of list){const want=Math.max(30,Math.min(95,rating(p)+by));setRating(p,want,Math.min(95,p.pot+by));}
  });
 }
+
+// ---- goals and assists of every player in the leagues (regular season and play-off) ----
+const playersOf=i=>i?G.clubs[i].players||[]:G.squad;
+function seasonLine(p){
+ if(p.ls?.season!==G.season)p.ls={season:G.season,g:0,a:0,gp:0,pim:0};
+ return p.ls;
+}
+// the fifteen skaters and first goalkeeper who take part, as in a match that is played out
+const turnout=i=>(i&&i===myReserve()?matchLineup('b'):i?buildLines(G.clubs[i].players||[]):starters()).slice(0,GK1+1).filter(Boolean);
+function draw(pool,weight){
+ let r=Math.random()*pool.reduce((s,p)=>s+weight(p),0);
+ return pool.find(p=>(r-=weight(p))<=0)||pool.at(-1);
+}
+// p.ls is this season, for the statistics table. p.cr keeps every season for the player card, as
+// [season, team, matches, goals, assists, penalty minutes]; your first team's matches are in p.log
+function careerRow(p,team){
+ const rows=p.cr||(p.cr=[]);
+ let r=rows.find(r=>r[0]===G.season&&r[1]===team);
+ if(!r){r=[G.season,team,0,0,0,0];rows.push(r);}
+ return r;
+}
+const CR_AT={gp:2,g:3,a:4,pim:5};
+function addLine(p,key,n,i){const s=seasonLine(p);s[key]=(s[key]||0)+n;if(i)careerRow(p,G.clubs[i].name)[CR_AT[key]]+=n;}
+// a career saved before the cards kept every season: take over what is counted this season
+function startCareerRows(){
+ if(G.crows)return;G.crows=1;
+ if(G.stats>=2)G.clubs.forEach((c,i)=>{if(i)for(const p of playersOf(i)){const s=p.ls;if(s?.season===G.season&&s.gp>0)p.cr=[[G.season,c.name,s.gp,s.g,s.a,s.pim||0]];}});
+}
+// a game that is not played out: who was on the floor, and a few penalties, more for the less disciplined
+function creditTurnout(i){
+ const list=turnout(i);if(!list.length)return;
+ G.stats=2;list.forEach(p=>addLine(p,'gp',1,i));
+ for(let n=poisson(2);n>0;n--)addLine(draw(list,p=>(110-(p.dis??60))**2*(p.gk?.1:1)),'pim',Math.random()<.08?4:2,i);
+}
+// its goals: forwards and good shooters score most, good passers set them up
+function creditGoals(i,count){
+ const list=turnout(i),out=list.filter(p=>!p.gk);
+ const lineShare=p=>1.3-Math.floor(Math.max(0,list.indexOf(p))/5)*.25;
+ for(let n=0;n<count&&out.length>1;n++){
+  const scorer=draw(out,p=>(p.sho/50)**3*(forward(p)?1.6:.7)*lineShare(p));
+  addLine(scorer,'g',1,i);
+  if(Math.random()<.72)addLine(draw(out.filter(p=>p!==scorer),p=>(p.pas/50)**3*lineShare(p)),'a',1,i);
+ }
+}
+function creditGame(i,goals){creditTurnout(i);creditGoals(i,goals);}
+// your own match is played out, so both sides' goals and penalties are the ones seen on the floor
+function creditMatch(opp,mine){
+ G.stats=2;mine.forEach(p=>p&&addLine(p,'gp',1,0));turnout(opp).forEach(p=>addLine(p,'gp',1,opp));
+ const sides=[0,opp].map(i=>new Map(playersOf(i).map(p=>[tagName(p),p])));
+ for(const e of events){
+  const what=/^(Goal|Penalty|Double penalty): (.*)$/.exec(e.text);
+  if(!what||e.at==='SO')continue;
+  const p=sides[e.t].get(what[2]);
+  if(what[1]!=='Goal'){if(p)addLine(p,'pim',what[1]==='Penalty'?2:4,e.t?opp:0);continue;}
+  if(p)addLine(p,'g',1,e.t?opp:0);
+  const helper=e.assist&&sides[e.t].get(e.assist);if(helper)addLine(helper,'a',1,e.t?opp:0);
+ }
+}
+// a career already under way: fill in the rounds played before all of this was counted
+function startStats(){
+ if(G.stats>=2)return;G.stats=2;
+ G.clubs.forEach((c,i)=>playersOf(i).forEach(p=>delete p.ls));
+ G.clubs.forEach((c,i)=>{
+  if(!i)return;
+  const games=(c.games||[]).filter(g=>!g.label.startsWith('Czech Cup')).length;
+  for(let n=0;n<games;n++)creditTurnout(i);
+  if(games)creditGoals(i,c.gf||0);
+ });
+ for(const p of G.squad)for(const r of p.log||[])if(r.season===G.season&&r.phase!=='Cup'){addLine(p,'gp',r.z);addLine(p,'g',r.b||0);addLine(p,'a',r.a||0);addLine(p,'pim',r.tm||0);}
+}
+let statSort='pts';
+function statsTable(d){
+ const value={pts:r=>r.g+r.a,g:r=>r.g,a:r=>r.a,gp:r=>r.gp,pim:r=>r.pim};
+ const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>p.ls?.season===G.season&&p.ls.gp>0).map(p=>({i,p,g:p.ls.g,a:p.ls.a,gp:p.ls.gp,pim:p.ls.pim||0})));
+ rows.sort((x,y)=>value[statSort](y)-value[statSort](x)||value.pts(y)-value.pts(x)||y.g-x.g||x.p.name.localeCompare(y.p.name,'cs'));
+// the first hundred, by whichever column is sorted on
+ rows.splice(100);
+ const head=(k,label,title)=>`<th title="${title}" aria-sort="${statSort===k?'descending':'none'}"><button class="sorthead${statSort===k?' on':''}" data-lsort="${k}">${label}${statSort===k?' ↓':''}</button></th>`;
+ return`<div class="card scroll"><h2>${d.name}: player statistics</h2><small>The top 100 players, league games this season, play-off included. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.</small>
+ ${rows.length?`<table class="stats"><tr><th>#</th><th class="left">Player</th>${head('gp','GP','Matches played')}${head('g','G','Goals')}${head('a','A','Assists')}${head('pts','PTS','Points')}${head('pim','PIM','Penalty minutes')}</tr>${rows.map((r,n)=>`<tr class="${r.i?'':'me'}"><td>${n+1}.</td><td class="left"><span class="who"><span title="${G.clubs[r.i].name}">${crest(G.clubs[r.i].name,16)}</span> <button class="name" data-card="${r.p.id}">${r.p.name}</button></span></td><td>${r.gp}</td><td>${r.g}</td><td>${r.a}</td><td><b>${r.g+r.a}</b></td><td>${r.pim}</td></tr>`).join('')}</table>`:'<p>No matches played yet.</p>'}</div>`;
+}

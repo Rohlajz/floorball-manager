@@ -15,7 +15,7 @@ function teamRating(list){
  const by=[...list].sort((a,b)=>rating(b)-rating(a)),best=[...by.filter(p=>!p.gk).slice(0,15),...by.filter(p=>p.gk).slice(0,1)];
  return best.length?best.reduce((s,p)=>s+rating(p),0)/best.length:0;
 }
-const clubRating=i=>{const list=i?G.clubs[i].players:G.squad;return list&&list.length?teamRating(list):G.clubs[i].level;};
+const clubRating=i=>{const list=i?i===myReserve()?matchLineup('b').filter(Boolean).map(p=>fit({...p,fit:p.fit??100})):G.clubs[i].players:G.squad;return list&&list.length?teamRating(list):G.clubs[i].level;};
 const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 // called before every screen: greets a new career and briefs you on the next match
 function inboxSync(){
@@ -25,6 +25,7 @@ function inboxSync(){
   send('board','Club chairman',`Welcome to ${G.clubs[0].name}`,`We are glad to have you. You have ${eur(G.money)} to work with in the ${myDiv().name}. Pick your lineup, set the tactics and keep an eye on this inbox.`);
   headline('Club news',`${G.clubs[0].name} appoint a new coach`,`The season in the ${myDiv().name} is about to begin.`);
  }
+ setGoal();
  const next=nextGame();if(!next||G.po&&G.po.choice)return;
  const s=next.series,key=[G.season,G.round,s?s.name+(s.wa+s.wb):'',next.cup?'cup'+next.cup.slot:''].join('-');
  if(G.prepKey===key)return;G.prepKey=key;
@@ -105,32 +106,56 @@ function dailyMail(){
  const open=Object.keys(notes).filter(k=>notes[k]&&k!==G.lastNote);
  G.lastNote=any(open);notes[G.lastNote]();
 }
+// the offers for one of your players that can still be answered
+const offersFor=p=>(G.messages||[]).filter(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m));
 // between matches: scouts, offers for your players, the physio
 function roundMail(){
  initInbox();
  G.day++;
+ const open=p=>G.messages.some(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m)),mine=myReserve();
+ // only clubs he suits, and who have some hope he would come
+ const clubs=(fits,p,loan)=>{const asked=new Set(offersFor(p).map(m=>m.from)),l=G.clubs.filter((c,i)=>{if(!i||i===mine||c.gone||asked.has(c.name)||!c.players?.length)return false;const t=divOf(c.div).tier;return t<6&&fits(t,c)&&reluctance(p,t,c.players,loan).m<=(loan?1.35:1.45);});return l[rnd(l.length)];};
+ const sale=(p,from,to)=>{
+  const c=clubs(t=>LEVEL[t]<=rating(p)+6&&LEVEL[t]>=rating(p)-10,p,false);if(!c)return;
+  // a club higher up pays more
+  const price=Math.round(value(p)*(from+Math.random()*(to-from))*(1+Math.max(0,myDiv().tier-divOf(c.div).tier)*.12)/10)*10;
+  send('transfer',c.name,`Offer of ${eur(price)} for ${p.name}`,`We would like to sign ${tagName(p)} (${p.pos}, rating ${rating(p)}) for ${eur(price)}. The offer is open for your next two matches.`,{offer:{pid:p.id,price,until:G.day+2,state:'open'}});
+ };
+ // now and then a club asks about somebody who is not listed
  if(Math.random()<.3){
-  const list=G.squad.filter(canSell);
-  if(list.length){
-   const p=list[rnd(list.length)],price=Math.round(value(p)*(.9+Math.random()*.5)/10)*10;
-   const clubs=G.clubs.filter((c,i)=>i&&c.div===G.clubs[0].div),c=clubs[rnd(clubs.length)];
-   send('transfer',c.name,`Offer of ${eur(price)} for ${p.name}`,`We would like to sign ${tagName(p)} (${p.pos}, rating ${rating(p)}) for ${eur(price)}. The offer is open for your next two matches.`,{offer:{pid:p.id,price,until:G.day+2,state:'open'}});
+  const list=G.squad.filter(p=>canSell(p)&&!p.noOffers&&!p.saleList&&!open(p));
+  if(list.length)sale(list[rnd(list.length)],.9,1.4);
+ }
+ // listed players draw offers much more often
+ // up to three clubs can be waiting for an answer about the same man
+ for(const p of myPlayers().filter(p=>canLeave(p)&&!p.noOffers&&offersFor(p).length<3)){
+  if(p.saleList&&Math.random()<.4)sale(p,.8,1.15);
+  else if(p.loanList&&Math.random()<.4){
+   const c=clubs((t,c)=>t>=myDiv().tier&&clubRole(p,c.players)>0,p,true);
+   if(c)send('transfer',c.name,`Loan offer for ${p.name}`,`We would like to have ${tagName(p)} (${p.pos}, rating ${rating(p)}) on loan until the end of the season. We pay his wage. The offer is open for your next two matches.`,{offer:{pid:p.id,price:0,kind:'loan',until:G.day+2,state:'open'}});
   }
  }
  const tired=starters().filter(p=>p&&p.fit<55);
  if(tired.length)send('staff','Physio','Players need rest',`These players are worn out: ${tired.map(p=>`${p.name} (${p.fit}%)`).join(', ')}. Rest them or lower the pressing.`,{tab:'Squad',action:'Open squad'});
 }
-const offerOpen=m=>m.offer&&m.offer.state==='open'&&G.day<m.offer.until&&G.squad.some(p=>p.id===m.offer.pid);
+const thinking=p=>(G.messages||[]).some(m=>m.offer&&m.offer.pid===p.id&&m.offer.state==='thinking');
+const offerOpen=m=>m.offer&&m.offer.state==='open'&&G.day<m.offer.until&&!!ownPlayer(m.offer.pid);
 function answerOffer(id,yes){
  const m=G.messages.find(m=>m.id===id);if(!m||!offerOpen(m))return;
- const p=G.squad.find(q=>q.id===m.offer.pid);
+ const p=ownPlayer(m.offer.pid);
  if(!yes){m.offer.state='declined';return;}
- if(!canSell(p))return;
+ if(!canLeave(p)||thinking(p))return;
+ // he takes a day or two to think about it
+ today();m.offer.state='thinking';m.offer.due=G.date+(1+rnd(2))*DAY;
+ if(!nextGame())settleMove(m);
+}
+function finishMove(m,p){
  m.offer.state='accepted';
+ if(m.offer.kind==='loan'){loanOut(p,m.from);headline('Transfers',`${p.name} joins ${m.from} on loan`,`He is away from ${G.clubs[0].name} until the end of the season.`);return;}
  sellPlayer(p,m.offer.price);
  headline('Transfers',`${p.name} joins ${m.from}`,`${G.clubs[0].name} receive ${eur(m.offer.price)}.`);
 }
 function sellPlayer(p,price){
- book('sales',price);if(G.budget)G.budget.transfer+=price;G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(id=>id===p.id?null:id);
+ book('sales',price);leaveSquad(p);
 }
 const unread=()=>(G.messages||[]).filter(m=>!m.read).length;

@@ -1,167 +1,135 @@
 ﻿CLUB LOGOS
 
-Put a picture in this folder and name it exactly as shown next to the club.
-Use .png (best), .jpg or .svg, all lower case. Example: tatran-stresovice.png
+Every league has its own folder here. Put a picture in the folder of the club's league and
+name it exactly as shown next to the club. Use .png (best), .jpg or .svg, all lower case.
+Example: logos/superliga/tatran-stresovice.png
 Then reload the game. A club without a picture keeps its drawn crest.
+A club that goes up or down is still found, and the cup uses the logos from all the folders.
+B teams and youth teams use the main team's logo, so they need no picture of their own.
 Your own club: its name in lower case, no accents, spaces as dashes.
 Only use logos you are allowed to use.
 
-Superliga
-  Tatran Střešovice  ->  tatran-stresovice.png
+Superliga  (folder logos/superliga/)
   1. SC Vítkovice  ->  1-sc-vitkovice.png
-  Florbal MB  ->  florbal-mb.png
-  FAT PIPE Florbal Chodov  ->  fat-pipe-florbal-chodov.png
   ACEMA Sparta Praha  ->  acema-sparta-praha.png
-  FBC Liberec  ->  fbc-liberec.png
-  Bulldogs Brno  ->  bulldogs-brno.png
   BA Sokoli Pardubice  ->  ba-sokoli-pardubice.png
-  FBC Česká Lípa  ->  fbc-ceska-lipa.png
+  Bulldogs Brno  ->  bulldogs-brno.png
+  FAT PIPE Florbal Chodov  ->  fat-pipe-florbal-chodov.png
+  FBC Liberec  ->  fbc-liberec.png
   FBC Ostrava  ->  fbc-ostrava.png
-  Kanonýři Kladno  ->  kanonyri-kladno.png
-  Florbal Ústí  ->  florbal-usti.png
+  FBC Česká Lípa  ->  fbc-ceska-lipa.png
+  Florbal MB  ->  florbal-mb.png
   Florbal Vary Bohemians  ->  florbal-vary-bohemians.png
+  Florbal Ústí  ->  florbal-usti.png
   Hattrick Brno  ->  hattrick-brno.png
+  Kanonýři Kladno  ->  kanonyri-kladno.png
+  Tatran Střešovice  ->  tatran-stresovice.png
 
-1. Liga
-  TJ Sokol Královské Vinohrady  ->  tj-sokol-kralovske-vinohrady.png
-  FBŠ Slavia Plzeň  ->  fbs-slavia-plzen.png
+1. liga  (folder logos/1-liga/)
   ASK Orka Stará Boleslav  ->  ask-orka-stara-boleslav.png
-  Torpedo Havířov  ->  torpedo-havirov.png
-  FBC Vikings Kopřivnice  ->  fbc-vikings-koprivnice.png
-  Wizards Praha 10  ->  wizards-praha-10.png
-  BUTCHIS  ->  butchis.png
-  Zlín Lions  ->  zlin-lions.png
-  FBS Olomouc  ->  fbs-olomouc.png
-  BLACK ANGELS  ->  black-angels.png
   Asper Šumperk  ->  asper-sumperk.png
+  BLACK ANGELS  ->  black-angels.png
+  BUTCHIS  ->  butchis.png
+  FBC Vikings Kopřivnice  ->  fbc-vikings-koprivnice.png
+  FBS Olomouc  ->  fbs-olomouc.png
+  FBŠ Slavia Plzeň  ->  fbs-slavia-plzen.png
   Florbal Respect Hradec Králové  ->  florbal-respect-hradec-kralove.png
   Panthers Otrokovice  ->  panthers-otrokovice.png
+  TJ Sokol Královské Vinohrady  ->  tj-sokol-kralovske-vinohrady.png
   TJ Znojmo  ->  tj-znojmo.png
+  Torpedo Havířov  ->  torpedo-havirov.png
+  Wizards Praha 10  ->  wizards-praha-10.png
+  Zlín Lions  ->  zlin-lions.png
 
-Národní liga West
-  Florbal TJ Kobylisy  ->  florbal-tj-kobylisy.png
-  Florbal Děčín  ->  florbal-decin.png
-  GMS Florbal Chomutov  ->  gms-florbal-chomutov.png
+Národní Liga Západ  (folder logos/narodni-liga-zapad/)
+  ATT Gorily Plzeň  ->  att-gorily-plzen.png
   FAT PIPE Start98  ->  fat-pipe-start98.png
-  Panthers Praha  ->  panthers-praha.png
+  FBC Došwich Milevsko  ->  fbc-doswich-milevsko.png
+  FBC Draci Říčany  ->  fbc-draci-ricany.png
   FBC VHST Kutná Hora  ->  fbc-vhst-kutna-hora.png
   FbC Lišky Písek  ->  fbc-lisky-pisek.png
-  FBC Draci Říčany  ->  fbc-draci-ricany.png
   Floorball Club Falcon  ->  floorball-club-falcon.png
+  Florbal Děčín  ->  florbal-decin.png
+  Florbal TJ Kobylisy  ->  florbal-tj-kobylisy.png
+  GMS Florbal Chomutov  ->  gms-florbal-chomutov.png
   Kralupy Wolves  ->  kralupy-wolves.png
-  FBC Došwich Milevsko  ->  fbc-doswich-milevsko.png
-  ATT Gorily Plzeň  ->  att-gorily-plzen.png
+  Panthers Praha  ->  panthers-praha.png
 
-Národní liga East
-  Sokol Brno I Gullivers  ->  sokol-brno-i-gullivers.png
-  FBC Přerov  ->  fbc-prerov.png
-  Florbal Primátor Náchod  ->  florbal-primator-nachod.png
-  Spartak Pelhřimov  ->  spartak-pelhrimov.png
-  FTC Vysoké Mýto  ->  ftc-vysoke-myto.png
-  FBC Intevo Třinec  ->  fbc-intevo-trinec.png
-  TROOPERS  ->  troopers.png
-  Florbal Litomyšl  ->  florbal-litomysl.png
-  FBC Letka  ->  fbc-letka.png
-  Hornets Brno  ->  hornets-brno.png
+Národní Liga Východ  (folder logos/narodni-liga-vychod/)
   1. FBK Eagles Orlová  ->  1-fbk-eagles-orlova.png
+  FBC Intevo Třinec  ->  fbc-intevo-trinec.png
+  FBC Letka  ->  fbc-letka.png
+  FBC Přerov  ->  fbc-prerov.png
   FBK Spartak Hluk  ->  fbk-spartak-hluk.png
+  FTC Vysoké Mýto  ->  ftc-vysoke-myto.png
+  Florbal Litomyšl  ->  florbal-litomysl.png
+  Florbal Primátor Náchod  ->  florbal-primator-nachod.png
+  Hornets Brno  ->  hornets-brno.png
+  Sokol Brno I Gullivers  ->  sokol-brno-i-gullivers.png
+  Spartak Pelhřimov  ->  spartak-pelhrimov.png
+  TROOPERS  ->  troopers.png
 
-Divize A
-  SK Slavia Praha Florbal  ->  sk-slavia-praha-florbal.png
-  FbC Barracudas Slaný  ->  fbc-barracudas-slany.png
-  SK Bivoj Litvínov  ->  sk-bivoj-litvinov.png
+Divize A  (folder logos/divize-a/)
   FBC DDM Kati Kadaň  ->  fbc-ddm-kati-kadan.png
-  SC Florbal Cheb  ->  sc-florbal-cheb.png
-  FD Teplice  ->  fd-teplice.png
   FBC Panthers Liberec  ->  fbc-panthers-liberec.png
+  FD Teplice  ->  fd-teplice.png
+  FbC Barracudas Slaný  ->  fbc-barracudas-slany.png
   Florbal Jablonec  ->  florbal-jablonec.png
-  T.K.S. Sokol Koberovy  ->  t-k-s-sokol-koberovy.png
   Mocní Tuleni Podbořany  ->  mocni-tuleni-podborany.png
+  SC Florbal Cheb  ->  sc-florbal-cheb.png
+  SK Bivoj Litvínov  ->  sk-bivoj-litvinov.png
+  SK Slavia Praha Florbal  ->  sk-slavia-praha-florbal.png
+  T.K.S. Sokol Koberovy  ->  t-k-s-sokol-koberovy.png
   T.K.S. TJ Turnov  ->  t-k-s-tj-turnov.png
-  FBC Česká Lípa B  ->  fbc-ceska-lipa-b.png
 
-Divize B
-  Florbal Jindřichův Hradec  ->  florbal-jindrichuv-hradec.png
+Divize B  (folder logos/divize-b/)
+  Banes Florbal Soběslav  ->  banes-florbal-sobeslav.png
+  FA České Budějovice  ->  fa-ceske-budejovice.png
+  FBC Strakonice  ->  fbc-strakonice.png
+  FBC Štíři České Budějovice  ->  fbc-stiri-ceske-budejovice.png
   FbC Plzeň  ->  fbc-plzen.png
   FbŠ Florbal Bohemians  ->  fbs-florbal-bohemians.png
-  FBC Štíři České Budějovice  ->  fbc-stiri-ceske-budejovice.png
-  FBC Strakonice  ->  fbc-strakonice.png
-  Sokol Rudná  ->  sokol-rudna.png
-  SK Florbal Benešov  ->  sk-florbal-benesov.png
-  Banes Florbal Soběslav  ->  banes-florbal-sobeslav.png
+  Florbal Jindřichův Hradec  ->  florbal-jindrichuv-hradec.png
   Olymp Florbal  ->  olymp-florbal.png
+  SK Florbal Benešov  ->  sk-florbal-benesov.png
+  Sokol Rudná  ->  sokol-rudna.png
   T.B.C. Králův Dvůr  ->  t-b-c-kraluv-dvur.png
   TJ Centropen Dačice  ->  tj-centropen-dacice.png
-  FA České Budějovice  ->  fa-ceske-budejovice.png
 
-Divize C
-  IBK Holice  ->  ibk-holice.png
-  Orel Rtyně v Podkrkonoší  ->  orel-rtyne-v-podkrkonosi.png
+Divize C  (folder logos/divize-c/)
+  FBC KAMAT Dobruška  ->  fbc-kamat-dobruska.png
+  FBC Pitbulls Kolín  ->  fbc-pitbulls-kolin.png
+  FBC Trutnov Šelma  ->  fbc-trutnov-selma.png
+  FBK Jičín  ->  fbk-jicin.png
   FBŠ Všestary  ->  fbs-vsestary.png
   HAGA Pardubice  ->  haga-pardubice.png
-  FBC Trutnov Šelma  ->  fbc-trutnov-selma.png
+  IBK Holice  ->  ibk-holice.png
+  Orel Rtyně v Podkrkonoší  ->  orel-rtyne-v-podkrkonosi.png
   TJ Sokol Dvůr Králové  ->  tj-sokol-dvur-kralove.png
-  FBC Pitbulls Kolín  ->  fbc-pitbulls-kolin.png
-  Florbal Primátor Náchod B  ->  florbal-primator-nachod-b.png
-  FBK Jičín  ->  fbk-jicin.png
   TJ Sokol Jaroměř  ->  tj-sokol-jaromer.png
-  TJ Sokol Královské Vinohrady B  ->  tj-sokol-kralovske-vinohrady-b.png
-  FBC KAMAT Dobruška  ->  fbc-kamat-dobruska.png
 
-Divize D
-  FBC Mohelnice  ->  fbc-mohelnice.png
+Divize D  (folder logos/divize-d/)
   Aligators Klobouky  ->  aligators-klobouky.png
-  Florbal Erupting Dragons  ->  florbal-erupting-dragons.png
-  FbK Orlicko-Třebovsko  ->  fbk-orlicko-trebovsko.png
-  TROOPERS B  ->  troopers-b.png
-  FBC Letohrad  ->  fbc-letohrad.png
   FBC Gepardi Brno  ->  fbc-gepardi-brno.png
-  Tigers Hodonín  ->  tigers-hodonin.png
-  Hippos Žďár nad Sázavou  ->  hippos-zdar-nad-sazavou.png
+  FBC Letohrad  ->  fbc-letohrad.png
+  FBC Mohelnice  ->  fbc-mohelnice.png
   FBK Atlas Blansko  ->  fbk-atlas-blansko.png
+  FbK Orlicko-Třebovsko  ->  fbk-orlicko-trebovsko.png
+  Florbal Erupting Dragons  ->  florbal-erupting-dragons.png
+  Hippos Žďár nad Sázavou  ->  hippos-zdar-nad-sazavou.png
   TJ Hodonice  ->  tj-hodonice.png
-  Florbal Litomyšl B  ->  florbal-litomysl-b.png
+  Tigers Hodonín  ->  tigers-hodonin.png
 
-Divize E
-  MVIL Ostrava  ->  mvil-ostrava.png
-  FbK Horní Suchá  ->  fbk-horni-sucha.png
-  Z.F.K. Petrovice  ->  z-f-k-petrovice.png
-  FBC Spartak Bílovec  ->  fbc-spartak-bilovec.png
-  Kayaku Florbal Vsetín  ->  kayaku-florbal-vsetin.png
-  Warriors Nový Jičín  ->  warriors-novy-jicin.png
-  FBC Šternberk  ->  fbc-sternberk.png
-  FBC AGA24 Český Těšín  ->  fbc-aga24-cesky-tesin.png
-  FBC ORCA Krnov  ->  fbc-orca-krnov.png
+Divize E  (folder logos/divize-e/)
   1. FBK Sršni Rožnov  ->  1-fbk-srsni-roznov.png
+  FBC AGA24 Český Těšín  ->  fbc-aga24-cesky-tesin.png
   FBC Hranice  ->  fbc-hranice.png
+  FBC ORCA Krnov  ->  fbc-orca-krnov.png
+  FBC Spartak Bílovec  ->  fbc-spartak-bilovec.png
   FBC ZŠ Uničov  ->  fbc-zs-unicov.png
-
-Regional clubs (can appear after relegation)
-  FbK Neveklov  ->  fbk-neveklov.png
-  Florbal Jesenice  ->  florbal-jesenice.png
-  SK Black Dragons  ->  sk-black-dragons.png
-  Las Plantas  ->  las-plantas.png
-  TJ Sokol Dobříš  ->  tj-sokol-dobris.png
-  FbK 1996 Příbram  ->  fbk-1996-pribram.png
-
-SPONSOR LOGOS (Tatran kits)
-See-through background, .png or .svg. Only use logos you are allowed to use.
-  KONSIT  ->  sponsor-konsit.png
-  TROLLIUS  ->  sponsor-trollius.png
-  Dortie's  ->  sponsor-dortie-s.png
-  Raiffeisen Leasing  ->  sponsor-raiffeisen-leasing.png
-  ICP GROUP  ->  sponsor-icp-group.png
-  YES krabičky  ->  sponsor-yes-krabicky.png
-  XPS network  ->  sponsor-xps-network.png
-  Anglický resort  ->  sponsor-anglicky-resort.png
-  esa logistika  ->  sponsor-esa-logistika.png
-  LOGISTEED  ->  sponsor-logisteed.png
-  excalibur tours  ->  sponsor-excalibur-tours.png
-  zoom cargo  ->  sponsor-zoom-cargo.png
-  McDavid  ->  sponsor-mcdavid.png
-  florbalexpert  ->  sponsor-florbalexpert.png
-  UNIHOC  ->  sponsor-unihoc.png
-  EVOLAB  ->  sponsor-evolab.png
-  HTEST  ->  sponsor-htest.png
-  NATUREVIA  ->  sponsor-naturevia.png
-  BÖLLHOFF  ->  sponsor-bollhoff.png
+  FBC Šternberk  ->  fbc-sternberk.png
+  FbK Horní Suchá  ->  fbk-horni-sucha.png
+  Kayaku Florbal Vsetín  ->  kayaku-florbal-vsetin.png
+  MVIL Ostrava  ->  mvil-ostrava.png
+  Warriors Nový Jičín  ->  warriors-novy-jicin.png
+  Z.F.K. Petrovice  ->  z-f-k-petrovice.png

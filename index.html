@@ -181,6 +181,23 @@ i.t1{background:var(--t1,#e5342b)}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}.groups h3{margin:10px 0 4px}.groups button.name,.ties button.name{text-align:left}.groups button.name{display:inline-flex;align-items:center;vertical-align:middle;max-width:calc(100% - 26px)}
 .ties td{vertical-align:middle}.card tr.me td{background:rgba(255,196,0,.08)}
 .seriesscore{display:grid;justify-items:center}.seriesscore b{font-size:30px}.seriesscore small{font-size:11px}
+#rtag{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:4px 14px;border-radius:6px;background:#e5342b;color:#fff;font-weight:800;letter-spacing:.14em;pointer-events:none}
+#match.replaying #rtag{display:block}
+#rskip{position:absolute;top:10px;right:10px;z-index:5;background:#0b1420e6;color:#fff;border:1px solid #ffffff55}
+#rskip[hidden]{display:none}
+#match.replaying #banner,#match.replaying #ctrl{display:none}
+#match #rbar{display:none}
+#match.replaying:not(.goalreplay) #rbar{display:flex}
+#rbar button{background:#1f3044;color:#eef3f8;border:1px solid #ffffff2a}
+#rbar button.on,#rbar button.go{background:#ffc400;color:#14202e}
+#rseek{flex:1 1 180px;max-width:460px;accent-color:#ffc400}
+#rleft{min-width:4.5em;font-variant-numeric:tabular-nums}
+#banner.low{top:auto;bottom:6%}
+#match.finale #ctrl{display:none}
+.stats .who{display:flex;align-items:center;gap:8px;text-align:left}.stats .who>span{display:flex;flex:none}.stats .name{text-align:left}.stats th.left{width:100%}.stats th,.stats td{padding-left:6px;padding-right:6px}@media (max-width:520px){.stats th,.stats td{padding-left:2px;padding-right:2px;font-size:13px}.stats td:nth-child(n+3),.stats th:nth-child(n+3){min-width:26px;text-align:center}.stats .sorthead{letter-spacing:0}.stats .who{gap:5px}}
+html.inmatch,html.inmatch body,html.inmatch #match{overscroll-behavior:none}
+.tc-fx td:nth-child(2){white-space:nowrap}
+.tc-buttons{margin:10px 0 0;gap:8px}.tc-buttons button{flex:1}.tc-buttons [aria-pressed]{outline:2px solid var(--accent)}
 </style>
 <style>
 :root{--bg:#0b111b;--panel:#131c2b;--panel2:#1a2537;--line:#ffffff12;--text:#e8eef7;--muted:#8b9bb4;--accent:#ffc400;--ink:#10151f;--win:#2fbf71;--loss:#f0554b}
@@ -200,6 +217,14 @@ nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 
 nav i{font-style:normal;width:18px;text-align:center}
 nav em{margin-left:auto;font-style:normal;background:var(--accent);color:var(--ink);border-radius:99px;padding:0 7px;font-size:11px;font-weight:800}
 .content{padding:18px 22px 40px;min-width:0}
+#gearbtn{font-size:18px;line-height:1;padding:8px 10px}
+#gear{padding:0;border:1px solid #2a3c55;border-radius:14px;background:var(--panel);color:inherit;width:min(360px,calc(100% - 32px))}
+#gear>div{padding:18px 20px}
+#gear h2{margin:0 0 8px}
+#gear::backdrop{background:#000a}
+.gearrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+.gearrow select{min-width:160px}
+.gearnote{opacity:.7;font-size:12px}
 header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px}
 h1{font-size:24px;margin:0;letter-spacing:-.02em}
 h2{font-size:15px;letter-spacing:-.01em}
@@ -241,7 +266,7 @@ tr.me{color:var(--accent)}td.left{text-align:left;white-space:normal}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
 .facts div{background:var(--panel2);border-radius:10px;padding:7px 10px}.facts small,.facts b{display:block}
 .career{font-size:12px}.player .career td,.career th{padding:5px 6px;text-align:right;white-space:nowrap}
-.player .career td:nth-child(-n+3),.career th:nth-child(-n+3){text-align:left}
+.player .career td:nth-child(-n+2),.career th:nth-child(-n+2){text-align:left}
 .career tr.season td{font-weight:800;background:var(--panel2);text-align:right}.career tr.season td:first-child{text-align:left}
 .cobweb{display:block;width:100%;max-width:520px;margin:6px auto 0}
 .cobweb .web{fill:none;stroke:#ffffff24;stroke-width:1}
@@ -286,11 +311,12 @@ nav .newcareer{margin-top:18px;font-weight:500;font-size:13px}@media (max-width:
 .bubble.season table{width:100%}
 .fx tr:first-child{height:1px}
 /* fixtures: a narrow matchday column, so the opponent gets the room */
-.fx td:first-child,.fx th:first-child{width:1%;padding-left:4px;padding-right:2px;white-space:nowrap}
+.fx td:nth-child(-n+2),.fx th:nth-child(-n+2){width:1%;padding-left:4px;padding-right:2px;white-space:nowrap}
 .fx th.left,.fx td.left{width:100%;padding-left:4px}
 .fx .name{text-align:left}
 @media (max-width:600px){.fx td,.fx th{padding-left:3px;padding-right:3px;font-size:12px}.fx td .crest{width:20px;height:20px;margin-right:4px}}
-.fx tr.po td:first-child{white-space:normal;min-width:54px;font-size:11px;line-height:1.2}
+.comp{display:inline-block;width:17px;height:17px;line-height:17px;border-radius:4px;text-align:center;font-style:normal;font-size:11px;font-weight:700;background:#2f6fd6;color:#fff}.comp.cup{background:#ffc400;color:#111}
+.fx tr.po td:nth-child(2){white-space:normal;min-width:54px;font-size:11px;line-height:1.2}
 .pcard[data-card]{cursor:pointer}.pick button.name{color:inherit;font:inherit;line-height:inherit;text-align:center}
 .csort{background:none;border:0;padding:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.csort.on{background:none;border:0;color:var(--accent)}
 .fx tr.pause td{text-align:center;width:auto;white-space:normal;color:var(--muted);font-size:11px;padding:2px}
@@ -366,7 +392,7 @@ img.crest{object-fit:contain}
 .tnum{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid #ffffff1c;border-radius:10px;padding:2px 10px}
 .talk .tnum input{width:90px;background:none;border:0;color:var(--text);font-size:16px;font-weight:800;text-align:right;padding:5px 0;margin:0}
 .talk .tfield input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);padding:0;background:none;border:0}
-.seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.interest{grid-column:1/-1;display:grid;gap:2px;background:rgba(255,255,255,.06);border-left:4px solid #e0a100;border-radius:8px;padding:8px 10px}.interest.yes{border-color:#27c46b}.interest.no{border-color:#e5484d}td.wrap{white-space:normal;min-width:220px}.trlist td{padding:2px 5px;font-size:12.5px;line-height:1.25}.trlist th{padding:4px 5px}.trlist td button{padding:1px 8px;font-size:12px;border-radius:6px}.trlist td .name{padding:0}.trlist .face{margin-right:6px;width:18px;height:18px}.trlist td,.trlist td .name{white-space:nowrap}.trlist td .name{display:inline;width:auto;vertical-align:middle}.trlist td svg,.trlist td img{vertical-align:middle;margin-top:0;margin-bottom:0}.trlist td>svg,.trlist td>img:not(.face){margin-right:5px}.trlist td small{display:inline}.trlist td button{white-space:nowrap}.seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.seg button{padding-left:2px;padding-right:2px}
 .tmsg{background:#f0554b1f;border:1px solid #f0554b66;border-radius:12px;padding:10px 12px;font-weight:600}
 .patience{display:flex;align-items:center;gap:6px}.patience i{width:26px;height:6px;border-radius:9px;background:#ffffff1f}.patience i.on{background:var(--win)}.patience small:last-child{margin-left:auto}
 .talk .tgo{padding:12px;border-radius:12px;font-size:15px;font-weight:800}
@@ -415,6 +441,20 @@ button.mini.sure,tr.ending button.mini.sure{background:#8f1d17;border-color:#ff8
 .chip.gk{background:#ffc40030;color:var(--accent)}.chip.def{background:#2f7df640;color:#8ab8ff}
 .face{border-radius:50%;vertical-align:middle;margin-right:8px;flex:none;object-fit:cover}
 .phead .face{margin:0}
+.phead .pname{min-width:0}.phead .prate{margin-left:auto;align-self:flex-start;display:flex;gap:6px}.prate div{background:var(--panel2);border-radius:10px;padding:5px 9px;text-align:center}.prate small{display:block;font-size:11px}.prate b{display:block;font-size:22px;white-space:nowrap}.phead .prate~button{margin-left:0}
+.ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.ctabs button{font-weight:800}
+.cfoot{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.cfoot>small{display:block;margin-bottom:8px}.cbtns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cbtns button{font-weight:800;padding:9px 4px}
+.profile button.release,.pop button.release{background:#d93a30;border-color:#d93a30;color:#fff}.profile button.release:disabled{opacity:.4}
+.shade.sub{z-index:6}.player.pop{width:min(420px,100%)}.pop h2{margin:0;font-size:18px}.pop .flag{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.pop .flag b{display:flex;justify-content:space-between;gap:10px}.pop .flag i{font-style:normal;opacity:.7}.pop .flag small{display:block;font-weight:400}.pop .flag.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.pop .flag.on,.pop .flag.on small{color:var(--ink)}.pop .flag.on i{opacity:1;font-weight:900}.pop>button:last-child{width:100%;margin-top:12px}.pop h3{margin:14px 0 6px;font-size:14px}.pop>small{display:block}.bid{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px;margin-top:6px}.bid>div{flex:1;min-width:0}.bid b,.bid small{display:block}.bid button{padding:6px 10px}.deals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.deals button{font-weight:800;padding:10px}.deals button:disabled{opacity:.35}.deals~small{display:block;margin-bottom:8px}
+.cmpbtn{width:100%;margin-top:12px;font-weight:800}.player.pop.wide{width:min(520px,100%)}.cmptabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:12px 0}.cmpclub{display:block;margin-bottom:8px}.cmpclub span{display:flex;align-items:center;gap:8px}.cmpclub span>*:not(select){flex:none;margin:0}.cmpclub select{flex:1;min-width:0}
+.cmplist{display:flex;flex-direction:column;gap:4px}.cmplist button{display:grid;grid-template-columns:34px 1fr 42px 30px;gap:8px;align-items:center;text-align:left;padding:8px 10px}.cmplist span:last-child{font-weight:800;text-align:right}
+.pop .cmp{width:100%;table-layout:fixed;margin-top:10px;font-size:13px}.cmp td{text-align:center;padding:4px;white-space:normal}.cmp th{text-align:center;color:var(--muted);font-weight:600;padding:4px}.cmp .best{color:var(--win);font-weight:800}.cmp .who td{vertical-align:top}.cmp .who b,.cmp .who small{display:block}.cmp .who td:first-child b{color:var(--accent)}.cmp .who td:last-child b{color:#5aa9ff}.cmp .who .face{margin:0 auto 4px;display:block}
+.cobweb .shape.them{fill:#5aa9ff30;stroke:#5aa9ff}.cobweb tspan.me{fill:var(--accent)}.cobweb tspan.them{fill:#5aa9ff}
+.pacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:600px){.cbtns{grid-template-columns:repeat(6,1fr)}.cbtns button{grid-column:span 2}.cbtns button:first-child{grid-column:span 4}}
+.progress svg{display:block;width:100%;background:#0b111b;border-radius:12px}.progress text{fill:#8b9bb4;font:600 13px Inter,"Segoe UI",system-ui,sans-serif}.progress .grid{stroke:#ffffff1c}.progress .line{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.progress .area{fill:#8b9bb4;opacity:.2}.progress .end{fill:#8b9bb4}
+.progress.up .area,.progress.up .end{fill:#2fbf71}.progress.down .area,.progress.down .end{fill:#f0554b}.progress.up .area,.progress.down .area{opacity:.28}
+@media (max-width:600px){.phead{flex-wrap:wrap;gap:8px}.phead .face,.phead .jersey{display:none}.phead .pname{flex:1 1 100px}.progress text{font-size:19px}}
 .filters.photo{margin:10px 0}
 input[data-rate]{width:64px;text-align:center}
 .tc-squad td.left,td:has(>.name[data-drag]){white-space:nowrap}
@@ -427,36 +467,42 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
  <aside><div class="brand"><span class="logo">F</span><div><b>Floorball Manager</b><small id="club"></small></div></div><nav id="tabs"></nav></aside>
  <div class="content"><header id="head"></header><div id="view"></div></div>
 </div>
+<dialog id="gear" aria-labelledby="geartitle"><div><h2 id="geartitle">Settings</h2><label class="gearrow">Language<select id="setlang"><option value="en">English</option></select></label><label class="gearrow">Currency<select id="setcur"></select></label><p class="gearnote">European Central Bank rates of 28/12/2026: 1 € = 24.518 Kč = 1.0677 $.</p><button data-shut="1">Close</button></div></dialog>
 <div id="match">
  <div id="stage">
   <canvas id="c"></canvas>
   <div id="board"><div class="score glass"><div class="row" id="row0"></div><div class="row" id="row1"></div><div id="clock"></div></div><div class="sides"><div class="side" id="side0"></div><div class="side" id="side1"></div></div></div>
   <div id="banner"></div>
+  <div id="rtag">REPLAY</div>
+  <button id="rskip" hidden></button>
  </div>
- <div class="row" id="ctrl"><button id="pause"></button><span id="speed" title="Match speed"><button data-speed="1">1×</button><button data-speed="1.5">1.5×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></span><button id="pull"></button><button id="plansbtn">Squad and Lineups</button><button id="cam"></button><button id="period">Sim to end of period</button><button id="skip">Skip to result</button><button id="statsbtn">Match statistics</button><button id="done" class="go">Back to club</button></div>
+ <div class="row" id="rbar"><button id="rplay"></button><input id="rseek" type="range" min="0" max="1000" aria-label="Replay position"><span id="rleft"></span><span id="rrate" title="Replay speed"><button data-rate="0.25">0.25×</button><button data-rate="0.5">0.5×</button><button data-rate="1">1×</button><button data-rate="2">2×</button></span><button id="rcam"></button><button id="rclose" class="go">Back to match</button></div>
+ <div class="row" id="ctrl"><button id="pause"></button><span id="speed" title="Match speed"><button data-speed="1">1×</button><button data-speed="1.5">1.5×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></span><button id="pull"></button><button id="replaybtn">⟲ Replay</button><button id="plansbtn">Squad and Lineups</button><button id="cam"></button><button id="period">Sim to end of period</button><button id="skip">Skip to result</button><button id="statsbtn">Match statistics</button><button id="done" class="go">Back to club</button></div>
  <div id="stats" class="glass"></div>
  <div id="report"></div>
  <div id="plans"></div>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-29.0357"></script>
-<script src="view3d.js?v=2026-12-29.0357"></script>
-<script src="figures.js?v=2026-12-29.0357"></script>
-<script src="arena.js?v=2026-12-29.0357"></script>
-<script src="crest.js?v=2026-12-29.0357"></script><script src="teams.js?v=2026-12-29.0357"></script><script src="halls.js?v=2026-12-29.0357"></script><script src="hall3d.js?v=2026-12-29.0357"></script>
-<script src="squad.js?v=2026-12-29.0357"></script>
-<script src="tactics.js?v=2026-12-29.0357"></script>
-<script src="special.js?v=2026-12-29.0357"></script>
-<script src="matchkit.js?v=2026-12-29.0357"></script>
-<script src="numbers.js?v=2026-12-29.0357"></script>
-<script src="youth.js?v=2026-12-29.0357"></script>
-<script src="juniors.js?v=2026-12-29.0357"></script>
-<script src="league.js?v=2026-12-29.0357"></script>
-<script src="playoffs.js?v=2026-12-29.0357"></script>
-<script src="cup.js?v=2026-12-29.0357"></script>
-<script src="bracket.js?v=2026-12-29.0357"></script>
-<script src="finance.js?v=2026-12-29.0357"></script><script src="market.js?v=2026-12-29.0357"></script><script src="negotiate.js?v=2026-12-29.0357"></script><script src="facilities.js?v=2026-12-29.0357"></script><script src="rosters.js?v=2026-12-29.0357"></script><script src="card.js?v=2026-12-29.0357"></script><script src="inbox.js?v=2026-12-29.0357"></script><script src="pages.js?v=2026-12-29.0357"></script><script src="xlsx.js?v=2026-12-29.0357"></script><script src="faces.js?v=2026-12-29.0357"></script><script src="settings.js?v=2026-12-29.0357"></script><script src="ratings.js?v=2026-12-29.0357"></script><script src="results.js?v=2026-12-29.0357"></script><script src="setup.js?v=2026-12-29.0357"></script><script src="staff.js?v=2026-12-29.0357"></script><script src="sponsors.js?v=2026-12-29.0357"></script><script src="overview.js?v=2026-12-29.0357"></script><script src="scouting.js?v=2026-12-29.0357"></script><script src="hall.js?v=2026-12-29.0357"></script><script src="contracts.js?v=2026-12-29.0357"></script><script src="club.js?v=2026-12-29.0357"></script>
-<script src="update.js?v=2026-12-29.0357"></script>
+<script src="engine.js?v=2026-12-29.1740"></script>
+<script src="celebrate.js?v=2026-12-29.1740"></script>
+<script src="view3d.js?v=2026-12-29.1740"></script>
+<script src="figures.js?v=2026-12-29.1740"></script>
+<script src="arena.js?v=2026-12-29.1740"></script>
+<script src="crest.js?v=2026-12-29.1740"></script><script src="teams.js?v=2026-12-29.1740"></script><script src="halls.js?v=2026-12-29.1740"></script><script src="hall3d.js?v=2026-12-29.1740"></script>
+<script src="squad.js?v=2026-12-29.1740"></script>
+<script src="tactics.js?v=2026-12-29.1740"></script>
+<script src="special.js?v=2026-12-29.1740"></script>
+<script src="matchkit.js?v=2026-12-29.1740"></script>
+<script src="numbers.js?v=2026-12-29.1740"></script>
+<script src="youth.js?v=2026-12-29.1740"></script>
+<script src="juniors.js?v=2026-12-29.1740"></script>
+<script src="league.js?v=2026-12-29.1740"></script>
+<script src="playoffs.js?v=2026-12-29.1740"></script>
+<script src="cup.js?v=2026-12-29.1740"></script>
+<script src="bracket.js?v=2026-12-29.1740"></script>
+<script src="finance.js?v=2026-12-29.1740"></script><script src="market.js?v=2026-12-29.1740"></script><script src="negotiate.js?v=2026-12-29.1740"></script><script src="facilities.js?v=2026-12-29.1740"></script><script src="rosters.js?v=2026-12-29.1740"></script><script src="card.js?v=2026-12-29.1740"></script><script src="inbox.js?v=2026-12-29.1740"></script><script src="pages.js?v=2026-12-29.1740"></script><script src="xlsx.js?v=2026-12-29.1740"></script><script src="faces.js?v=2026-12-29.1740"></script><script src="settings.js?v=2026-12-29.1740"></script><script src="ratings.js?v=2026-12-29.1740"></script><script src="results.js?v=2026-12-29.1740"></script><script src="setup.js?v=2026-12-29.1740"></script><script src="staff.js?v=2026-12-29.1740"></script><script src="sponsors.js?v=2026-12-29.1740"></script><script src="overview.js?v=2026-12-29.1740"></script><script src="scouting.js?v=2026-12-29.1740"></script><script src="hall.js?v=2026-12-29.1740"></script><script src="contracts.js?v=2026-12-29.1740"></script><script src="deals.js?v=2026-12-29.1740"></script><script src="goals.js?v=2026-12-29.1740"></script><script src="staffdeals.js?v=2026-12-29.1740"></script><script src="replay.js?v=2026-12-29.1740"></script>
+<script src="club.js?v=2026-12-29.1740"></script>
+<script src="update.js?v=2026-12-29.1740"></script>
 </body>
 </html>

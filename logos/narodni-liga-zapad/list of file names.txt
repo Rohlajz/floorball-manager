@@ -1,0 +1,16 @@
+﻿NÁRODNÍ LIGA ZÁPAD LOGOS
+
+Put the pictures in this folder.
+
+  ATT Gorily Plzeň  ->  att-gorily-plzen.png
+  FAT PIPE Start98  ->  fat-pipe-start98.png
+  FBC Došwich Milevsko  ->  fbc-doswich-milevsko.png
+  FBC Draci Říčany  ->  fbc-draci-ricany.png
+  FBC VHST Kutná Hora  ->  fbc-vhst-kutna-hora.png
+  FbC Lišky Písek  ->  fbc-lisky-pisek.png
+  Floorball Club Falcon  ->  floorball-club-falcon.png
+  Florbal Děčín  ->  florbal-decin.png
+  Florbal TJ Kobylisy  ->  florbal-tj-kobylisy.png
+  GMS Florbal Chomutov  ->  gms-florbal-chomutov.png
+  Kralupy Wolves  ->  kralupy-wolves.png
+  Panthers Praha  ->  panthers-praha.png

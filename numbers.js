@@ -44,8 +44,10 @@ const SORTS={pos:['Position',(a,b)=>POSORDER.indexOf(a.pos)-POSORDER.indexOf(b.p
 let sortBy='pos',sortBack=false;
 function chooseSort(k){sortBack=sortBy===k&&!sortBack;sortBy=k;}
 // where a player is in the lineup: lines first, then goalkeepers, and those without a place always last
-const placeRank=p=>{const s=G.lineup.indexOf(p.id);return s<0?null:s>=GK1?100+s:Math.floor(s/5)*10+SHOW.indexOf(POS[s%5]);};
-const placeName=p=>{const s=G.lineup.indexOf(p.id);return s<0?'–':s>=GK1?(s>GK1?'GK 2':'GK'):`Line ${Math.floor(s/5)+1} · ${POS[s%5]}`;};
+// the lineup the places are read from: yours, unless the youth team or B team table is being drawn
+let placeIds=null;
+const placeRank=p=>{const s=(placeIds||G.lineup).indexOf(p.id);return s<0?null:s>=GK1?100+s:Math.floor(s/5)*10+SHOW.indexOf(POS[s%5]);};
+const placeName=p=>{const s=(placeIds||G.lineup).indexOf(p.id);return s<0?'–':s>=GK1?(s>GK1?'GK 2':'GK'):`Line ${Math.floor(s/5)+1} · ${POS[s%5]}`;};
 SORTS.line=['Line',(a,b)=>(placeRank(a)??0)-(placeRank(b)??0)];
 const unplaced=(a,b)=>sortBy==='line'?(placeRank(a)===null)-(placeRank(b)===null):0;
 const sorted=list=>[...list].sort((a,b)=>unplaced(a,b)||(sortBack?-1:1)*SORTS[sortBy][1](a,b)||rating(b)-rating(a));

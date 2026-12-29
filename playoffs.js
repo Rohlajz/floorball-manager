@@ -17,7 +17,7 @@ const bySeed=(league,list)=>[...list].sort((a,b)=>seedOf(league,a)-seedOf(league
 
 function startPlayoffs(){
  const seeds={};
- for(const d of DIVS)seeds[d.id]=table(d.id).map(c=>G.clubs.indexOf(c));
+ for(const d of DIVS)seeds[d.id]=seedList(d);
  G.po={v:2,seeds,stages:[],picks:{},choice:null,done:false};
  advancePlayoffs();
 }
@@ -108,6 +108,7 @@ function simulateGame(s){
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
  if(PATTERN[s.type][s.wa+s.wb])logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
+ creditGame(s.a,x);creditGame(s.b,y);
  x>y?s.wa++:s.wb++;
 }
 // plays everything until your club has a game or a choice to make, or all is decided
@@ -133,7 +134,7 @@ function playoffResult(s,iWon){
  if(over(s))advancePlayoffs();
 }
 const champion=()=>{const f=G.po&&find('L1-F');return f&&over(f)?winner(f):null;};
-const playoffPrize=()=>Math.round((allSeries().filter(s=>over(s)&&winner(s)===0&&s.league[0]!=='B').length*.02+(champion()===0?.2:0))*myT()/100)*100;
+const playoffPrize=()=>Math.round((allSeries().filter(s=>over(s)&&winner(s)===0&&s.league[0]!=='B').length*PLAYOFF_WIN+(champion()===0?TITLE:0))*myT()/100)*100;
 const clubName=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
 // who has gone up or down for certain, judged from the series that are finished
 function fates(list,done){

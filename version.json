@@ -1,14 +1,7 @@
 {
- "version": "2026-12-29.0357",
+ "version": "2026-12-29.1740",
  "notes": [
-  "Czech Cup with groups, knockout rounds and the final in Prostějov",
-  "Cup knockout rounds can be shown as a table or a bracket",
-  "Cup teams that are through show a green name in that round",
-  "Open groups and rounds 2–3 play 3 × 15 minutes",
-  "Green stripes for qualifying places in cup groups",
-  "Season now starts on 10 August",
-  "Staff rated 1–99 with matching stars",
-  "20 staff candidates for every job",
-  "Series score follows home and away"
+  "The new-version notice waits until your match is over",
+  "Settings button on the home page: choose euro, koruna or dollar at current rates"
  ]
 }

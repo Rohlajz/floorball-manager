@@ -1,29 +1,51 @@
 // money, all in euros. TURNOVER is what a mid-table club of each tier takes in over one season.
 const TURNOVER={1:450000,2:190000,3:90000,4:41000},START_MONEY=8000;
 // shares of that turnover for a mid-table club with a level 1 stadium and fan shop
-const SHARE={sponsors:.35,grants:.25,tickets:.22,shop:.08,prize:.10},RUNNING=.55,WAGES=.34;
+const SHARE={sponsors:.35,grants:.25,tickets:.22,shop:.08,prize:.10},RUNNING=.45,WAGES=.34;
 // every amount is kept in the game's own units and shown as a twentieth of it, in euros
 const MONEY=20;
-const eurValue=n=>n/MONEY;
-const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.round(v);return v.toLocaleString('cs-CZ',{minimumFractionDigits:Number.isInteger(v)?0:2})+'\u00a0€';};
+// the game counts in its own units; the player picks what they are shown in, at a fixed rate to the euro:
+// the European Central Bank's reference rates of 28 December 2026
+const CURRENCIES={EUR:{name:'Euro',sign:'€',rate:1},CZK:{name:'Czech koruna',sign:'Kč',rate:24.518},USD:{name:'US dollar',sign:'$',rate:1.0677}};
+const CUR_KEY='floorball-manager-currency';
+let currency='EUR';
+try{const c=localStorage.getItem(CUR_KEY);if(CURRENCIES[c])currency=c;}catch(e){}
+const curSign=()=>CURRENCIES[currency].sign;
+function setCurrency(c){if(!CURRENCIES[c])return;currency=c;try{localStorage.setItem(CUR_KEY,c);}catch(e){}}
+// a number of game units as an amount of the chosen currency
+const eurValue=n=>Math.round(n/MONEY*CURRENCIES[currency].rate*100)/100;
+const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.round(v);return v.toLocaleString('cs-CZ',{minimumFractionDigits:Number.isInteger(v)?0:2})+'\u00a0'+curSign();};
 // a typed number of euros, back in the game's units
-const fromEur=v=>v===''?'':String(Math.round(+v*MONEY));
-const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales',cup:'Czech Cup prize money'};
+const fromEur=v=>v===''?'':String(Math.round(+v/CURRENCIES[currency].rate*MONEY));
+const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales',cup:'Czech Cup prize money',goal:'Chairman\'s bonus'};
 const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades',upkeep:'Facility upkeep'};
 const myT=()=>TURNOVER[myDiv().tier];
+// your choice before a season: what contracts gain on promotion and lose on relegation
+const CLAUSES=[5,10,15],clause=()=>G.clause||10;
+const seasonBegun=()=>!!(G.po||G.clubs[0].p||G.results.length);
+function applyClause(before){
+ const now=myDiv().tier;if(now===before)return'';
+ const up=now<before,k=1+(up?1:-1)*clause()/100;
+ for(const p of[...myPlayers(),...(G.loanedOut||[]).map(l=>l.p)])if(p.salary)p.salary=Math.max(20,Math.round(p.salary*k));
+ // staff who stay on after relegation take the new league's rate, so the club can pay them
+ if(!up)for(const[role,m]of Object.entries(G.staff||{}))if(m.wage)m.wage=Math.min(Math.round(m.wage*k),staffWage(m.q,role));
+ return` Contract wages ${up?'rose':'were cut'} by ${clause()}%.${up?'':' Staff wages fell to the level of the new league.'}`;
+}
 // wages are paid monthly, September to March, and follow the league you play in: a squad of 30 average players costs WAGES of the turnover,
 // and a player above or below the league's level costs more or less, within limits
-const wage=p=>p.salary||Math.max(20,Math.round(WAGES*myT()/PAY_MONTHS/30*clamp(1+(rating(p)-LEVEL[myDiv().tier])/30,.5,1.8)));
+const wageIn=(p,tier)=>Math.max(20,Math.round(WAGES*TURNOVER[tier]/PAY_MONTHS/30*clamp(1+(rating(p)-LEVEL[tier])/30,.5,1.8)));
+const wage=p=>p.salary||wageIn(p,myDiv().tier);
+// what a signing would cost a month to begin with: on loan you pay all of the wage he has at his own club
+const offerWage=o=>o.type==='loan'?wageIn(o.p,divOf(G.clubs[o.club].div).tier):wage(o.p);
 const value=p=>Math.max(100,Math.round((Math.max(0,rating(p)-35)**3*.25+Math.max(0,p.pot-rating(p))*60)*(p.age>30?.65:1)/10)*10);
 const shopMoney=l=>Math.round((SHARE.shop+(l-1)*.04)*myT()/roundsTotal());
-const prize=pos=>Math.round(SHARE.prize*myT()*(myDiv().size-pos+1)/((myDiv().size+1)/2)/100)*100;
 function newLedger(){G.ledger=Object.fromEntries(Object.keys({...INCOME,...COSTS}).map(k=>[k,0]));G.months={};}
 // every euro in or out goes through here
 function book(key,amount){
  if(!G.ledger)newLedger();
  G.ledger[key]=(G.ledger[key]||0)+amount;G.money+=key in INCOME?amount:-amount;
  // prize money is paid as the next season starts
- const m=(G.months=G.months||{})[key==='prize'?'September':monthName()]||={in:0,out:0};
+ const m=(G.months=G.months||{})[key==='prize'||key==='goal'?'September':monthName()]||={in:0,out:0};
  m[key in INCOME?'in':'out']+=amount;
 }
 // careers saved with the old money are converted once

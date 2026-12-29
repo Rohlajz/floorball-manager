@@ -71,7 +71,7 @@ const MENTALITY={Defensive:-70,Balanced:0,Attacking:90};
 const SHOOTING={Patient:{range:210,rate:1.8},Normal:{range:280,rate:2.2},'On sight':{range:390,rate:2.6}};
 let players=[],ball,score=[0,0],time=PERIOD,state='off',wait=0,msg='',tally,events=[];
 let period=1,played=0,playoffGame=false,penalties=[],pulled=[false,false],shot=null,shootout=null,paused='play',flight=null;
-let line=0,knockout=false,overtime=0,note=0,lineups=[[],[]],tactics=[],names=['',''];
+let line=0,lineTurn=0,knockout=false,overtime=0,note=0,reserves=[],lineups=[[],[]],tactics=[],names=['',''];
 
 // lineups[t] is three lines of five skaters followed by the goalkeeper
 // a line stays on for about 75 seconds of the match clock
@@ -86,7 +86,7 @@ function setup(kickoff){
   });
   players.push({...lineups[t][15],t,i:5,x:GX[t]+(t?-20:20),y:GY,vx:0,vy:0,r:17,fx:t?-1:1,fy:0,cd:0,gk:true,hold:0});
  }
- ball={x:W/2,y:GY,vx:0,vy:0,r:6,owner:null,last:null};shot=null;
+ ball={x:W/2,y:GY,vx:0,vy:0,r:6,owner:null,last:null};shot=null;party=null;
  for(let t=0;t<2;t++)if(pulled[t])swapKeeper(t);
  stoppage();
  for(const n of penalties)if(!n.even)sendOff(players[n.t*6+n.slot]);
@@ -136,15 +136,23 @@ function safeToChange(t){
  const up=(ball.x-W/2)*(t?-1:1),o=ball.owner;
  return o?o.t===t&&up>-40:up>200;
 }
+// nobody walks away from a loose ball he is closest to or could reach, nor from an opponent
+// carrying it right beside him
+function needed(p){
+ const o=ball.owner;
+ if(o)return o.t!==p.t&&dist(p,o)<170;
+ const d=dist(p,ball);
+ return d<220||!players.some(q=>q!==p&&q.t===p.t&&!q.gk&&!q.hide&&!q.out&&!q.leaving&&!q.hop&&dist(q,ball)<d);
+}
 // sends off those who are due to be changed, a couple at a time
 function sendChanges(){
  for(const p of players){
   // the attack started while he was still on his way: he turns back and helps
   const o=ball.owner,attacked=o&&o.t!==p.t&&(ball.x-W/2)*(p.t?-1:1)<0;
-  if(p.sub&&!p.hop&&attacked&&Math.hypot(p.x-benchSpot(p),p.y-M)>170){p.sub=p.leaving=false;p.after=played+3;}
+  if(p.sub&&!p.hop&&(attacked&&Math.hypot(p.x-benchSpot(p),p.y-M)>170||needed(p))){p.sub=p.leaving=false;p.after=played+3;}
  }
  for(const p of active()){
-  if(!p.next||p.gk||p.leaving||p.coming||p.wall||p===ball.owner||p===freeHit||p.after>played||!safeToChange(p.t))continue;
+  if(!p.next||p.gk||p.leaving||p.coming||p.wall||p===ball.owner||p===freeHit||p.after>played||!safeToChange(p.t)||needed(p))continue;
   if(players.filter(q=>q.t===p.t&&q.sub).length>=2)continue;
   p.leaving=p.sub=true;
  }
@@ -215,7 +223,8 @@ function kickOff(home,away,mustWin,playoff,final,minutes=20){
  edge=(power(home.lineup)-power(away.lineup))*EDGE;
  lineups=[sharpen(home.lineup,edge),sharpen(away.lineup,-edge)];tactics=[home.tactics,away.tactics];names=[home.name,away.name];
  specials=[home.special||null,away.special||null];kinds=[null,null];since=[0,0];
- score=[0,0];period=1;time=PERIOD;played=0;line=0;note=0;events=[];assists=[];marks=[];penalties=[];pulled=[false,false];shootout=null;
+ reserves=[home.reserve||null,away.reserve||null];
+ score=[0,0];period=1;time=PERIOD;played=0;line=0;lineTurn=0;note=0;events=[];assists=[];marks=[];penalties=[];pulled=[false,false];shootout=null;
  tally={poss:[0,0],shots:[0,0],saves:[0,0],fouls:[0,0],pim:[0,0],pp:[0,0],ps:[[0,0],[0,0]],goals:[[0,0,0,0],[0,0,0,0]],blocks:[0,0],on:[0,0],blocked:[0,0],byPeriod:[[0,0,0,0],[0,0,0,0]]};
  setup(0);faceoff();
 }
@@ -269,7 +278,7 @@ function release(p,dx,dy,speed){
  ball.h=ball.vh=0;ball.beat=false;ball.thrown=null;ball.dived=false;ball.seen=null;
  const d=Math.hypot(dx,dy)||1;
  p.swing=.3;ball.owner=null;ball.touch=p.t;ball.x=p.x+dx/d*24;ball.y=p.y+dy/d*24;
- const at={x:ball.x,y:ball.y,r:ball.r,vx:0,vy:0};boards(at,0);ball.x=at.x;ball.y=at.y;
+ const at={x:ball.x,y:ball.y,r:ball.r,vx:0,vy:0};boards(at,0);ball.x=at.x;ball.y=at.y;netBall(p.x,p.y);
  ball.vx=dx/d*speed;ball.vy=dy/d*speed;p.cd=.45;
 }
 function shoot(p,power){
@@ -834,6 +843,78 @@ function cage(o,t){
  else if(m===bot){o.y=y1+r;o.vy=Math.abs(o.vy)*.4;}
  else{const left=(m===front)!==!!t?false:true;o.x=left?x0-r:x1+r;o.vx=(left?-1:1)*Math.abs(o.vx)*.4;}
 }
+// ---- the goal is solid: two posts, the crossbar, and netting on the sides, back and roof ----
+// NET_R is how close the ball comes to the netting, POST_R how close its middle comes to a post's
+const NET_R=2,POST_R=NET_R+1.3,STEEL=.68,NET_GIVE=.12,NET_DRAG=.55;
+// the ball went from (px,py) to where it is now: it stops where that path meets the cage.
+// With the mouth open it may roll in through the front, between the posts
+function netBall(px,py,open){
+ if((ball.h||0)>=BAR+.1)return;
+ for(let t=0;t<2;t++){
+  const d=t?1:-1,line=GX[t],back=line+d*(GD+NET_R),front=open?line:line-d*ball.r,x0=Math.min(front,back),x1=Math.max(front,back),y0=GY-GW-NET_R,y1=GY+GW+NET_R;
+  const dx=ball.x-px,dy=ball.y-py;
+  // where along the path it comes inside the box round the cage, and through which face
+  let from=0,to=1,side=null;
+  for(const[axis,p,q,lo,hi]of[['x',px,dx,x0,x1],['y',py,dy,y0,y1]]){
+   if(!q){if(p<=lo||p>=hi)to=-1;continue;}
+   const a=(lo-p)/q,b=(hi-p)/q,near=Math.min(a,b);
+   if(near>=from){from=near;side=axis;}
+   to=Math.min(to,Math.max(a,b));
+  }
+  if(!side){
+   // starting right against the netting (just off a post) it must not slip inside either
+   const inside=(x,y)=>(x-line)*d>0&&(x-line)*d<GD&&Math.abs(y-GY)<GW;
+   if(inside(ball.x,ball.y)&&!inside(px,py)&&!(open&&(px-line)*d<=0&&Math.abs(py-GY)<GW-NET_R)){ball.x=px;ball.y=py;ball.vx*=-NET_GIVE;ball.vy*=-NET_GIVE;ball.shot=null;}
+   continue;
+  }
+  if(from>=to)continue;
+  const ex=px+dx*from,ey=py+dy*from;
+  if(open&&side==='x'&&Math.abs(ex-line)<.01&&Math.abs(ey-GY)<GW-NET_R)continue;
+  const out=from-.02/(Math.hypot(dx,dy)||1);
+  ball.x=px+dx*out;ball.y=py+dy*out;
+  if(side==='x'){ball.vx*=-NET_GIVE;ball.vy*=NET_DRAG;}else{ball.vy*=-NET_GIVE;ball.vx*=NET_DRAG;}
+  ball.shot=null;
+ }
+}
+// a ball that meets a post comes off it at an angle, and may still go in off it
+function offPost(px,py){
+ if((ball.h||0)>=BAR+.1)return;
+ for(const line of GX)for(const post of[GY-GW,GY+GW]){
+  const dx=ball.x-px,dy=ball.y-py,len=dx*dx+dy*dy;if(!len)continue;
+  const fx=px-line,fy=py-post,b=fx*dx+fy*dy,c=fx*fx+fy*fy-POST_R*POST_R,disc=b*b-len*c;
+  if(c<0||b>=0||disc<0)continue;
+  const at=(-b-Math.sqrt(disc))/len;if(at>1)continue;
+  const x=px+dx*at,y=py+dy*at,nx=(x-line)/POST_R,ny=(y-post)/POST_R,v=ball.vx*nx+ball.vy*ny;
+  ball.x=x+nx*.02;ball.y=y+ny*.02;
+  // most of the pace into the post comes back off it, along it hardly any is lost
+  if(v<0){const sx=ball.vx-v*nx,sy=ball.vy-v*ny;ball.vx=sx*.9-v*nx*STEEL;ball.vy=sy*.9-v*ny*STEEL;}
+  if(ball.shot!==null&&v<-150){msg='Off the post!';note=1.2;}
+  return true;
+ }
+}
+// dropping on to the roof netting, it stays on top and rolls off the back
+function onRoof(was){
+ if(was<BAR+.1||(ball.h||0)>=BAR+.1)return;
+ for(let t=0;t<2;t++){
+  const d=t?1:-1,deep=(ball.x-GX[t])*d;
+  if(deep<0||deep>GD+NET_R||Math.abs(ball.y-GY)>GW+NET_R)continue;
+  ball.h=BAR+.12;ball.vh=ball.vh<-2?-ball.vh*.2:0;ball.vx+=d*6;ball.shot=null;
+ }
+}
+// a scored ball runs on into the net, is stopped by it and drops to the floor
+function inNet(dt){
+ const t=Math.abs(ball.x-GX[0])<Math.abs(ball.x-GX[1])?0:1,d=t?1:-1;
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+ if(ball.h>0||ball.vh){ball.vh=(ball.vh||0)-GRAVITY*dt;ball.h=(ball.h||0)+ball.vh*dt;if(ball.h<=0){ball.h=0;ball.vh=ball.vh<-1?-ball.vh*.3:0;}}
+ if(ball.h>BAR-.06){ball.h=BAR-.06;ball.vh=-Math.abs(ball.vh)*NET_GIVE;}
+ // the back netting slopes: there is less room up under the bar than down on the floor
+ const room=GD-2-Math.max(0,(ball.h||0)-BAR*.55)*9,deep=(ball.x-GX[t])*d;
+ if(deep>room){ball.x=GX[t]+d*room;ball.vx*=-NET_GIVE;ball.vy*=NET_DRAG;}
+ else if(deep<2){ball.x=GX[t]+d*2;ball.vx=Math.abs(ball.vx)*d*.5;}
+ const side=GW-3;
+ if(Math.abs(ball.y-GY)>side){ball.y=GY+Math.sign(ball.y-GY)*side;ball.vy*=-NET_GIVE;ball.vx*=NET_DRAG;}
+ const f=Math.pow(.2,dt);ball.vx*=f;ball.vy*=f;
+}
 // play stands still for about a second
 const HALT=1;
 function halt(){state='halt';wait=HALT;}
@@ -962,7 +1043,7 @@ function goal(t){
   msg='No goal: '+inside.name+' was in the goalie area';note=2.2;
   freeFrom(1-t,areaCorner(1-t,inside.y));return;
  }
- note=0;score[t]++;state='goal';wait=2;tally.goals[t][period-1]++;
+ note=0;score[t]++;state='goal';wait=.6;tally.goals[t][period-1]++;
  const who=ball.last,scorer=who&&who.t===t?who.name:names[t];ball.kick=1-t;
  const helper=who&&who.t===t&&ball.prev&&ball.prev.t===t&&ball.prev.name!==who.name?ball.prev.name:null;
  msg='Goal! '+scorer+(helper?' ('+helper+')':'');
@@ -971,11 +1052,13 @@ function goal(t){
  const n=penalties.findIndex(x=>x.t===1-t&&!x.even);
  if(n>=0&&boxed(1-t)>boxed(t)){tally.pp[t]++;const x=penalties[n];if(x.left>PENALTY)x.left=PENALTY;else penalties.splice(n,1);}
  log(t,'Goal: '+scorer);
+ startParty(t,scorer);
  if(helper){events[events.length-1].assist=helper;assists.push({t,name:helper});}
 }
 // fresh lines come on every few seconds, taking over where the others were
 function changeLines(){
- const next=Math.floor(played/SHIFT)%3;
+ // the clock turns the lines over, and so does every goal
+ const next=(Math.floor(played/SHIFT)+lineTurn)%3;
  if(next===line)return;
  line=next;dress();
 }
@@ -989,10 +1072,18 @@ function endPeriod(){
  if(!ot.shootout){state='break';wait=2.5;msg='Another overtime: next goal wins';return;}
  shootout={tries:[0,0],goals:[0,0],turn:0,list:[]};penalties=[];pulled=[false,false];state='break';wait=2.5;msg='Penalty shots';
 }
+// a goal, or the whole evening, being celebrated
+const partying=()=>state==='goal'||state==='party'||state==='over'&&party?.type==='fans';
 function update(dt){
+ if(state==='party'){celebrate(dt);if(party.t>=party.end)state='over';return;}
+ // they go on jumping behind the statistics
+ if(state==='over'){if(party?.type==='fans')celebrate(dt);return;}
  if(state==='goal'){
-  wait-=dt;
-  if(wait<=0){if(overtime){state='over';msg=names[1-ball.kick]+' win in overtime';return;}setup(ball.kick);faceoff();}
+  celebrate(dt);
+  inNet(dt);
+  // the face-off waits for the celebration to finish
+  if(!party||party.t>=party.end)wait-=dt;
+  if(wait<=0){party=null;if(overtime){state='over';msg=names[1-ball.kick]+' win in overtime';return;}setup(ball.kick);faceoff();}
   return;
  }
  if(state==='break'){
@@ -1114,7 +1205,7 @@ function carry(own){
   turn:for(let k=1;k<=24;k++)for(const s of[first,-first])if(rinkRoom(own,at+s*k*.13)){at+=s*k*.13;own.side=Math.atan2(Math.sin(at-heading),Math.cos(at-heading));break turn;}
  }
  ball.x=own.x+Math.cos(at)*21;ball.y=own.y+Math.sin(at)*21;ball.vx=own.vx;ball.vy=own.vy;
- boards(ball,0);cage(ball,0);cage(ball,1);
+ boards(ball,0);netBall(own.x,own.y);
 }
 // the small area belongs to the goalkeeper; in the big one he may use his hands
 const AREA={deep:24,half:30},CREASE={back:16,deep:81,half:61};
@@ -1257,26 +1348,34 @@ function mayCatch(k){
 }
 function looseBall(dt,on){
  for(let step=0;step<4;step++){
-  const h=dt/4,px=ball.x;
+  const h=dt/4,px=ball.x,py=ball.y,was=ball.h||0;
   ball.x+=ball.vx*h;ball.y+=ball.vy*h;
   const fault=fly(h);
   if(fault!==undefined){throwFault(1-fault);return;}
+  onRoof(was);
+  offPost(px,py);
   const z=ball.h||0;
   for(let t=0;t<2;t++){
    const crossed=t?px<=GX[1]&&ball.x>GX[1]:px>=GX[0]&&ball.x<GX[0];
-   if(crossed&&Math.abs(ball.y-GY)<GW-ball.r*GS&&z<BAR+.1){
+   // judged where it went over the line, not where the step ended
+   const over=crossed?py+(ball.y-py)*(GX[t]-px)/(ball.x-px):0;
+   if(crossed&&Math.abs(over-GY)<GW-NET_R&&z<BAR+.1){
     // just over the line of the bar it comes back off the woodwork
-    if(z>BAR){ball.x=px;ball.vx*=-.45;ball.vy*=.6;ball.vh=-3;ball.shot=null;msg='Off the crossbar!';note=1.2;continue;}
-    ball.x=GX[t]+(t?14:-14);
+    if(z>BAR){
+     // where on the tube it struck decides whether it glances on over or comes back out
+     if(z>BAR+.065){ball.vx*=.5;ball.vy*=.8;ball.vh=1.6+Math.random();ball.h=BAR+.12;}
+     else{ball.x=px;ball.y=py;ball.vx*=-STEEL*.85;ball.vy*=.85;ball.vh=(z-BAR-.03)*40+(ball.vh||0)*.3;}
+     ball.shot=null;msg='Off the crossbar!';note=1.2;continue;
+    }
+    // it ends up in the netting
+    ball.x=GX[t]+(t?2:-2);ball.y=clamp(ball.y,GY-GW+3,GY+GW-3);ball.vx*=.6;ball.vy*=.6;
     const barDown=z>BAR-.14;
     if(shot)endShot(1-t===shot.t);else{goal(1-t);if(barDown)msg='Off the bar and in! '+msg.replace('Goal! ','');}
     return;
    }
-   // the open mouth must not act like a wall
-   const inMouth=(t?px<=GX[1]:px>=GX[0])&&Math.abs(ball.y-GY)<GW-ball.r*GS;
-   // a ball higher than the bar passes over the cage
-   if(!inMouth&&z<BAR+.1)cage(ball,t);
   }
+  netBall(px,py,true);
+  const rolledX=ball.x,rolledY=ball.y;
   if(!shot&&overBoards())return ballOut();
   boards(ball,.7);
   for(const p of on){
@@ -1307,6 +1406,8 @@ function looseBall(dt,on){
     const fed=ball.passed===p.t&&ball.last!==p;take(p);if(fed)oneTimer(p);return;
    }
   }
+  // whatever a body or a stick did to it, that does not take it through the cage
+  if(ball.x!==rolledX||ball.y!==rolledY)netBall(rolledX,rolledY);
  }
  const f=Math.pow(.45,dt);ball.vx*=f;ball.vy*=f;
 }

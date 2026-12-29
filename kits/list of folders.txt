@@ -131,3 +131,6 @@ Divize E
   MVIL Ostrava  ->  kits/divize-e/mvil-ostrava/
   Warriors Nový Jičín  ->  kits/divize-e/warriors-novy-jicin/
   Z.F.K. Petrovice  ->  kits/divize-e/z-f-k-petrovice/
+
+Referees
+  five colours (the game picks the one that differs from both teams)  ->  kits/referees/green.png, yellow.png, purple.png, black.png, blue.png

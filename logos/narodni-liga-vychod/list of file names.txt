@@ -1,0 +1,16 @@
+﻿NÁRODNÍ LIGA VÝCHOD LOGOS
+
+Put the pictures in this folder.
+
+  1. FBK Eagles Orlová  ->  1-fbk-eagles-orlova.png
+  FBC Intevo Třinec  ->  fbc-intevo-trinec.png
+  FBC Letka  ->  fbc-letka.png
+  FBC Přerov  ->  fbc-prerov.png
+  FBK Spartak Hluk  ->  fbk-spartak-hluk.png
+  FTC Vysoké Mýto  ->  ftc-vysoke-myto.png
+  Florbal Litomyšl  ->  florbal-litomysl.png
+  Florbal Primátor Náchod  ->  florbal-primator-nachod.png
+  Hornets Brno  ->  hornets-brno.png
+  Sokol Brno I Gullivers  ->  sokol-brno-i-gullivers.png
+  Spartak Pelhřimov  ->  spartak-pelhrimov.png
+  TROOPERS  ->  troopers.png

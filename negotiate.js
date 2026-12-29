@@ -16,31 +16,32 @@ const brokenKey=()=>[G.season,G.round,G.po?G.po.series?.length||0:0,G.day||0].jo
 const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){
  const o=offers().find(o=>o.p.id===id);if(!o||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
- card=null;talk={id,fee:o.price,wage:wage(o.p),years:'2',msg:'',tries:0};
+ // an offer already out is where the talks start from
+ const b=bidFor(id),had=b&&(b.ask||b);
+ card=null;talk={id,fee:had?had.fee:o.price,wage:had&&o.type!=='loan'?had.pay:offerWage(o),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
+// the longer the deal, the less a month it takes
+const LONG_DEAL={1:1.08,2:1,3:.96,4:.93,5:.9};
 // what the other side will take: longer deals let the player ask a little less
 function demands(o,years){
- const p=o.p,keen=1+((p.id%5)-2)*.02,length=o.type==='loan'?1:{1:1.08,2:1,3:.96}[years]*(p.age>31&&years==='3'?.95:1);
- return{fee:Math.round(o.price*(o.type==='sale'?.92:1)*keen/10)*10,wage:Math.max(20,Math.round(wage(p)*(o.type==='loan'?1:1.03)*keen*length))};
+ const p=o.p,keen=1+((p.id%5)-2)*.02,length=o.type==='loan'?1:LONG_DEAL[years]*(p.age>31&&years>=3?.95:1);
+ return{fee:Math.round(o.price*(o.type==='sale'?.92:1)*keen/10)*10,wage:o.type==='loan'?offerWage(o):Math.max(20,Math.round(wage(p)*1.03*keen*length))};
 }
 function makeOffer(){
  if(talk?.kind==='staff')return makeStaffOffer();
  if(talk?.kind==='renew')return makeRenewOffer();
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o){talk=null;return;}
- const fee=Math.round(+talk.fee),pay=Math.round(+talk.wage),need=demands(o,talk.years);
+ // the wage of a loan is not up for talks
+ const fee=Math.round(+talk.fee),need=demands(o,talk.years),pay=o.type==='loan'?need.wage:Math.round(+talk.wage),id=talk.id;
  if(!(fee>=0)||!(pay>0)){talk.msg='Type a fee and a wage.';return;}
- if(fee>G.budget.transfer||fee>G.money){talk.msg=`You can spend ${eur(Math.max(0,Math.min(G.budget.transfer,G.money)))} on fees.`;return;}
- if(wageBill()+pay>G.budget.wage){talk.msg=`Your wage budget has room for ${eur(Math.max(0,G.budget.wage-wageBill()))} per month. Move money in Club → Budgets.`;return;}
- const no=[];
- if(fee<need.fee)no.push(`${o.club===null?'He wants a signing fee of':G.clubs[o.club].name+' want'} at least ${eur(need.fee)}.`);
- if(pay<need.wage)no.push(`He wants at least ${eur(need.wage)} per month.`);
- if(no.length){
-  if(++talk.tries<3){talk.msg=`Refused. ${no.join(' ')}`;return;}
-  G.broken=G.broken||{};G.broken[talk.id]=brokenKey();talk=null;
-  send('transfer','Club secretary',`Talks with ${o.p.name} break off`,'Three offers were refused. You can try again after the next match.');return;
- }
- const years=o.type==='loan'?0:+talk.years;talk=null;
- signPlayer(o,fee,pay,years);
+ // money promised to other offers that are still out cannot be spent twice
+ const cash=Math.max(0,budget().transfer-heldFees(id)),room=Math.max(0,budget().wage-wageBill()-heldWages(id));
+ if(fee>cash){talk.msg=`You can spend ${eur(cash)} on fees${heldFees(id)?' with your other offers out':''}.`;return;}
+ if(pay>room){talk.msg=`Your wage budget has room for ${eur(room)} per month. Move money in Club → Budgets.`;return;}
+ if(G.squad.length+heldPlaces(id)>=MAX){talk.msg='Your offers already out would fill the squad.';return;}
+ if(o.type==='loan'&&loans()+heldPlaces(id,'loan')>=MAX_LOANS){talk.msg='Your offers already out would use every loan place.';return;}
+ const data={id,name:o.p.name,kind:o.type,fee,pay,years:o.type==='loan'?'1':talk.years};talk=null;
+ sendBid(data);
 }
 // a new season: players whose deal ran out leave the club
 function releaseExpired(){
@@ -59,53 +60,68 @@ function releaseExpired(){
 }
 // new terms for your own player: no fee, starts next season
 function startRenew(id){
- const p=G.squad.find(p=>p.id===id);if(!p||p.loan||brokenOff(id))return;
- card=null;talk={kind:'renew',id,wage:wage(p),years:'2',msg:'',tries:0};
+ const p=ownPlayer(id);if(!p||p.loan||teamOf(p)==='youth'||brokenOff(id))return;
+ const b=bidFor(id),had=b&&(b.ask||b);
+ card=null;talk={kind:'renew',id,wage:had?had.pay:wage(p),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
 function makeRenewOffer(){
- const p=G.squad.find(p=>p.id===talk.id);if(!p){talk=null;return;}
- const pay=Math.round(+talk.wage),length={1:1.08,2:1,3:.96}[talk.years]*(p.age>31&&talk.years==='3'?.95:1),need=Math.max(20,Math.round(wage(p)*1.02*length));
+ const p=ownPlayer(talk.id);if(!p){talk=null;return;}
+ const pay=Math.round(+talk.wage),id=talk.id;
  if(!(pay>0)){talk.msg='Type a wage.';return;}
  // a raise has to fit the wage budget
- const room=G.budget.wage-wageBill()+wage(p);
- if(pay>wage(p)&&pay>room){talk.msg=`Your wage budget allows him ${eur(Math.max(wage(p),room))} per month. Move money in Club → Budgets.`;return;}
- if(pay<need){
-  if(++talk.tries<3){talk.msg=`Refused. He wants at least ${eur(need)} per month.`;return;}
-  G.broken=G.broken||{};G.broken[talk.id]=brokenKey();talk=null;
-  send('transfer','Club secretary',`Talks with ${p.name} break off`,'Three offers were refused. You can try again after the next match.');return;
- }
- p.salary=pay;p.until=Math.max(contractEnd(p),seasonYear())+(+talk.years);talk=null;
- send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(pay)} per month, until ${p.until}.`);
+ const room=budget().wage-wageBill()-heldWages(id)+wage(p);
+ if((G.squad.includes(p)||p.fromMain)&&pay>wage(p)&&pay>room){talk.msg=`Your wage budget allows him ${eur(Math.max(wage(p),room))} per month. Move money in Club → Budgets.`;return;}
+ const data={id,name:p.name,kind:'renew',pay,years:talk.years};talk=null;
+ sendBid(data);
 }
 function renewTalkCard(){
- const p=G.squad.find(p=>p.id===talk.id);if(!p)return'';
+ const p=ownPlayer(talk.id);if(!p)return'';
+ const w=renewWants(p,talk.years,moodOf(p.id)),hopes=Math.round(up(w.pay,1));
  return talkWindow({name:p.name,sub:`${POSNAME[p.pos]} · ${p.age} · new contract · <button class="name" data-card="${p.id}"><u>Player card</u></button>`,badge:`<div class="ovr"><b>${rating(p)}</b><small>overall</small></div>`,
-  asks:[['Signing fee','None'],['Current wage',eur(wage(p))]],fields:[['wage','Wage per month',wage(p)]],years:true});
+  asks:[['Current wage',eur(wage(p))],['Player expects',eur(hopes)+' per month']],fields:[['wage','Wage per month',Math.max(hopes,wage(p))]],years:true,extra:interestBox(w.m,w.why),send:'Send offer'});
 }
 // the negotiation window, shared by players and staff
 const initials=name=>name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-function talkWindow({name,sub,badge,asks,fields,years,note}){
+function talkWindow({name,sub,badge,asks,fields,years,note,deals='',extra='',send:label='Make offer'}){
  const slider=([key,label,ask])=>{const top=eurValue(Math.max(10,ask*2,+talk[key]||0)),step=Math.max(.05,Math.round(top/200*20)/20),shown=talk[key]===''?'':eurValue(+talk[key]);
-  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="any" inputmode="decimal" data-talk="${key}" value="${shown}"><span>€</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider"></div>`;};
+  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="any" inputmode="decimal" data-talk="${key}" value="${shown}"><span>${curSign()}</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider"></div>`;};
  const left=3-talk.tries;
  return`<div class="shade" data-close="1"><div class="talk" role="dialog" aria-label="Negotiations with ${name}">
  <div class="thead"><span class="avatar">${initials(name)}</span><div><h2>${name}</h2><small>${sub}</small></div>${badge}<button class="tclose" data-close="1" aria-label="Close">×</button></div>
- <div class="tbody"><div class="asks">${asks.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
+ <div class="tbody">${deals}<div class="asks">${asks.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
  ${fields.map(slider).join('')}
- ${years?`<div class="tfield"><label>Contract length</label><div class="seg">${['1','2','3'].map(y=>`<button data-years="${y}" class="${talk.years===y?'on':''}" aria-pressed="${talk.years===y}">${y} season${y==='1'?'':'s'}</button>`).join('')}</div></div>`:`<small>${note}</small>`}
+ ${years?`<div class="tfield"><label>Contract length (seasons)</label><div class="seg">${['1','2','3','4','5'].map(y=>`<button data-years="${y}" class="${talk.years===y?'on':''}" aria-pressed="${talk.years===y}">${y}</button>`).join('')}</div></div>`:`<small>${note}</small>`}
  ${talk.msg?`<div class="tmsg" role="status">${talk.msg}</div>`:''}
- <div class="patience"><small>Patience</small>${[0,1,2].map(i=>`<i class="${i<left?'on':''}"></i>`).join('')}<small>${left} offer${left===1?'':'s'} left</small></div>
- <button class="go tgo" data-offer="1">Make offer</button></div></div></div>`;
+ ${extra}<div class="patience"><small>Patience</small>${[0,1,2].map(i=>`<i class="${i<left?'on':''}"></i>`).join('')}<small>${left} offer${left===1?'':'s'} left</small></div>
+ <button class="go tgo" data-offer="1">${label}</button></div></div></div>`;
+}
+// buy him or borrow him: what his club will not do is greyed out, with the reason
+function dealButtons(o){
+ const s=signing(o.p),now=o.type==='loan'?'loan':'sale',why={sale:now==='sale'?'':s.noSale,loan:now==='loan'?'':s.noLoan};
+ const button=(kind,label)=>`<button data-deal="${kind}" class="${now===kind?'on':''}" aria-pressed="${now===kind}" ${why[kind]?'disabled':''}>${label}</button>`;
+ const notes=[why.sale,why.loan].filter(Boolean);
+ return`<div class="deals">${button('sale',o.club===null?'Sign':'Transfer')}${button('loan','Loan')}</div>${notes.map(n=>`<small>${n}</small>`).join('')}`;
+}
+// switching starts from the other deal's price and wage; offers already refused still count
+function switchDeal(kind){
+ const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o||(o.type==='loan')===(kind==='loan'))return;
+ const s=signing(o.p);if(kind==='loan'?s.noLoan:s.noSale)return;
+ const entry=G.listed.find(l=>l.id===talk.id);if(!entry)return;
+ entry.loan=kind==='loan';
+ const next=offers().find(o=>o.p.id===talk.id);
+ Object.assign(talk,{fee:next.price,wage:offerWage(next),msg:''});
 }
 function talkCard(){
  if(talk?.kind==='staff')return staffTalkCard();
  if(talk?.kind==='renew')return renewTalkCard();
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o)return'';
- const p=o.p,loan=o.type==='loan',feeName=o.club===null?'Signing fee':loan?'Loan fee':'Transfer fee';
- return talkWindow({name:p.name,
-  sub:`${POSNAME[p.pos]} · ${p.age} · ${o.club===null?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':' · for sale')}`,
+ const p=o.p,loan=o.type==='loan',free=o.club===null,feeName=free?'Signing fee':loan?'Loan fee':'Transfer fee',w=expected(o,talk.years);
+ // who expects what: the club the fee, the player his wage (a free agent both)
+ const asks=[[free?'Player expects (signing fee)':'Club expects (fee)',eur(w.fee)],[loan?'Wage (fixed, 100%)':'Player expects (wage)',eur(w.pay)+' per month']];
+ return talkWindow({name:p.name,deals:dealButtons(o),send:'Send offer',
+  extra:interestBox(w.m,w.why)+'<small>Meeting what they expect is enough, unless another club offers him something better. The answer takes a few days.</small>',
+  sub:`${POSNAME[p.pos]} · ${p.age} · ${free?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':' · for sale')}`,
   badge:`<div class="ovr"><b>${rating(p)}</b><small>${potText(p)}</small></div>`,
-  asks:[[feeName,eur(o.price)],['Wage per month',eur(wage(p))]],
-  fields:[['fee',feeName,o.price],['wage','Wage per month',wage(p)]],
-  years:!loan,note:'The loan runs until the end of the season.'});
+  asks,fields:[['fee',feeName,Math.max(w.fee,o.price)],...(loan?[]:[['wage','Wage per month',Math.max(w.pay,wage(p))]])],
+  years:!loan,note:loan?`The loan runs until the end of the season. You pay 100% of his wage at ${G.clubs[o.club].name}.`:''});
 }

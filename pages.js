@@ -1,9 +1,11 @@
 // home page and inbox
 let openMsg=null,msgFilter='all',clubTab='finances';
+// what a page is called where it differs from its short name
+const PAGE_NAMES={Leagues:'Leagues and cups',Youth:'Youth and reserve teams'};
 const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
-const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>';
+const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
 function clubPage(){
- return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+financeCard()+overviewCards():facilityCards());
+ return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+clauseCard()+financeCard()+overviewCards():facilityCards());
 }
 // days passing: a calendar page turns for each one, faster when there are many
 let passing=false;
@@ -28,7 +30,16 @@ function playDays(date){
  };
  step();
 }
+// too many players (loans coming back): make room before the calendar moves on
+const overLimit=()=>G.squad.length>MAX;
+function overCard(){
+ const i=myReserve(),b=G.clubs[i];
+ const acts=p=>{const off=canSell(p)?'':'disabled',loan='loan|'+p.id;
+  return`${i>=0?`<button data-down="${p.id}" ${off||b.players.length>=MAX?'disabled':''}>Send to B team</button> `:''}<button data-act="${loan}" ${off}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${off}>Sell ${eur(value(p)*.8)}</button>`;};
+ return`<div class="card hero scroll"><h2>Too many players: ${G.squad.length} of ${MAX}</h2><p>Remove ${G.squad.length-MAX} before you can go on: ${i>=0?'send someone to the B team, ':''}loan someone out or sell someone.</p><table><tr><th class="left">Player</th><th>Position</th><th>Now</th></tr>${[...G.squad].sort((a,c)=>rating(a)-rating(c)).map(p=>`<tr><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${acts(p)}</div></td><td>${p.pos}</td><td>${rating(p)}</td></tr>`).join('')}</table></div>`;
+}
 function heroCard(){
+ if(overLimit())return overCard();
  const next=nextGame(),me=G.clubs[0];
  if(G.po&&G.po.choice)return`<div class="card hero"><h2>Choose your play-off opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`;
  if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<button class="go" data-next="1">Start next season</button></div>`;}
@@ -46,13 +57,20 @@ function heroCard(){
 }
 const msgRow=m=>`<button class="msg ${m.read?'':'new'} ${openMsg===m.id?'on':''}" data-msg="${m.id}"><i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><b>${m.title}</b><small>${m.from} · ${m.when}</small></button>`;
 const cardHead=(title,tabName,label)=>`<div class="cardhead"><h2>${title}</h2>${tabName?`<button class="link" data-tab="${tabName}">${label}</button>`:''}</div>`;
+// C for a cup match, L for a league one, play-off included
+const compTag=label=>/^(Czech )?Cup/.test(label)?'<i class="comp cup" title="Cup match">C</i>':'<i class="comp" title="League match">L</i>';
+// cup rounds written as short as league ones: GS group stage, R2 to R5, R16, QF, SF, F
+function cupShort(label){
+ const round=label.slice(label.indexOf('·')+2),n=/^(\d+)/.exec(round);
+ return n?'R'+n[1]:{'Round of 16':'R16','Quarter-final':'QF','Semi-final':'SF',Final:'F'}[round]||'GS';
+}
 function fixtureList(all){
  const played=new Map(G.results.filter(r=>r.round!==null).map(r=>[r.round,r]));
  const dates=leagueDates();
- // the short card shows the date alone, the whole season adds the round
- const row=(label,date,i,home,result,cls='',att)=>{const league=/^R\d/.test(label),when=date?dayShort(date):'';
-  return`<tr class="${cls}${league?'':' po'}"><td title="${label}">${league?all?`${label} · ${when}`:when:`${label} ${when}`}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;};
- const pause=text=>`<tr class="pause"><td colspan="4">${text}</td></tr>`;
+ // every row names its round beside the date
+ const row=(label,date,i,home,result,cls='',att)=>{const cup=/^(Czech )?Cup/.test(label),league=cup||/^R\d/.test(label),when=date?dayShort(date):'',short=cup?cupShort(label):label;
+  return`<tr class="${cls}${league?'':' po'}"><td>${compTag(label)}</td><td title="${label}">${league?`${short} · ${when}`:`${label} ${when}`}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;};
+ const pause=text=>`<tr class="pause"><td colspan="5">${text}</td></tr>`;
  const score=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?' OT':''}</b>`;
  const rows=[],add=(t,html,done)=>rows.push({t,html,done});
  // the whole regular season, cup and play-off games, in the order of their days
@@ -69,11 +87,11 @@ function fixtureList(all){
  rows.sort((a,b)=>a.t-b.t);
  // twelve matches by default: the last six played and the six that follow
  const at=rows.findIndex(r=>!r.done),from=Math.max(0,Math.min((at<0?rows.length:at)-6,rows.length-12)),shown=(all?rows:rows.slice(from,from+12)).map(r=>r.html);
- return`<table class="fx"><tr><th>${all?'Round · date':'Date'}</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
+ return`<table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
  const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
- return`${heroCard()}
+ return`${heroCard()}${goalCard()}
  <div class="dash">
   <section class="card">${cardHead('Messages','Messages','Open inbox')}${G.messages.slice(0,4).map(msgRow).join('')}</section>
   <section class="card">${cardHead('Media')}${G.media.slice(0,4).map((n,i)=>`<article class="news"><span class="thumb t${i%3}"></span><div><small>${n.tag}</small><b>${n.title}</b><p>${n.body}</p></div></article>`).join('')}</section>
@@ -88,9 +106,13 @@ function messagesPage(){
  let detail='<p>No messages here yet.</p>';
  if(m){
   let act='',body=m.body;
-  if(m.offer)act=offerOpen(m)?`<button class="go" data-accept="${m.id}" ${canSell(G.squad.find(p=>p.id===m.offer.pid))?'':'disabled'}>Accept offer</button><button data-decline="${m.id}">Decline</button>`:`<small>${m.offer.state==='accepted'?'You accepted this offer.':m.offer.state==='declined'?'You declined this offer.':'This offer has expired.'}</small>`;
-  const wanted=m.offer&&G.squad.find(p=>p.id===m.offer.pid);
+  if(m.offer)act=offerOpen(m)?`<button class="go" data-accept="${m.id}" ${canLeave(ownPlayer(m.offer.pid))&&!thinking(ownPlayer(m.offer.pid))?'':'disabled'}>Accept offer</button><button data-decline="${m.id}">Decline</button>`:`<small>${m.offer.state==='thinking'?'You agreed. He is thinking it over.':m.offer.state==='refused'?'He turned this move down.':m.offer.state==='accepted'?'You accepted this offer.':m.offer.state==='declined'?'You declined this offer.':'This offer has expired.'}</small>`;
+  const wanted=m.offer&&ownPlayer(m.offer.pid);
   if(wanted){body=body.replace(wanted.name,`<button class="name" data-card="${wanted.id}">${wanted.name}</button>`);act+=`<button data-card="${wanted.id}">Player card</button>`;}
+  const bid=m.bid!==undefined&&bidFor(m.bid);
+  if(bid)act+=`${bid.state==='counter'?`<button class="go" data-bidok="${m.bid}">Accept terms</button>`:''}<button data-bidedit="${m.bid}">${bid.state==='sent'?'Raise offer':'New offer'}</button><button data-bidoff="${m.bid}">Withdraw</button>`;
+  const sb=m.sbid&&staffBids()[m.sbid];
+  if(sb)act+=`${sb.state==='counter'?`<button class="go" data-sok="${m.sbid}">Accept terms</button>`:''}<button data-sedit="${m.sbid}">${sb.state==='sent'?'Raise offer':'New offer'}</button><button data-soff="${m.sbid}">Withdraw</button>`;
   if(m.tab)act+=`<button data-tab="${m.tab}"${m.youthClub?` data-youthclub="${m.youthClub}"`:''}>${m.action}</button>`;
   detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${m.title}</h2><small>From ${m.from} · ${m.when}</small><div class="body">${body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
  }
@@ -115,7 +137,8 @@ function leaguePage(){
  // the table, or the play-off bracket; during the play-offs the bracket comes first
  const view=leagueView||(G.po?'bracket':'table');
  if(view==='cup')return cupPage();
- const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket'],['stats','Statistics']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(view==='stats')return bar+statsTable(d);
  if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
  // an opponent you still have to choose is offered above the table too
  const pick=G.po&&G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`:'';

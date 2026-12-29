@@ -1,0 +1,16 @@
+﻿DIVIZE B LOGOS
+
+Put the pictures in this folder.
+
+  Banes Florbal Soběslav  ->  banes-florbal-sobeslav.png
+  FA České Budějovice  ->  fa-ceske-budejovice.png
+  FBC Strakonice  ->  fbc-strakonice.png
+  FBC Štíři České Budějovice  ->  fbc-stiri-ceske-budejovice.png
+  FbC Plzeň  ->  fbc-plzen.png
+  FbŠ Florbal Bohemians  ->  fbs-florbal-bohemians.png
+  Florbal Jindřichův Hradec  ->  florbal-jindrichuv-hradec.png
+  Olymp Florbal  ->  olymp-florbal.png
+  SK Florbal Benešov  ->  sk-florbal-benesov.png
+  Sokol Rudná  ->  sokol-rudna.png
+  T.B.C. Králův Dvůr  ->  t-b-c-kraluv-dvur.png
+  TJ Centropen Dačice  ->  tj-centropen-dacice.png

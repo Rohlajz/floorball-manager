@@ -62,7 +62,7 @@ function fillSquads(){
  if(realOnly(G.clubs[0]))callUp(0,G.squad);
  const added=topUp(G.squad,Math.round(G.squad.reduce((s,p)=>s+rating(p),0)/G.squad.length));
  if(added)G.news=`Teams now dress 2 goalkeepers and 15 skaters. ${added} players have joined your squad.`;
- G.clubs.slice(1).forEach(c=>{if(c.players){give(c.players);if(realOnly(c))callUp(G.clubs.indexOf(c),c.players);topUp(c.players,c.level);}});
+ G.clubs.slice(1).forEach(c=>{if(c.players&&!c.gone){give(c.players);if(realOnly(c))callUp(G.clubs.indexOf(c),c.players);topUp(c.players,c.level);}});
  if(G.lineup.length!==DRESSED)autoPick();
 }
 const posTag=(p,slot)=>`${p.pos}${slot!==undefined&&slot<GK1&&p.pos!==POS[slot%5]?' (out of position)':''} ${p.gk?'':`· ${p.hand} stick`}`;
@@ -76,11 +76,12 @@ function lineupList(list){
 // green when fresh, turning red towards 30%, the lowest a player can drop to
 const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="Fitness ${v}%"><u style="width:${v}%;background:hsl(${Math.round(clamp((v-30)/70,0,1)*120)},70%,45%)"></u></span>`;
 // your lineup laid out as on the floor: attackers in front, defenders under them
-function lineCard(label,slot){
- const gk=slot>=GK1,list=G.squad.filter(p=>p.gk===gk).sort((a,b)=>rating(b)-rating(a)),now=G.squad.find(p=>p.id===G.lineup[slot]);
+// team: {kind,list,ids,mine} for the youth team or the B team, nothing for your first team
+function lineCard(label,slot,team){
+ const gk=slot>=GK1,now=(team?team.list:G.squad).find(p=>p.id===(team?team.ids:G.lineup)[slot]);
   // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
-  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
+  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"${team?` data-team="${team.kind}"`:''}${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}${team?.mine?.[slot]!==undefined?'<small class="ok">✔ your pick</small>':''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
  }
 function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
@@ -103,6 +104,8 @@ function setSlot(slot,id){
 // drag a player onto a place in the lineup, with a mouse or a finger
 let drag=null;
 const fits=(p,slot)=>p.gk===(slot>=GK1);
+// each lineup takes players of its own squad only
+const takes=(el,p)=>fits(p,+el.dataset.drop)&&(el.dataset.team?teamList(el.dataset.team):G.squad).includes(p);
 // While a player is held near the top or bottom of the screen (or of the match window) it scrolls,
 // faster the closer to the edge. On a phone the menu stays on top, so the upper zone starts under it.
 function edgeScroll(){
@@ -128,7 +131,7 @@ const dropAt=(x,y)=>{
  if(drag.number)return el&&el.closest('[data-numdrop]');
  if(drag.sp)return el&&el.closest('[data-spdrop]');
  const to=el&&el.closest('[data-drop]');
- return to&&fits(drag.p,+to.dataset.drop)?to:null;
+ return to&&takes(to,drag.p)?to:null;
 };
 function moveGhost(){
  drag.ghost.style.left=drag.x+'px';drag.ghost.style.top=drag.y+'px';
@@ -143,7 +146,7 @@ if(document.addEventListener){
   // a finger on a name scrolls the page; the dotted grip drags
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();
-  const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth].find(q=>q.id===+from.dataset.drag);
+  const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth,...teamList('b')].find(q=>q.id===+from.dataset.drag);
   if(p)drag={p,number,id:e.pointerId,box:from.closest('#plans .window'),sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
  });
  document.addEventListener('pointermove',e=>{
@@ -156,7 +159,7 @@ if(document.addEventListener){
    // a number being moved is just its shirt
    if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num);}
    // show where this player can go
-   if(!drag.number)document.querySelectorAll(drag.sp?'[data-spdrop]':'[data-drop]').forEach(s=>{if(drag.sp||fits(drag.p,+s.dataset.drop))s.classList.add('open');});
+   if(!drag.number)document.querySelectorAll(drag.sp?'[data-spdrop]':'[data-drop]').forEach(s=>{if(drag.sp||takes(s,drag.p))s.classList.add('open');});
    drag.timer=setInterval(edgeScroll,30);
   }
   moveGhost();
@@ -170,7 +173,7 @@ if(document.addEventListener){
   addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),0);
   endDrag();
   if(to&&sp){setSpecial(to.dataset.spdrop,id);specialChanged();}
-  else if(to){if(number)setNumber(id,+to.dataset.numdrop);else setSlot(+to.dataset.drop,id);
+  else if(to){if(number)setNumber(id,+to.dataset.numdrop);else if(to.dataset.team)pickPlace(to.dataset.team,+to.dataset.drop,id);else setSlot(+to.dataset.drop,id);
    // during a match the window is redrawn and the team on the floor changes with it
    if(inWindow)specialChanged();else{save();render();}}
  });

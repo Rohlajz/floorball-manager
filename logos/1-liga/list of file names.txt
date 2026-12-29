@@ -1,0 +1,18 @@
+﻿1. LIGA LOGOS
+
+Put the pictures in this folder.
+
+  ASK Orka Stará Boleslav  ->  ask-orka-stara-boleslav.png
+  Asper Šumperk  ->  asper-sumperk.png
+  BLACK ANGELS  ->  black-angels.png
+  BUTCHIS  ->  butchis.png
+  FBC Vikings Kopřivnice  ->  fbc-vikings-koprivnice.png
+  FBS Olomouc  ->  fbs-olomouc.png
+  FBŠ Slavia Plzeň  ->  fbs-slavia-plzen.png
+  Florbal Respect Hradec Králové  ->  florbal-respect-hradec-kralove.png
+  Panthers Otrokovice  ->  panthers-otrokovice.png
+  TJ Sokol Královské Vinohrady  ->  tj-sokol-kralovske-vinohrady.png
+  TJ Znojmo  ->  tj-znojmo.png
+  Torpedo Havířov  ->  torpedo-havirov.png
+  Wizards Praha 10  ->  wizards-praha-10.png
+  Zlín Lions  ->  zlin-lions.png

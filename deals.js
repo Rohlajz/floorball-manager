@@ -1,0 +1,233 @@
+// Offers take a few days. Players and clubs weigh the league, the playing time and the money, and other clubs may bid too.
+const bids=()=>G.bids||(G.bids=[]);
+const bidFor=id=>bids().find(b=>b.id===id);
+const dropBid=b=>{G.bids=bids().filter(x=>x!==b);};
+// money and places already promised to offers that are waiting for an answer
+const sentBids=skip=>bids().filter(b=>b.state==='sent'&&b.id!==skip);
+const heldFees=skip=>sentBids(skip).reduce((s,b)=>s+(b.fee||0),0);
+const heldWages=skip=>sentBids(skip).reduce((s,b)=>{const p=b.kind==='renew'&&ownPlayer(b.id);return s+(p?Math.max(0,b.pay-wage(p)):b.pay);},0);
+const heldPlaces=(skip,kind)=>sentBids(skip).filter(b=>b.kind!=='renew'&&(!kind||b.kind===kind)).length;
+// his place in a team: 2 plays every week, 1 in the rotation, 0 mostly watching
+function clubRole(p,list){
+ const better=list.filter(q=>q!==p&&!q.gk===!p.gk&&rating(q)>rating(p)).length;
+ return p.gk?(better?0:2):better<10?2:better<15?1:0;
+}
+const fitTier=p=>[1,2,3,4,5].reduce((best,t)=>Math.abs(LEVEL[t]-rating(p))<Math.abs(LEVEL[best]-rating(p))?t:best,5);
+function whereNow(p){
+ if(G.squad.includes(p)){const a=p.picks;return{tier:myDiv().tier,role:a&&a.of>=3?(a.start/a.of>=.5?2:a.in/a.of>=.5?1:0):clubRole(p,G.squad)};}
+ const i=G.clubs.findIndex((c,i)=>i&&c.players?.includes(p));
+ return i>0?{tier:divOf(G.clubs[i].div).tier,role:clubRole(p,G.clubs[i].players)}:{tier:fitTier(p),role:0,free:true};
+}
+// how much more than usual it takes to move him to a team: above 1 he is unsure
+function reluctance(p,tier,list,loan){
+ const now=whereNow(p),role=clubRole(p,list),down=tier-now.tier,why=[];let m=1;
+ if(now.free)m+=down>0?down*.1:Math.max(-2,down)*.04;
+ else if(down>0){
+  m+=down*(now.role===2?.4:now.role===1?.22:loan?.04:.12);
+  why.push(now.role===2?'He plays every week in a better league.':'It would be a step down a league.');
+ }else if(down<0){m+=Math.max(-2,down)*.07;why.push('A move up a league appeals to him.');}
+ if(!now.free&&down>=0){
+  if(now.role===2&&role<2){m+=.18;why.push('He plays regularly now and would not be sure of a place.');}
+  else if(now.role===0&&role===2){m-=.1;why.push('He is short of games and would get them.');}
+ }
+ return{m:Math.max(.8,m),why};
+}
+// for your own player: a regular is easier to keep, a bench player or a star wants more
+function loyalty(p){
+ const now=whereNow(p),why=[];let m=1;
+ if(now.role===2){m-=.05;why.push('He plays regularly and likes it here.');}
+ if(now.role===0){m+=.15;why.push('He is not playing much.');}
+ if(rating(p)>LEVEL[now.tier]+6){m+=.1;why.push('He thinks he is good enough for a better league.');}
+ return{m,why};
+}
+const interestWord=m=>m<=.96?'Keen':m<=1.1?'Open to it':m<=1.35?'Hesitant':'Very unlikely unless you pay well';
+function interestBox(m,why){return`<div class="interest ${m<=1.1?'yes':m<=1.35?'maybe':'no'}"><small>His interest</small><b>${interestWord(m)}</b>${why.map(w=>`<small>${w}</small>`).join('')}</div>`;}
+// what his club asks: more for a man it needs and did not offer, a little less for one on the bench
+function clubAsks(o){
+ const need=demands(o,'2');
+ if(o.club===null)return need.fee;
+ const role=clubRole(o.p,G.clubs[o.club].players),entry=(G.listed||[]).find(l=>l.id===o.p.id),unlisted=entry&&(entry.asked||entry.scouted);
+ return Math.round(need.fee*(role===2&&unlisted?(o.type==='loan'?1.5:1.25):role===0?.92:1)/10)*10;
+}
+// what it takes for club and player to say yes to a team in a league
+function wanted(o,years,tier,list,mood=1){
+ const loan=o.type==='loan',need=demands(o,years),r=reluctance(o.p,tier,list,loan),club=clubAsks(o)*mood;
+ // the wage of a loan is fixed, so it is the fee that has to persuade him
+ return{fee:loan?club*r.m:club,pay:loan?need.wage:need.wage*r.m*mood,m:r.m,why:r.why};
+}
+// how good an offer looks: 1 is what was hoped for
+const appeal=(o,offer,want)=>Math.min(offer.fee/Math.max(1,want.fee),o.type==='loan'?9:offer.pay/Math.max(1,want.pay));
+// how hard a bargain he drives, the same every time you ask
+const moodOf=id=>.95+(id*7%13)/100;
+// what would be accepted: shown in the talks, and met in full it is a yes
+function expected(o,years){const w=wanted(o,years,myDiv().tier,G.squad,moodOf(o.p.id));return{fee:up(w.fee,10),pay:o.type==='loan'?w.pay:Math.round(up(w.pay,1)),m:w.m,why:w.why};}
+// close offers are sometimes taken
+const says=r=>r>=1||r>=.92&&Math.random()<.2+(r-.92)*7.5?'yes':r>=.65?'counter':'no';
+const up=(v,step)=>Math.ceil(v/step-1e-9)*step;
+// other clubs whose level suits him may want him as well
+function rivalsFor(o,years,days){
+ const p=o.p,pool=G.clubs.map((c,i)=>i).filter(i=>{const c=G.clubs[i];if(!i||i===o.club||i===myReserve()||c.gone||!c.players?.length)return false;const level=LEVEL[divOf(c.div).tier];return divOf(c.div).tier<6&&level>=rating(p)-10&&level<=rating(p)+5;});
+ const chance=rating(p)>=LEVEL[myDiv().tier]?.4:.22,count=Math.random()<chance?(Math.random()<.25?2:1):0,out=[];
+ for(let k=0;k<count&&pool.length;k++){
+  const i=pool.splice(rnd(pool.length),1)[0],c=G.clubs[i],want=wanted(o,years,divOf(c.div).tier,c.players);
+  if(want.m>1.6)continue; // he would never go, so they do not try
+  out.push({club:c.name,day:G.date+DAY*(1+rnd(Math.max(1,days-1))),fee:Math.round(want.fee*(.9+Math.random()*.22)/10)*10,pay:o.type==='loan'?want.pay:Math.round(want.pay*(.9+Math.random()*.2)),told:false});
+ }
+ return out;
+}
+// the offer leaves; the answer comes later, or at once if there is no day left to wait
+function sendBid(data){
+ today();
+ let b=bidFor(data.id);const days=2+rnd(3);
+ if(b&&b.state==='sent'){Object.assign(b,data,{due:Math.max(b.due,G.date+DAY)});}
+ else{
+  const tries=b?.tries||0,old=b?.rivals;if(b)dropBid(b);
+  b={...data,state:'sent',tries,due:G.date+days*DAY,mood:moodOf(data.id),rivals:[]};
+  const o=b.kind!=='renew'&&bidOffer(b);if(o&&nextGame())b.rivals=old||rivalsFor(o,b.years,days);
+  bids().push(b);
+ }
+ if(!nextGame())decide(b);
+}
+// the listing as this offer needs it: for sale or for loan
+function bidOffer(b){
+ const entry=(G.listed||[]).find(l=>l.id===b.id);if(entry)entry.loan=b.kind==='loan';
+ return offers().find(o=>o.p.id===b.id);
+}
+function breakOff(b,name){
+ dropBid(b);G.broken=G.broken||{};G.broken[b.id]=brokenKey();
+ send('transfer','Club secretary',`Talks with ${name} break off`,'Three offers were not enough. You can try again after the next match.');
+}
+// not accepted: remember what they would take, or that they are not interested
+function answer(b,name,verdict,ask,text){
+ b.tries++;
+ if(b.tries>=3)return breakOff(b,name);
+ Object.assign(b,{state:verdict,ask:verdict==='counter'?ask:null,text,until:G.date+5*DAY,rivals:[]});
+ send('transfer','Club secretary',verdict==='counter'?`Counter offer for ${name}`:`Offer for ${name} refused`,text+(verdict==='counter'?' The terms hold for 5 days.':' You can try a better offer.'),{bid:b.id});
+}
+// a rival gets him: he leaves his club for theirs
+function joinRival(o,offer){
+ const p=o.p,i=G.clubs.findIndex(c=>c.name===offer.club),to=G.clubs[i];
+ if(o.club===null)G.market=G.market.filter(q=>q!==p);
+ else{
+  const c=G.clubs[o.club];
+  if(realOnly(c)){c.players.splice(c.players.indexOf(p),1);callUp(o.club,c.players);}
+  else c.players[c.players.indexOf(p)]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});
+ }
+ G.listed=(G.listed||[]).filter(l=>l.id!==p.id);
+ const weak=realOnly(to)?null:to.players.filter(q=>!q.gk===!p.gk).sort((a,b)=>rating(a)-rating(b))[0];
+ p.num=0;delete p.salary;
+ if(weak)to.players[to.players.indexOf(weak)]=p;else to.players.push(p);
+ numberAll();
+ send('transfer','Club secretary',`${p.name} chooses ${to.name}`,`${tagName(p)} ${o.type==='loan'?'goes on loan to':'joins'} ${to.name}. Their offer suited him better than ours.`);
+ headline('Transfers',`${to.name} sign ${p.name}`,`${G.clubs[0].name} miss out.`);
+}
+// why an agreed deal can no longer go through
+function cannot(b,o){
+ if(b.kind==='renew'){const p=ownPlayer(b.id);return p&&G.squad.includes(p)&&b.pay>wage(p)&&wageBill()-wage(p)+b.pay>budget().wage?'His raise no longer fits the budget.':'';}
+ if(G.squad.length>=MAX)return'Your squad is full.';
+ if(b.kind==='loan'&&loans()>=MAX_LOANS)return'Your loan limit is reached.';
+ if(b.fee>budget().transfer)return'The money for the fee is no longer there.';
+ if(wageBill()+b.pay>budget().wage)return'His wage no longer fits the budget.';
+ return'';
+}
+function conclude(b,o){
+ dropBid(b);
+ const why=cannot(b,o);
+ if(why){send('transfer','Club secretary','A deal falls through',`${why} The ${b.kind==='renew'?'new contract':'move'} for ${b.name} is off.`);return;}
+ if(b.kind==='renew'){
+  const p=ownPlayer(b.id);p.salary=b.pay;p.until=Math.max(contractEnd(p),seasonYear())+(+b.years);
+  send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(b.pay)} per month, until ${p.until}.`);
+ }else signPlayer(o,b.fee,b.pay,b.kind==='loan'?0:+b.years);
+}
+function renewWants(p,years,mood){
+ const length=LONG_DEAL[years]*(p.age>31&&years>=3?.95:1),l=loyalty(p);
+ return{pay:Math.max(20,wage(p)*1.02*length*l.m*mood),m:l.m,why:l.why};
+}
+function decide(b){
+ today();
+ if(b.kind==='renew'){
+  const p=ownPlayer(b.id);if(!p||p.loan)return dropBid(b);
+  const want=renewWants(p,b.years,b.mood),verdict=says(b.pay/want.pay);
+  if(verdict==='yes')return conclude(b);
+  const ask={pay:Math.round(up(want.pay,1))};
+  return answer(b,p.name,verdict,ask,verdict==='counter'?`${p.name} has thought it over. He would stay for ${eur(ask.pay)} per month.`:`${p.name} is not tempted by ${eur(b.pay)} per month.`);
+ }
+ const o=bidOffer(b);
+ if(!o){dropBid(b);send('transfer','Club secretary',`${b.name} is no longer available`,'Our offer was never answered.');return;}
+ const want=wanted(o,b.years,myDiv().tier,G.squad,b.mood),mine=appeal(o,b,want);
+ let best=null,score=0;
+ for(const r of b.rivals){
+  const c=G.clubs.find(c=>c.name===r.club);if(!c)continue;
+  const s=appeal(o,r,wanted(o,b.years,divOf(c.div).tier,c.players));
+  if(s>=1&&s>score){best=r;score=s;}
+ }
+ if(best&&score>mine){dropBid(b);joinRival(o,best);return;}
+ const verdict=says(mine);
+ if(verdict==='yes')return conclude(b,o);
+ const p=o.p,club=o.club===null?p.name:G.clubs[o.club].name,loan=o.type==='loan';
+ const ask={fee:Math.max(b.fee,up(want.fee,10)),pay:loan?b.pay:Math.max(b.pay,Math.round(up(want.pay,1)))};
+ const terms=`${loan?'a loan fee of':o.club===null?'a signing fee of':'a fee of'} ${eur(ask.fee)}${loan?'':` and ${eur(ask.pay)} per month`}`;
+ const reason=want.why.length?' '+want.why.join(' '):'';
+ answer(b,p.name,verdict,ask,verdict==='counter'?`${o.club===null?p.name+' has':club+' and '+p.name+' have'} thought it over. It would take ${terms}.${reason}`:`Our offer for ${p.name} is too far from what would persuade ${o.club===null?'him':'him and '+club}.${reason}`);
+}
+// take the terms they asked for
+function acceptBid(id){
+ const b=bidFor(id);if(!b||b.state!=='counter')return;
+ const next={...b,...b.ask},o=b.kind==='renew'?null:bidOffer(b);
+ if(b.kind!=='renew'&&!o){dropBid(b);return;}
+ const why=cannot(next,o);
+ if(why){b.text=why;return;}
+ conclude(Object.assign(b,b.ask),o);
+}
+function editBid(id){
+ const b=bidFor(id);if(!b)return;
+ if(b.kind==='renew')startRenew(id);else{bidOffer(b);startTalks(id);}
+}
+function withdrawBid(id){const b=bidFor(id);if(b)dropBid(b);}
+// your own player thinks about a move you have agreed to
+function playerAgrees(m){
+ const p=ownPlayer(m.offer.pid),c=G.clubs.find(c=>c.name===m.from);if(!p||!c)return true;
+ const loan=m.offer.kind==='loan',listed=loan?p.loanList:p.saleList;
+ const k=reluctance(p,divOf(c.div).tier,c.players||[],loan).m-(listed?.15:0);
+ // a club that pays more can offer him more
+ const sweet=loan?0:Math.max(0,m.offer.price/Math.max(1,value(p))-1)*.6;
+ return Math.random()<clamp(1-(k-1.05)*1.6+sweet,.05,1);
+}
+function settleMove(m){
+ const p=ownPlayer(m.offer.pid);
+ if(!p||!canLeave(p)){m.offer.state='expired';return;}
+ if(!playerAgrees(m)){
+  m.offer.state='refused';
+  send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.`);return;
+ }
+ finishMove(m,p);
+}
+// everything that is waiting, once a day
+function bidsDay(){
+ for(const b of[...bids()]){
+  if(b.state==='sent'){
+   for(const r of b.rivals)if(!r.told&&G.date>=r.day){
+    r.told=true;
+    send('transfer','Club secretary',`${r.club} bid for ${b.name}`,`${r.club} have made an offer too: ${b.kind==='loan'?'a loan fee of '+eur(r.fee):eur(r.fee)+' and about '+eur(r.pay)+' per month'}. You can raise yours before the answer comes.`,{bid:b.id});
+   }
+   if(G.date>=b.due)decide(b);
+  }else if(G.date>=b.until)dropBid(b);
+ }
+ for(const m of[...G.messages||[]])if(m.offer?.state==='thinking'&&G.date>=m.offer.due)settleMove(m);
+}
+// the season ends: whatever is still out is answered now, loans are called off
+function closeBids(){
+ for(const b of[...bids()])if(b.state==='sent'&&b.kind!=='loan'){b.rivals=[];decide(b);}
+ G.bids=[];
+ for(const m of[...G.messages||[]])if(m.offer?.state==='thinking')settleMove(m);
+}
+// the offers you have out, on the Transfers and Contracts pages
+function bidsCard(renew){
+ const list=bids().filter(b=>(b.kind==='renew')===renew);if(!list.length)return'';
+ const rows=list.map(b=>{
+  const days=Math.max(1,Math.round((b.due-today())/DAY)),money=b.kind==='renew'?`${eur(b.pay)} per month`:b.kind==='loan'?`${eur(b.fee)} loan fee`:`${eur(b.fee)} · ${eur(b.pay)} per month`;
+  const rivals=b.rivals.filter(r=>r.told).map(r=>r.club),status=b.state==='sent'?`Answer in about ${days} day${days>1?'s':''}${rivals.length?` · also bidding: ${rivals.join(', ')}`:''}`:b.text;
+  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button><button class="mini" data-bidoff="${b.id}">Withdraw</button></div></td></tr>`;
+ }).join('');
+ return`<div class="card scroll"><h2>Offers waiting <small>${list.length}</small></h2><small>Answers arrive as the days pass, in Messages.</small><table><tr><th class="left">Player</th><th>Deal</th><th>Your offer</th><th class="left">Status</th><th></th></tr>${rows}</table></div>`;
+}

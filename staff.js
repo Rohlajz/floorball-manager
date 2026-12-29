@@ -9,12 +9,22 @@ const STAFF={
  analyst:{team:'A',name:'Video analyst',stats:['Video analysis','Statistics','Opponent study','Communication'],about:'Studies your matches and opponents.',effect:q=>`${pct(starPower(q)*3)}% chance per player and match to gain intelligence`},
  scout1:{team:'Scout',name:'Scout 1',stats:['Judging ability','Judging potential','Contacts','Adaptability'],about:'Goes on scouting missions for the first team and the juniors.',effect:q=>`${q>=4?'Reaches the strongest leagues':q>=2?'Reaches one league higher':'Looks at your league and lower'}, potential range ${q>=4?'very small':q>=2?'smaller':'slightly smaller'}`},
  scout2:{team:'Scout',name:'Scout 2',stats:['Judging ability','Judging potential','Contacts','Adaptability'],about:'Goes on scouting missions for the first team and the juniors.',effect:q=>`${q>=4?'Reaches the strongest leagues':q>=2?'Reaches one league higher':'Looks at your league and lower'}, potential range ${q>=4?'very small':q>=2?'smaller':'slightly smaller'}`},
- youth:{team:'Youth',name:'Youth head coach',stats:['Working with juniors','Training','Tactics','Patience'],about:'Coaches the under-19 team.',effect:q=>`Junior development +${pct(starPower(q)*7)}%`},
+ youth:{team:'Youth',name:'Youth coach',stats:['Working with juniors','Training','Tactics','Patience'],about:'Takes charge of the under-19 team and its lineup.',effect:q=>`Picks the youth lineup · junior development +${pct(starPower(q)*7)}%`},
  yassist:{team:'Youth',name:'Youth assistant coach',stats:['Working with juniors','Training','Motivation','Communication'],about:'Gives juniors more individual attention.',effect:q=>`Junior development +${pct(starPower(q)*4)}%`},
  ygk:{team:'Youth',name:'Youth goalkeeping coach',stats:['Reflex drills','Positioning','Working with juniors','Patience'],about:'Works with junior goalkeepers.',effect:q=>`Junior goalkeeper development +${pct(starPower(q)*10)}%`},
- yfit:{team:'Youth',name:'Youth fitness coach',stats:['Strength work','Stamina work','Working with juniors','Discipline'],about:'Builds up young players.',effect:q=>`${pct(starPower(q)*3)}% chance per junior and match to improve physical condition`}
+ yfit:{team:'Youth',name:'Youth fitness coach',stats:['Strength work','Stamina work','Working with juniors','Discipline'],about:'Builds up young players.',effect:q=>`${pct(starPower(q)*3)}% chance per junior and match to improve physical condition`},
+ ydoctor:{team:'Youth',name:'Youth team doctor',stats:['Diagnosis','Treatment','Prevention','Recovery planning'],about:'Looks after recovery between matches.',effect:q=>`${pct(starPower(q)*.4)}% more lost fitness back each day`},
+ yphysio:{team:'Youth',name:'Youth physiotherapist',stats:['Massage','Stretching','Match-day care','Communication'],about:'Keeps legs fresh during games.',effect:q=>`Tiredness after a match −${pct(starPower(q))}`},
+ yanalyst:{team:'Youth',name:'Youth video analyst',stats:['Video analysis','Statistics','Opponent study','Communication'],about:'Studies matches with the juniors.',effect:q=>`${pct(starPower(q)*3)}% chance per junior and match to gain intelligence`},
+ bcoach:{team:'B',name:'B team coach',stats:['Tactics','Training','Motivation','Man management'],about:'Takes charge of your B team and its lineup.',effect:q=>`Picks the B team lineup · B team development +${pct(starPower(q)*10)}%`},
+ bassist:{team:'B',name:'B team assistant coach',stats:['Tactics','Training','Motivation','Man management'],about:'Runs B team training.',effect:q=>`B team development +${pct(starPower(q)*15)}%`},
+ bgk:{team:'B',name:'B team goalkeeping coach',stats:['Reflex drills','Positioning','Distribution','Communication'],about:'Works with the B team goalkeepers.',effect:q=>`B team goalkeeper development +${pct(starPower(q)*20)}%`},
+ bfit:{team:'B',name:'B team fitness coach',stats:['Strength work','Stamina work','Speed work','Discipline'],about:'Strength and stamina work.',effect:q=>`${pct(starPower(q)*3)}% chance per player and match to improve physical condition`},
+ bdoctor:{team:'B',name:'B team doctor',stats:['Diagnosis','Treatment','Prevention','Recovery planning'],about:'Looks after recovery between matches.',effect:q=>`${pct(starPower(q)*.4)}% more lost fitness back each day`},
+ bphysio:{team:'B',name:'B team physiotherapist',stats:['Massage','Stretching','Match-day care','Communication'],about:'Keeps legs fresh during games.',effect:q=>`Tiredness after a match −${pct(starPower(q))}`},
+ banalyst:{team:'B',name:'B team video analyst',stats:['Video analysis','Statistics','Opponent study','Communication'],about:'Studies matches with the B team.',effect:q=>`${pct(starPower(q)*3)}% chance per player and match to gain intelligence`}
 };
-const STAFF_SHARE=[.002,.004,.007,.011,.016],STARS=5;
+const STAFF_SHARE=[.004,.008,.014,.022,.032],STARS=5;
 // how many people look for each job, and about how good they are
 const CANDIDATES=[16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,93];
 // five stars are worth three points of effect
@@ -25,7 +35,7 @@ let staffTab='A';
 const staffPower=role=>starPower(G.staff?.[role]?.q||0);
 // the share of the turnover rises with the rating, faster at the top
 function staffShare(q){const x=Math.max(0,Math.min(STARS-1,q-1)),i=Math.min(STARS-2,Math.floor(x));return STAFF_SHARE[i]+(STAFF_SHARE[i+1]-STAFF_SHARE[i])*(x-i);}
-const staffWage=(q,role)=>Math.max(10,Math.round(staffShare(q)*myT()/PAY_MONTHS*(STAFF[role]?.team==='Youth'?.6:1)));
+const staffWage=(q,role)=>Math.max(10,Math.round(staffShare(q)*myT()/PAY_MONTHS*(['Youth','B'].includes(STAFF[role]?.team)?.6:1)));
 const staffWages=()=>Object.entries(G.staff||{}).reduce((s,[k,m])=>s+staffPay(k,m),0);
 // a candidate's four stats average out to his rating
 function makeStaffer(role,target){
@@ -63,44 +73,11 @@ const staffKey=(role,id)=>'staff-'+role+'-'+id;
 const candidate=(role,id)=>G.staffPool[role]?.find(c=>c.id===id);
 const staffFee=(role,q)=>Math.max(10,Math.round(staffWage(q,role)/10)*10);
 const staffPay=(role,m)=>m.wage||staffWage(m.q,role);
-function startStaffTalks(role,id){
- const c=STAFF[role]&&candidate(role,id);if(!c||brokenOff(staffKey(role,id)))return;
- const q=starsOf(c);card=null;talk={kind:'staff',role,id,q,fee:staffFee(role,q),wage:staffWage(q,role),years:'2',msg:'',tries:0};
-}
-function makeStaffOffer(){
- const{role,q,id,renew}=talk,c=renew?G.staff[role]:candidate(role,id),fee=Math.round(+talk.fee),pay=Math.round(+talk.wage);
- if(!(fee>=0)||!(pay>0)){talk.msg='Type a fee and a wage.';return;}
- if(fee>G.money){talk.msg=`The club has ${eur(Math.max(0,G.money))} to spend.`;return;}
- const length={1:1.08,2:1,3:.96}[talk.years],needFee=renew?0:Math.round(staffFee(role,q)*.9/10)*10,needPay=Math.max(10,Math.round(staffWage(q,role)*1.02*length)),no=[];
- if(fee<needFee)no.push(`He wants a signing fee of at least ${eur(needFee)}.`);
- if(pay<needPay)no.push(`He wants at least ${eur(needPay)} per month.`);
- if(no.length){
-  if(++talk.tries<3){talk.msg=`Refused. ${no.join(' ')}`;return;}
-  G.broken=G.broken||{};G.broken[staffKey(role,id)]=brokenKey();talk=null;
-  send('staff','Club secretary',`Talks with ${c.name} break off`,'Three offers were refused. You can try again after the next match.');return;
- }
- G.staff[role]={q,id,name:c.name,stats:c.stats,wage:pay,until:G.season+(+talk.years)-(renew?0:1)};
- if(fee)book('staff',fee);
- send('staff','Club secretary',renew?`${c.name} signs a new contract`:`${c.name} joins as ${STAFF[role].name.toLowerCase()}`,`${renew?'W':'Signing fee '+eur(fee)+', w'}age ${eur(pay)} per month, contract until the end of season ${G.staff[role].until}.`,{tab:'Staff',action:'Open staff'});
- talk=null;
-}
 // staff leave when their deal runs out
 function renewStaff(){
  const gone=[];
  for(const[role,m]of Object.entries(G.staff||{}))if(m.until<G.season){gone.push(`${m.name} (${STAFF[role].name.toLowerCase()})`);delete G.staff[role];}
  if(gone.length)send('staff','Club secretary',`${gone.length} staff contract${gone.length>1?'s':''} ran out`,`${gone.join(', ')} left the club. You can sign staff in Transfers.`,{tab:'Staff',action:'Open staff'});
-}
-// new terms for someone already on the staff: no signing fee, starts next season
-function renewStaffTalks(role){
- const m=G.staff[role];if(!m||m.until>G.season||brokenOff(staffKey(role,m.id)))return;
- card=null;talk={kind:'staff',renew:true,role,id:m.id,q:m.q,fee:0,wage:staffWage(m.q,role),years:'2',msg:'',tries:0};
-}
-function staffTalkCard(){
- const{role,q,id,renew}=talk,c=renew?G.staff[role]:candidate(role,id),wageAsk=staffWage(q,role);
- return talkWindow({name:c.name,sub:`${STAFF[role].name} · ${staffStars(c)}`,
-  badge:`<div class="ovr"><b>${staffRating(c)}</b><small>rating</small></div>`,
-  asks:[['Signing fee',renew?'None':eur(staffFee(role,q))],['Wage per month',eur(wageAsk)]],
-  fields:renew?[['wage','Wage per month',wageAsk]]:[['fee','Signing fee',staffFee(role,q)],['wage','Wage per month',wageAsk]],years:true});
 }
 const fireStaff=role=>{delete G.staff[role];};
 function staffTraining(p){
@@ -112,21 +89,23 @@ const staffStars=m=>`<span class="stars" title="${staffRating(m)} of 99"><i styl
 const staffGrade=m=>`${staffStars(m)} <b class="grade">${staffRating(m)}</b>`;
 const staffStats=(role,m)=>`<div class="sstats">${STAFF[role].stats.map((t,i)=>`<span>${t}<b class="${m.stats[i]>=70?'good':m.stats[i]>=50?'mid':'low'}">${m.stats[i]}</b></span>`).join('')}</div>`;
 let trTab='players',trRole='all';
+// a club without a B team has no use for its coach
+const jobs=()=>Object.entries(STAFF).filter(([k])=>STAFF[k].team!=='B'||myReserve()>=0);
 function staffPage(){
- const roles=Object.entries(STAFF).filter(([,s])=>s.team===staffTab);
+ const roles=jobs().filter(([,s])=>s.team===staffTab);
  const card=([k,s])=>{const m=G.staff[k];
   return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} ${staffGrade(m)}</b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per month${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
- return`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
- <div class="card"><h2>${staffTab==='A'?'A team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
- <div class="facs">${roles.map(card).join('')}</div>
- <div class="card"><h2>Scouts <small>work for the first team and the youth team</small></h2></div>
+ return staffBidsCard()+`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff'],['B','B team staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
+ <div class="card"><h2>${staffTab==='A'?'A team staff':staffTab==='B'?'B team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
+ ${staffTab==='B'&&myReserve()<0?`<div class="card"><p>${G.clubs[0].name} has no B team in the leagues.</p></div>`:`<div class="facs">${roles.map(card).join('')}</div>`}
+ <div class="card"><h2>Scouts <small>the same scouts serve the A team, the youth team and the B team</small></h2></div>
  <div class="facs">${Object.entries(STAFF).filter(([,s])=>s.team==='Scout').map(card).join('')}</div>`;
 }
 const transferTabs=()=>`<div class="row sub">${[['players','Players'],['staff','Staff']].map(([v,t])=>`<button data-trtab="${v}" class="${trTab===v?'on':''}">${t}</button>`).join('')}</div>`;
 function staffMarket(){
- const roles=Object.entries(STAFF).filter(([k,s])=>trRole==='all'||trRole===k||trRole===s.team);
- const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],['Scout','Scouts'],...Object.entries(STAFF).map(([k,s])=>[k,s.name])];
- return`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. All staff cost ${eur(staffWages())} per month.</small></div>
+ const roles=jobs().filter(([k,s])=>trRole==='all'||trRole===k||trRole===s.team);
+ const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],...(myReserve()>=0?[['B','B team staff']]:[]),['Scout','Scouts'],...jobs().map(([k,s])=>[k,s.name])];
+ return staffBidsCard()+`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. The better he is, the bigger the club he wants. All staff cost ${eur(staffWages())} per month.</small></div>
  <div class="card scroll"><h2>Staff</h2><table><tr><th class="left">Role</th><th class="left">Name</th><th>Stars</th><th>Rating</th><th class="left">Stats</th><th>Wage per month</th><th></th></tr>${roles.map(([k,s])=>[...G.staffPool[k]].sort((a,b)=>staffRating(b)-staffRating(a)).map(c=>{const q=starsOf(c),m=G.staff[k],mine=m&&m.id===c.id;
-  return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td>${staffStars(c)}</td><td><b class="grade">${staffRating(c)}</b></td><td class="left">${staffStats(k,c)}<small>${s.effect(q)}</small></td><td>${eur(staffWage(q,k))}</td><td>${mine?'Signed':`<button data-stalks="${k}|${c.id}" ${brokenOff(staffKey(k,c.id))?'disabled':''}>${brokenOff(staffKey(k,c.id))?'Talks broke off':'Start negotiations'}</button>`}</td></tr>`;}).join('')).join('')}</table></div>`;
+  return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td>${staffStars(c)}</td><td><b class="grade">${staffRating(c)}</b></td><td class="left">${staffStats(k,c)}<small>${s.effect(q)}</small></td><td>${eur(staffWants(k,c,'2',false).pay)}</td><td>${mine?'Signed':`<button data-stalks="${k}|${c.id}" ${brokenOff(staffKey(k,c.id))||staffInterest(c).no?'disabled':''}>${staffInterest(c).no?'Not interested':brokenOff(staffKey(k,c.id))?'Talks broke off':staffBids()[k]?.id===c.id?'Offer out':'Negotiate'}</button>`}</td></tr>`;}).join('')).join('')}</table></div>`;
 }
