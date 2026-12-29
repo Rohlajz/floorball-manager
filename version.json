@@ -1,7 +1,6 @@
 {
- "version": "2026-12-29.0229",
+ "version": "2026-12-29.0253",
  "notes": [
-  "Real substitutions: off at the bench, over the boards, next one on",
-  "The goalie stays back on free hits"
+  "Lineup and tactics changes made during a match count for that match only"
  ]
 }

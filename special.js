@@ -127,7 +127,7 @@ function plansBody(){
   ?`<div class="row sits">${normal}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>tab('spsit',k,k.replace('v',' v '),false)).join('')}</span>`).join('')}</div><small>Drag a player from the table onto a card, or one card onto another, to swap them.</small>${normalLines(myDressed())}`
   :specialCards(normal);
  const tactics=()=>`<div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(G.tactics[l])}${['mentality','press','shoot'].map(k=>`<label class="plan"><span>${TACTIC[k][0]}</span>${pickList(l,k)}</label><small>${TACTIC[k][1][G.tactics[l][k]]}</small>`).join('')}</div>`).join('')}</div>`;
- $('plans').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Squad and Lineups"><button class="close" data-shut="1" aria-label="Close">✕</button><h2>Squad and Lineups</h2><small>The match waits while this window is open.</small>
+ $('plans').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Squad and Lineups"><button class="close" data-shut="1" aria-label="Close">✕</button><h2>Squad and Lineups</h2><small>The match waits while this window is open. Changes here count for this match only.</small>
  <div class="row tabs">${tab('plantab','squad','Squad',planTab==='squad')}${tab('plantab','tactics','Tactics',planTab==='tactics')}</div>
  ${planTab==='squad'?squad():tactics()}</div>`;
  bindPlans($('plans'),specialChanged);

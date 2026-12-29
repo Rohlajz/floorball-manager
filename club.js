@@ -56,6 +56,8 @@ const ready=()=>starters().length===DRESSED&&starters().every(Boolean)&&new Set(
 
 function save(){numberAll();if(noCareer)return;try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
 function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if(!G){noCareer=choosing=true;newGame();return;}
+ // the page was left in the middle of a match
+ restorePlans();
  addFacilities();addFinance();addSkills();addLineTactics();
   // play-offs already under way take the new name of their first round
   for(const st of G.po?.stages||[])for(const s of st)if((s.name==='Round of 16'||s.name==='Předkolo')&&(s.league==='L1'||s.league==='L2'))s.name='Preliminary round';
@@ -118,10 +120,19 @@ function nextGame(){
  const higher=s.a===0;
  return{opp:higher?s.b:s.a,home:!!PATTERN[s.type][s.wa+s.wb]===higher,neutral:s.type==='bo1',series:s};
 }
+// what is changed in the match window lasts for that match only: the plans made on the Squad
+// page are set aside at the start and brought back afterwards
+const keepPlans=()=>{G.preMatch=JSON.stringify({lineup:G.lineup,tactics:G.tactics,special:G.special});};
+function restorePlans(){
+ if(!G.preMatch)return;
+ const was=JSON.parse(G.preMatch);delete G.preMatch;
+ G.lineup=was.lineup;G.tactics=was.tactics;if(was.special)G.special=was.special;else delete G.special;
+}
 function playMatch(mode){
  const next=nextGame();
  if(!ready()||!next)return;
  opp=next.opp;
+ keepPlans();
  kickOff(side(0),side(opp),true,!!next.series,next.series?.name==='Superfinále');settled=false;
  gate=0;
  if(mode==='instant'){finishNow();settle();return;}
@@ -270,6 +281,7 @@ function settle(){
  G.news=`${x>y?'Won':'Lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[opp].name}.`;
  afterMatch({players:mine,x,y,ot:overtime>0,next,money,improved:better,note:youthNews,others});
  roundMail();
+ restorePlans();
  rotateKeepers();
  save();render();
 }

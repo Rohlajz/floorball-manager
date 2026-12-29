@@ -87,7 +87,7 @@ function referee(side){
  let jersey=shirt;
  if(canvas){const map=new THREE.CanvasTexture(canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
  const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black});
- h.body.scale.setScalar(PLAYER);root.add(h.body);
+ h.body.scale.setScalar(PLAYER);root.add(h.body);h.upper.rotation.z=0;
  three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,worn:kitVersion,x:side*7,z:side*10.6,stride:0,out:false,wait:0,hit:null};
 }
 // the two referees move with the play along the whole floor, always diagonally across from each other.
@@ -132,7 +132,8 @@ function moveReferees(dt,bx,bz){
   // in the air while he crosses the boards
   const air=Math.max(0,Math.sin(clamp((Math.abs(r.z)-11.3)/1.6,0,1)*Math.PI));
   const swing=Math.sin(r.stride)*Math.min(.6,go/Math.max(step,.001)/8);
-  r.legs.forEach((leg,n)=>{leg.rotation.z=air>.05?air*(n?.5:.9):swing*(n?-1:1);});
+  // standing tall: straight legs, the knee folding only as it swings through or clears the boards
+  r.legs.forEach((leg,n)=>{const s=n?-1:1;leg.rotation.z=air>.05?air*(n?.5:.9):swing*s;r.knees[n].rotation.z=air>.05?-air*.9:-Math.max(0,Math.cos(r.stride)*s)*Math.min(.7,Math.abs(swing)*1.4);});
   r.root.position.set(r.x,air*1.1,r.z);
   // he keeps his eyes on the ball
   r.root.rotation.y=-Math.atan2(bz-r.z,bx-r.x);
@@ -195,6 +196,13 @@ function drawView(dt){
    // leaning lowers the shoulders a little: raise the arms by as much
    f.hold.position.y=f.hold.userData.y+.015+2.25*(1-Math.cos(f.body.rotation.z));
   }
+  // the whole body goes with a deke: first to the side he shows, then across
+  if(!p.gk){
+   const dk=p.deke&&ball.owner===p?p.deke.lean*(p.t?-1:1):0;
+   f.sway=(f.sway||0)+(dk-(f.sway||0))*Math.min(1,dt*11*Math.max(1,speed));
+   f.body.rotation.x=f.sway*.27;
+   if(dk)f.knees.forEach((k,n)=>{if((n?-1:1)*f.sway>0)k.rotation.z-=Math.abs(f.sway)*.45;});
+  }
   // the goalkeeper throws himself towards a shot coming his way
   if(p.gk){
    // a shot on its way: he slides across on his knees and puts a hand or a leg to it
@@ -203,24 +211,31 @@ function drawView(dt){
    const when=coming&&Math.abs(ball.vx)>60?(p.x-ball.x)/ball.vx:-1,need=when>0?ball.y+ball.vy*when-p.y:0;
    const aim=p.save?p.save.side*(p.save.reach??.7):when>0?clamp(need*p.fx/55,-1,1):0;
    const high=p.save?p.save.high:coming&&(ball.h||0)+(ball.vh||0)*.1>.55;
-   const quick=Math.min(1,dt*(aim?13:6)*Math.max(1,speed));
+   // down fast, up again more slowly
+   const quick=Math.min(1,dt*(aim?13:4.5)*Math.max(1,speed));
    f.dive+=(aim-f.dive)*quick;f.high+=((high?1:0)-f.high)*quick;
    const out=Math.abs(f.dive),way=f.dive<0?0:1;
    f.body.rotation.x=f.dive*.24;
    // off the floor when he has to jump for it
    f.jump+=((p.save?.jump?.45:0)-f.jump)*Math.min(1,dt*10*Math.max(1,speed));
    if(p.save?.jump)f.body.rotation.x=f.dive*.55;
-   f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.16+f.jump,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
+   // with a man bearing down on him he crouches forward, hands ready
+   const set=!coming&&!p.save&&ball.owner&&ball.owner.t!==p.t&&dist(p,ball)<230;
+   f.set=(f.set||0)+((set?1:0)-(f.set||0))*Math.min(1,dt*7*Math.max(1,speed));
+   // trunk and head go after the ball: up for a high one, over it for a low one
+   if(f.upper){f.upper.rotation.z=-.16*f.set-(1-f.high)*out*.24+f.high*out*.08;f.upper.rotation.x=f.dive*.22;f.upper.rotation.y=-f.dive*.28;}
+   if(f.neck){const d=-Math.atan2(ball.y-p.y,ball.x-p.x)-f.angle,look=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1,1);f.neck.rotation.y+=(look-f.neck.rotation.y)*Math.min(1,dt*10*Math.max(1,speed));}
+   f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.26+f.jump,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
    f.limbs.arms.forEach((g,k)=>{
     const s=k?1:-1,near=k===way?out:0,other=k===way?0:out;
     // the near hand goes to the ball, up or down; the other one comes across to help
-    g.rotation.set(-s*near*(f.high*1.25-(1-f.high)*.5),-s*near*.75+s*other*.45,near*f.high*.3);
-    g.scale.setScalar(1+near*.14);
+    g.rotation.set(-s*near*(f.high*1.45-(1-f.high)*.6)-s*f.set*.22,-s*near*.8+s*other*.5,near*f.high*.45+f.set*.12);
+    g.scale.setScalar(1+near*.2);
    });
    f.limbs.legs.forEach((g,k)=>{
     const s=k?1:-1,near=k===way?out*(1-f.high*.7):0;
     // for a low ball the leg on that side shoots out along the floor
-    g.rotation.set(0,-s*near*.95,0);g.scale.set(1+near*.1,1,1+near*.3);
+    g.rotation.set(0,-s*near*1.1,0);g.scale.set(1+near*.14,1,1+near*.4);
    });
    // on his feet with the ball, and while he walks off to the bench or back to his goal
    const running=p.leaving||p.coming,stands=running||ball.owner===p&&p.hold>.45||p.swing>0;
