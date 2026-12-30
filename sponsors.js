@@ -89,5 +89,5 @@ const sponsorMailBody=m=>m.sponsors!==G.season?'<small>These offers have ended.<
 function sponsorTable(){
  updateSponsors();
  return`<div class="card scroll"><h2>Sponsors <small>made-up companies</small></h2><table><tr><th class="left">Sponsor</th><th class="left">Type</th><th class="left">Deal</th><th>Per month</th><th>Win bonus</th><th>Signing bonus</th><th>Ends after</th><th>This season</th></tr>${SPONSOR_SLOTS.map(([k,label])=>{const d=signedDeal(k);
-  return d?`<tr><td class="left"><b>${d.name}</b></td><td class="left">${label}</td><td class="left">${SPONSOR_TYPES[d.type].name}</td><td class="cin">${eur(d.perMonth*leagueRate(d))}</td><td class="${d.win?'cin':''}">${d.win?eur(d.win*leagueRate(d)):'–'}</td><td class="${d.bonus?'cin':''}">${d.bonus?eur(d.bonus):'–'}</td><td>season ${d.until}</td><td class="cin">${eur(d.earned)}</td></tr>`:'';}).join('')}</table></div>`;
+  return d?`<tr><td class="left"><b>${d.name}</b></td><td class="left">${label}</td><td class="left">${SPONSOR_TYPES[d.type].name}</td><td class="cin">${eur(d.perMonth*leagueRate(d))}</td><td class="${d.win?'cin':''}">${d.win?eur(d.win*leagueRate(d)):'–'}</td><td class="${d.bonus?'cin':''}">${d.bonus?eur(d.bonus):'–'}</td><td>season ${seasonName(d.until)}</td><td class="cin">${eur(d.earned)}</td></tr>`:'';}).join('')}</table></div>`;
 }

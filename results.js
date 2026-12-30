@@ -63,7 +63,7 @@ function seasonLine(p){
  return p.ls;
 }
 // the fifteen skaters and first goalkeeper who take part, as in a match that is played out
-const turnout=i=>(i&&i===myReserve()?matchLineup('b'):i?buildLines(G.clubs[i].players||[]):starters()).slice(0,GK1+1).filter(Boolean);
+const turnout=i=>(i&&i===myReserve()?matchLineup('b'):i?buildLines(clubFit(i)):starters()).slice(0,GK1+1).filter(Boolean);
 function draw(pool,weight){
  let r=Math.random()*pool.reduce((s,p)=>s+weight(p),0);
  return pool.find(p=>(r-=weight(p))<=0)||pool.at(-1);
@@ -136,3 +136,41 @@ function statsTable(d){
  return`<div class="card scroll"><h2>${d.name}: player statistics</h2><small>The top 100 players, league games this season, play-off included. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.</small>
  ${rows.length?`<table class="stats"><tr><th>#</th><th class="left">Player</th>${head('gp','GP','Matches played')}${head('g','G','Goals')}${head('a','A','Assists')}${head('pts','PTS','Points')}${head('pim','PIM','Penalty minutes')}</tr>${rows.map((r,n)=>`<tr class="${r.i?'':'me'}"><td>${n+1}.</td><td class="left"><span class="who"><span title="${G.clubs[r.i].name}">${crest(G.clubs[r.i].name,16)}</span> <button class="name" data-card="${r.p.id}">${r.p.name}</button></span></td><td>${r.gp}</td><td>${r.g}</td><td>${r.a}</td><td><b>${r.g+r.a}</b></td><td>${r.pim}</td></tr>`).join('')}</table>`:'<p>No matches played yet.</p>'}</div>`;
 }
+
+// Real finishing places of the last five seasons, for the fans mood at the start of a career.
+// Per season: [league tier, place]; 0 is 2025/26 and 4 is 2021/22. Only what was found is listed
+// (Czech and English Wikipedia and ceskyflorbal.cz, read 29 December 2026). Some are regular-season places.
+const PAST={
+ 'Florbal MB':{0:[1,1],1:[1,1],2:[1,2],3:[1,3],4:[1,1]},
+ 'Tatran Střešovice':{0:[1,2],1:[1,2],2:[1,1],3:[1,1],4:[1,2]},
+ '1. SC Vítkovice':{0:[1,5],1:[1,4],2:[1,3],3:[1,2],4:[1,3]},
+ 'Florbal Vary Bohemians':{0:[1,3]},'ACEMA Sparta Praha':{0:[1,4],1:[1,5]},'FAT PIPE Florbal Chodov':{0:[1,6]},
+ 'Kanonýři Kladno':{0:[1,7],2:[2,1]},'BA Sokoli Pardubice':{0:[1,8],2:[1,13]},'FBC Ostrava':{0:[1,9]},
+ 'FBC Česká Lípa':{0:[1,10]},'FBC Liberec':{0:[1,11],1:[1,6]},'Hattrick Brno':{0:[1,12],1:[2,1],2:[2,9]},
+ 'Florbal Ústí':{0:[1,12],1:[2,2],2:[2,3]},'Bulldogs Brno':{0:[2,3],1:[1,14],2:[2,2]},
+ 'TJ Sokol Královské Vinohrady':{0:[1,14]},
+ 'ASK Orka Stará Boleslav':{0:[2,1],1:[2,12]},'Torpedo Havířov':{0:[2,2],1:[2,7],2:[3,2]},
+ 'Florbal Respect Hradec Králové':{1:[2,3]},'Panthers Otrokovice':{1:[2,4],3:[1,14],4:[1,10]},
+ 'TJ Znojmo':{1:[2,5]},'BUTCHIS':{1:[2,6],2:[1,14]},'FBC Vikings Kopřivnice':{1:[2,9],2:[3,1]},
+ 'FBŠ Slavia Plzeň':{1:[2,10]},'FBS Olomouc':{1:[3,2]},'Asper Šumperk':{1:[3,1]},
+ 'Zlín Lions':{0:[3,1],2:[3,3]},'Wizards Praha 10':{0:[3,1]},
+ 'GMS Florbal Chomutov':{0:[2,13],1:[2,8]},'Sokol Brno I Gullivers':{0:[2,12],1:[2,11]},
+ 'FbC Lišky Písek':{0:[2,14],1:[3,1]},'Florbal Primátor Náchod':{0:[3,2],1:[2,13]},
+ 'FBC Štíři České Budějovice':{1:[2,14]},'FAT PIPE Start98':{1:[3,2]},'Panthers Praha':{1:[3,3]},
+ 'Florbal TJ Kobylisy':{1:[3,5]},'FBC Intevo Třinec':{0:[3,3],1:[3,3]},
+ 'TROOPERS':{0:[3,4]},'Spartak Pelhřimov':{0:[3,5]},'FBC Přerov':{0:[3,6]},
+};
+// Regular-season records of some of those seasons: [won, lost, goals for, goals against, points].
+// Overtime and shootout results count as won or lost. null where the table did not show it clearly.
+const PAST_STATS={
+ 'Florbal MB':{0:[26,0,312,98,76],1:[23,3,269,104,69],2:[20,6,304,117,61]},
+ 'Tatran Střešovice':{0:[21,5,215,114,61],1:[null,null,203,109,61],2:[21,5,218,101,63],3:[26,0,253,75,78]},
+ '1. SC Vítkovice':{0:[15,11,147,132,48],1:[null,null,166,132,54],2:[20,6,213,125,60],3:[21,5,229,106,63]},
+ 'Florbal Vary Bohemians':{0:[22,4,281,143,68]},'ACEMA Sparta Praha':{0:[19,7,194,122,56],1:[null,null,173,120,49]},
+ 'Florbal Ústí':{1:[20,6,161,98,57],2:[19,7,145,100,55]},'Hattrick Brno':{1:[19,7,172,126,56],2:[13,13,132,122,37]},
+ 'TJ Znojmo':{1:[17,9,173,121,52]},'Florbal Respect Hradec Králové':{1:[18,8,207,162,52]},'BUTCHIS':{1:[17,9,158,122,49]},
+ 'Panthers Otrokovice':{1:[14,12,146,131,41]},'Torpedo Havířov':{0:[15,11,97,97,42],1:[null,null,125,132,37]},
+ 'ASK Orka Stará Boleslav':{0:[19,7,171,116,56],1:[null,null,117,160,25]},'FBC Štíři České Budějovice':{1:[null,null,106,198,17]},
+ 'Zlín Lions':{0:[20,2,170,113,59]},'Florbal Primátor Náchod':{0:[17,5,137,102,52]},'FBC Intevo Třinec':{0:[16,6,167,121,49]},
+ 'TROOPERS':{0:[13,9,142,106,39]},'Spartak Pelhřimov':{0:[13,9,121,114,36]},'FBC Přerov':{0:[11,11,120,142,32]},
+};

@@ -58,7 +58,7 @@ function setupKits(teams,home){
 }
 // the dots and lines of the scoreboard follow the shirts
 function kitColours(){
- matchKits.sides.forEach((s,t)=>$('match').style?.setProperty('--t'+t,s.out.body));
+ matchKits.sides.forEach((s,t)=>{for(const id of['match','report'])$(id).style?.setProperty('--t'+t,s.out.body);});
 }
 // the wearer's name and number printed onto the shirt of a kit picture
 function stampShirt(shirt,name,label,p){

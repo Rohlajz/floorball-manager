@@ -243,6 +243,7 @@ function human(o){
  }else for(const s of[-1,1]){
   const from=shoulder(s);
   if(keeper){const g=joint(from);arm(g,v3(0,0,0),v3(.16,hip+.36,s*.74).sub(from),v3(.6,hip+.18,s*.72).sub(from),o);limbs.arms.push(g);}
+  else if(o.signals){const g=joint(from);arm(g,v3(0,0,0),v3(-.02,hip+.28,s*.48).sub(from),v3(.06,hip-.1,s*.48).sub(from),o);limbs.arms.push(g);}
   else if(sit)arm(body,from,v3(.12,hip+.3,s*.45),v3(.56,hip+.2,s*.24),o);
   else arm(body,from,v3(-.02,hip+.28,s*.48),v3(.06,hip-.1,s*.48),o);
  }

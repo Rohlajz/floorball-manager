@@ -16,6 +16,13 @@ function setCurrency(c){if(!CURRENCIES[c])return;currency=c;try{localStorage.set
 const eurValue=n=>Math.round(n/MONEY*CURRENCIES[currency].rate*100)/100;
 const eur=n=>{let v=eurValue(n);v=Math.abs(v)<1000?Math.round(v*100)/100:Math.round(v);return v.toLocaleString('cs-CZ',{minimumFractionDigits:Number.isInteger(v)?0:2})+'\u00a0'+curSign();};
 // a typed number of euros, back in the game's units
+// text written earlier keeps its own currency: show its amounts in the one chosen now
+const MONEY_TEXT=/(-?\d+(?:[\u00a0\u202f]\d{3})*(?:,\d{1,2})?)\u00a0(€|Kč|\$)/g;
+const recur=s=>String(s).replace(MONEY_TEXT,(all,num,sign)=>{
+ if(sign===curSign())return all;
+ const from=Object.values(CURRENCIES).find(c=>c.sign===sign),v=+num.replace(/[\u00a0\u202f]/g,'').replace(',','.');
+ return eur(Math.round(v/from.rate*MONEY));
+});
 const fromEur=v=>v===''?'':String(Math.round(+v/CURRENCIES[currency].rate*MONEY));
 const INCOME={tickets:'Tickets',sponsors:'Sponsors',grants:'Grants and member fees',shop:'Fan shop',prize:'Prize money',sales:'Player sales',cup:'Czech Cup prize money',goal:'Chairman\'s bonus'};
 const COSTS={wages:'Player wages',running:'Hall, travel and referees',staff:'Staff wages',scouting:'Scouting trips',buys:'Signings',upgrades:'Facility upgrades',upkeep:'Facility upkeep'};

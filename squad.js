@@ -81,7 +81,7 @@ function lineCard(label,slot,team){
  const gk=slot>=GK1,now=(team?team.list:G.squad).find(p=>p.id===(team?team.ids:G.lineup)[slot]);
   // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
-  return`<div class="slot pcard${now?'':' vacant'}" data-drop="${slot}"${team?` data-team="${team.kind}"`:''}${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}${team?.mine?.[slot]!==undefined?'<small class="ok">✔ your pick</small>':''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
+  return`<div class="slot pcard${now?'':' vacant'}${isOut(now)?' hurt':''}" data-drop="${slot}"${team?` data-team="${team.kind}"`:''}${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}${team?.mine?.[slot]!==undefined?'<small class="ok">✔ your pick</small>':''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
  }
 function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
@@ -105,7 +105,7 @@ function setSlot(slot,id){
 let drag=null;
 const fits=(p,slot)=>p.gk===(slot>=GK1);
 // each lineup takes players of its own squad only
-const takes=(el,p)=>fits(p,+el.dataset.drop)&&(el.dataset.team?teamList(el.dataset.team):G.squad).includes(p);
+const takes=(el,p)=>!isOut(p)&&fits(p,+el.dataset.drop)&&(el.dataset.team?teamPool(el.dataset.team):G.squad).includes(p);
 // While a player is held near the top or bottom of the screen (or of the match window) it scrolls,
 // faster the closer to the edge. On a phone the menu stays on top, so the upper zone starts under it.
 function edgeScroll(){
@@ -157,7 +157,7 @@ if(document.addEventListener){
    if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;
    drag.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{className:'ghost',textContent:drag.number?'':`${tagName(drag.p)} · ${drag.p.pos}${drag.p.gk?'':' '+drag.p.hand} · ${rating(drag.p)}`}));
    // a number being moved is just its shirt
-   if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num);}
+   if(drag.number){drag.ghost.className='ghost num shirtghost';drag.ghost.innerHTML=shirt(drag.p.num,drag.p.gk);}
    // show where this player can go
    if(!drag.number)document.querySelectorAll(drag.sp?'[data-spdrop]':'[data-drop]').forEach(s=>{if(drag.sp||takes(s,drag.p))s.classList.add('open');});
    drag.timer=setInterval(edgeScroll,30);

@@ -3,7 +3,7 @@ const bids=()=>G.bids||(G.bids=[]);
 const bidFor=id=>bids().find(b=>b.id===id);
 const dropBid=b=>{G.bids=bids().filter(x=>x!==b);};
 // money and places already promised to offers that are waiting for an answer
-const sentBids=skip=>bids().filter(b=>b.state==='sent'&&b.id!==skip);
+const sentBids=skip=>bids().filter(b=>(b.state==='sent'||b.state==='agreed')&&b.id!==skip);
 const heldFees=skip=>sentBids(skip).reduce((s,b)=>s+(b.fee||0),0);
 const heldWages=skip=>sentBids(skip).reduce((s,b)=>{const p=b.kind==='renew'&&ownPlayer(b.id);return s+(p?Math.max(0,b.pay-wage(p)):b.pay);},0);
 const heldPlaces=(skip,kind)=>sentBids(skip).filter(b=>b.kind!=='renew'&&(!kind||b.kind===kind)).length;
@@ -119,7 +119,8 @@ function joinRival(o,offer){
  if(weak)to.players[to.players.indexOf(weak)]=p;else to.players.push(p);
  numberAll();
  send('transfer','Club secretary',`${p.name} chooses ${to.name}`,`${tagName(p)} ${o.type==='loan'?'goes on loan to':'joins'} ${to.name}. Their offer suited him better than ours.`);
- headline('Transfers',`${to.name} sign ${p.name}`,`${G.clubs[0].name} miss out.`);
+ headline('Transfers',`${to.name} sign ${p.name}`,`${G.clubs[0].name} miss out.`,
+  [`${p.name} is ${p.age} years old and has a rating of ${rating(p)}.`,o.type==='loan'?'He joins them on loan.':'He joins them on a transfer.']);
 }
 // why an agreed deal can no longer go through
 function cannot(b,o){
@@ -137,7 +138,26 @@ function conclude(b,o){
  if(b.kind==='renew'){
   const p=ownPlayer(b.id);p.salary=b.pay;p.until=Math.max(contractEnd(p),seasonYear())+(+b.years);
   send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(b.pay)} per month, until ${p.until}.`);
- }else signPlayer(o,b.fee,b.pay,b.kind==='loan'?0:+b.years);
+ }else agreeBid(b,o);
+}
+// everybody has said yes: one last word from you completes the move
+const CONFIRM_DAYS=14;
+function agreeBid(b,o){
+ Object.assign(b,{state:'agreed',ask:null,rivals:[],until:G.date+CONFIRM_DAYS*DAY,text:'Everyone has agreed. Waiting for your confirmation.'});
+ // a free agent may have gone from the list by the time you answer
+ if(o.club===null)b.player=o.p;
+ bids().push(b);
+ const fee=b.kind==='loan'?'Loan fee':o.club===null?'Signing fee':'Transfer fee';
+ send('transfer','Club secretary',`Confirm the move: ${b.name}`,`<p><span>Everyone has agreed on the deal for ${b.name}.</span> <span>${fee}: ${eur(b.fee)}.</span> <span>Wage per month: ${eur(b.pay)}.</span></p><p><span>Press Confirm move to complete it. The deal holds for 14 days.</span></p>`,{bid:b.id});
+}
+function confirmBid(b){
+ let o=bidOffer(b);
+ if(!o&&b.kind==='free'&&b.player)o={p:b.player,type:'free',club:null};
+ if(!o){const i=G.clubs.findIndex((c,i)=>i&&c.players?.some(q=>q.id===b.id));if(i>0)o={p:G.clubs[i].players.find(q=>q.id===b.id),type:b.kind,club:i};}
+ dropBid(b);
+ const why=o?cannot(b,o):'He is no longer available.';
+ if(why){send('transfer','Club secretary','A deal falls through',`${why} The move for ${b.name} is off.`);return;}
+ signPlayer(o,b.fee,b.pay,b.kind==='loan'?0:+b.years);
 }
 function renewWants(p,years,mood){
  const length=LONG_DEAL[years]*(p.age>31&&years>=3?.95:1),l=loyalty(p);
@@ -172,7 +192,8 @@ function decide(b){
 }
 // take the terms they asked for
 function acceptBid(id){
- const b=bidFor(id);if(!b||b.state!=='counter')return;
+ const b=bidFor(id);if(b?.state==='agreed')return confirmBid(b);
+ if(!b||b.state!=='counter')return;
  const next={...b,...b.ask},o=b.kind==='renew'?null:bidOffer(b);
  if(b.kind!=='renew'&&!o){dropBid(b);return;}
  const why=cannot(next,o);
@@ -200,7 +221,17 @@ function settleMove(m){
   m.offer.state='refused';
   send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.`);return;
  }
- finishMove(m,p);
+ m.offer.state='agreed';
+ const loan=m.offer.kind==='loan';
+ send('transfer','Club secretary',`Confirm the move: ${p.name}`,`<p><span>${p.name} has agreed to join ${m.from}.</span>${loan?'':` <span>You receive ${eur(m.offer.price)}.</span>`}</p><p><span>Press Confirm move to complete it.</span></p>`,{move:m.id});
+}
+// your last word on a player leaving
+function confirmMove(id,yes){
+ const m=G.messages.find(m=>m.id===id);if(!m||m.offer?.state!=='agreed')return;
+ const p=ownPlayer(m.offer.pid);
+ if(!yes)m.offer.state='declined';
+ else if(!p||!canLeave(p))m.offer.state='expired';
+ else finishMove(m,p);
 }
 // everything that is waiting, once a day
 function bidsDay(){
@@ -211,6 +242,10 @@ function bidsDay(){
     send('transfer','Club secretary',`${r.club} bid for ${b.name}`,`${r.club} have made an offer too: ${b.kind==='loan'?'a loan fee of '+eur(r.fee):eur(r.fee)+' and about '+eur(r.pay)+' per month'}. You can raise yours before the answer comes.`,{bid:b.id});
    }
    if(G.date>=b.due)decide(b);
+  }else if(b.state==='agreed'){
+   // one carried over from last season starts its five days now
+   b.until=b.until||G.date+CONFIRM_DAYS*DAY;
+   if(G.date>=b.until){dropBid(b);send('transfer','Club secretary',`The deal for ${b.name} has lapsed`,'It was not confirmed in time.');}
   }else if(G.date>=b.until)dropBid(b);
  }
  for(const m of[...G.messages||[]])if(m.offer?.state==='thinking'&&G.date>=m.offer.due)settleMove(m);
@@ -218,7 +253,7 @@ function bidsDay(){
 // the season ends: whatever is still out is answered now, loans are called off
 function closeBids(){
  for(const b of[...bids()])if(b.state==='sent'&&b.kind!=='loan'){b.rivals=[];decide(b);}
- G.bids=[];
+ G.bids=bids().filter(b=>b.state==='agreed'&&b.kind!=='loan');for(const b of G.bids)b.until=0;
  for(const m of[...G.messages||[]])if(m.offer?.state==='thinking')settleMove(m);
 }
 // the offers you have out, on the Transfers and Contracts pages
@@ -227,7 +262,7 @@ function bidsCard(renew){
  const rows=list.map(b=>{
   const days=Math.max(1,Math.round((b.due-today())/DAY)),money=b.kind==='renew'?`${eur(b.pay)} per month`:b.kind==='loan'?`${eur(b.fee)} loan fee`:`${eur(b.fee)} · ${eur(b.pay)} per month`;
   const rivals=b.rivals.filter(r=>r.told).map(r=>r.club),status=b.state==='sent'?`Answer in about ${days} day${days>1?'s':''}${rivals.length?` · also bidding: ${rivals.join(', ')}`:''}`:b.text;
-  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button><button class="mini" data-bidoff="${b.id}">Withdraw</button></div></td></tr>`;
+  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-bidok="${b.id}">Confirm move</button>`:`<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-bidoff="${b.id}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
  }).join('');
  return`<div class="card scroll"><h2>Offers waiting <small>${list.length}</small></h2><small>Answers arrive as the days pass, in Messages.</small><table><tr><th class="left">Player</th><th>Deal</th><th>Your offer</th><th class="left">Status</th><th></th></tr>${rows}</table></div>`;
 }

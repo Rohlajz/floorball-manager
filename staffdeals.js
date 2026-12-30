@@ -60,7 +60,7 @@ function concludeStaff(b){
  if(tooDear(b.role,b.fee,b.pay)){staffNote('A staff deal falls through',`The finances can no longer carry ${b.name}.`);return;}
  G.staff[b.role]={q:starsOf(c),id:b.id,name:c.name,stats:c.stats,wage:b.pay,until:G.season+(+b.years)-(b.renew?0:1)};
  if(b.fee)book('staff',b.fee);
- staffNote(b.renew?`${c.name} signs a new contract`:`${c.name} joins as ${role}`,`${b.renew?'W':'Signing fee '+eur(b.fee)+', w'}age ${eur(b.pay)} per month, contract until the end of season ${G.staff[b.role].until}.`);
+ staffNote(b.renew?`${c.name} signs a new contract`:`${c.name} joins as ${role}`,`${b.renew?'W':'Signing fee '+eur(b.fee)+', w'}age ${eur(b.pay)} per month, contract until the end of season ${seasonName(G.staff[b.role].until)}.`);
 }
 function decideStaff(b){
  const c=staffPerson(b.role,b.id,b.renew);if(!c)return dropStaffBid(b);

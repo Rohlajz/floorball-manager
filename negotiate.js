@@ -18,6 +18,8 @@ function startTalks(id){
  const o=offers().find(o=>o.p.id===id);if(!o||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
  // an offer already out is where the talks start from
  const b=bidFor(id),had=b&&(b.ask||b);
+ // agreed already: all that is left is your confirmation
+ if(b?.state==='agreed'){const m=G.messages.find(m=>m.bid===id);card=null;tab='Messages';msgFilter='all';if(m)openMsg=m.id;return;}
  card=null;talk={id,fee:had?had.fee:o.price,wage:had&&o.type!=='loan'?had.pay:offerWage(o),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
 // the longer the deal, the less a month it takes
@@ -80,15 +82,42 @@ function renewTalkCard(){
  return talkWindow({name:p.name,sub:`${POSNAME[p.pos]} · ${p.age} · new contract · <button class="name" data-card="${p.id}"><u>Player card</u></button>`,badge:`<div class="ovr"><b>${rating(p)}</b><small>overall</small></div>`,
   asks:[['Current wage',eur(wage(p))],['Player expects',eur(hopes)+' per month']],fields:[['wage','Wage per month',Math.max(hopes,wage(p))]],years:true,extra:interestBox(w.m,w.why),send:'Send offer'});
 }
+// what you offered the last time, while the talks are still open
+function previousOffer(){
+ if(!talk)return null;
+ let b;
+ if(talk.kind==='staff'){b=staffBids()[talk.role];if(b&&b.id!==talk.id)b=null;}
+ else{
+  b=bidFor(talk.id);
+  // a price for a transfer says nothing about a loan
+  const kind=talk.kind==='renew'?'renew':offers().find(o=>o.p.id===talk.id)?.type;
+  if(b&&b.kind!==kind)b=null;
+ }
+ return b?{fee:b.fee,wage:b.pay,years:b.years}:null;
+}
+// how far the figure in the box is from the last offer
+function changeText(key){
+ const was=previousOffer();if(!was||talk[key]===''||!Number.isFinite(+talk[key]))return'';
+ const d=Math.round(+talk[key])-was[key];
+ return d?`<b class="${d>0?'up':'down'}">${d>0?'+':'−'}${eur(Math.abs(d))}</b> <span>compared with your previous offer</span>`:'<span>Same as your previous offer</span>';
+}
 // the negotiation window, shared by players and staff
+// what one tap of an arrow adds: a round figure, about a twentieth of the sum in question
+function arrowStep(value){
+ const want=Math.max(1,value/20),unit=10**Math.floor(Math.log10(want));
+ return[1,2,2.5,5,10].map(m=>m*unit).filter(v=>Number.isInteger(v)&&v<=want*1.3).pop()||1;
+}
 const initials=name=>name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
 function talkWindow({name,sub,badge,asks,fields,years,note,deals='',extra='',send:label='Make offer'}){
  const slider=([key,label,ask])=>{const top=eurValue(Math.max(10,ask*2,+talk[key]||0)),step=Math.max(.05,Math.round(top/200*20)/20),shown=talk[key]===''?'':eurValue(+talk[key]);
-  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="any" inputmode="decimal" data-talk="${key}" value="${shown}"><span>${curSign()}</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider"></div>`;};
+  return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="${arrowStep(eurValue(Math.max(10,ask)))}" inputmode="decimal" data-talk="${key}" value="${shown}"><span>${curSign()}</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider">${was?`<small class="change" data-change="${key}">${changeText(key)}</small>`:''}</div>`;};
+ const was=previousOffer(),names={fee:'Previous fee',wage:'Previous wage'};
+ const before=was?`<div class="asks lastoffer">${fields.map(([key])=>`<div><small>${names[key]}</small><b>${eur(was[key])}${key==='wage'?' <small>per month</small>':''}</b></div>`).join('')}${years?`<div><small>Previous contract</small><b><span>${was.years} season${was.years==='1'?'':'s'}</span></b></div>`:''}</div>`:'';
  const left=3-talk.tries;
  return`<div class="shade" data-close="1"><div class="talk" role="dialog" aria-label="Negotiations with ${name}">
  <div class="thead"><span class="avatar">${initials(name)}</span><div><h2>${name}</h2><small>${sub}</small></div>${badge}<button class="tclose" data-close="1" aria-label="Close">×</button></div>
  <div class="tbody">${deals}<div class="asks">${asks.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
+ ${before}
  ${fields.map(slider).join('')}
  ${years?`<div class="tfield"><label>Contract length (seasons)</label><div class="seg">${['1','2','3','4','5'].map(y=>`<button data-years="${y}" class="${talk.years===y?'on':''}" aria-pressed="${talk.years===y}">${y}</button>`).join('')}</div></div>`:`<small>${note}</small>`}
  ${talk.msg?`<div class="tmsg" role="status">${talk.msg}</div>`:''}

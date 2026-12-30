@@ -74,7 +74,8 @@ function cupResolve(){
  if(slot===CUP_FINAL){
   if(!c.games[slot][0])return;
   c.champion=cupWinner(c.games[slot][0]);
-  headline('Czech Cup',`${G.clubs[c.champion].name} win the Czech Cup`,`The final in Prostějov finished ${c.games[slot][0].x}:${c.games[slot][0].y}.`);
+  headline('Czech Cup',`${G.clubs[c.champion].name} win the Czech Cup`,`The final in Prostějov finished ${c.games[slot][0].x}:${c.games[slot][0].y}${otMark(c.games[slot][0].ot?'OT':'')}`,
+   [`${G.clubs[c.games[slot][0].a].name} played ${G.clubs[c.games[slot][0].b].name} in the final.`,'The cup holders are the pride of their town tonight.']);
   return;
  }
  if(c.slot>=3){

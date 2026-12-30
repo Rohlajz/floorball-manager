@@ -94,7 +94,7 @@ const jobs=()=>Object.entries(STAFF).filter(([k])=>STAFF[k].team!=='B'||myReserv
 function staffPage(){
  const roles=jobs().filter(([,s])=>s.team===staffTab);
  const card=([k,s])=>{const m=G.staff[k];
-  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} ${staffGrade(m)}</b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per month${m.until?` · contract until season ${m.until}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
+  return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} ${staffGrade(m)}</b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per month${m.until?` · contract until season ${seasonName(m.until)}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
  return staffBidsCard()+`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff'],['B','B team staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
  <div class="card"><h2>${staffTab==='A'?'A team staff':staffTab==='B'?'B team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
  ${staffTab==='B'&&myReserve()<0?`<div class="card"><p>${G.clubs[0].name} has no B team in the leagues.</p></div>`:`<div class="facs">${roles.map(card).join('')}</div>`}

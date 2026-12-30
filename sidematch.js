@@ -1,0 +1,113 @@
+// ---- B team and youth team matches: each is played on its own day ----
+// You may watch one when nothing higher is on that day: the main team comes first, then the
+// youth team, then the B team. A match nobody watches is played when its day is over.
+// G.side holds results not yet put into the tables (res) and matches still to be played
+// although the rest of their round is over (wait)
+const sideState=()=>G.side?.season===G.season?G.side:(G.side={season:G.season,res:{},wait:{}});
+// called while a round is worked out: the result already played, 'wait' for a match on a
+// later day, or nothing when it is to be settled now
+function sideTake(kind,k,opp,home,date){
+ const s=sideState(),key=kind+k,done=s.res[key];
+ if(done){delete s.res[key];return done;}
+ if(date>G.date){s.wait[key]={kind,k,opp,home,date};return'wait';}
+ return null;
+}
+// which of the two leagues there is; a B team in your own division plays with your round
+const sideRuns=kind=>kind==='youth'?!!G.jr:myReserve()>=0&&G.clubs[myReserve()].div!==G.clubs[0].div;
+const youthWaiting=()=>Object.values(sideState().wait).some(w=>w.kind==='youth');
+// the date of one of your matches in the B or youth league
+const sideDate=(kind,k)=>sideMatches(kind).find(m=>!m.po&&m.k===k)?.date??0;
+// puts a finished match of yours into the tables; x is your score
+function sideRecord(kind,k,opp,home,{x,y,ot}){
+ if(kind==='b'){
+  const b=myReserve(),[h,a,f,g]=home?[b,opp,x,y]:[opp,b,y,x];
+  record(h,a,f,g,ot);logGame(h,a,f,g,ot);creditGame(h,f);creditGame(a,g);
+  return;
+ }
+ for(const[c,f,g]of[[G.clubs[0].yt,x,y],[G.clubs[opp].yt,y,x]]){c.p++;c.gf+=f;c.ga+=g;if(f>g){ot?c.ow++:c.w++;c.pts+=ot?2:3}else{ot?c.ol++:c.l++;c.pts+=ot?1:0}}
+ (G.jr.log=G.jr.log||[]).push({round:k,x,y,ot});
+}
+// a result of one of your matches, however it was played
+function sideApply(kind,m,result){
+ const s=sideState(),key=kind+m.k;
+ if(!s.wait[key]){s.res[key]=result;return;}
+ delete s.wait[key];sideRecord(kind,m.k,m.opp,m.home,result);
+ // the junior play-off is drawn once the last league match is in
+ if(kind==='youth'&&G.jr.round>=JR_ROUNDS&&!G.jr.stage&&!youthWaiting())jrNextStage();
+}
+function sideRandom(kind,opp){
+ if(kind==='youth')return jrGame(0,opp);
+ const d=(clubRating(myReserve())-clubRating(opp))/5;
+ let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));const ot=x===y;
+ if(ot)Math.random()<.5+d/10?x++:y++;
+ return{x,y,ot};
+}
+// plays, without you, every match of these teams dated before the given day
+function sidePass(before,kinds=['youth','b']){
+ for(const kind of kinds){
+  if(!sideRuns(kind))continue;
+  for(const m of sideMatches(kind))if(!m.po&&!m.done&&!m.played&&m.date<before)sideApply(kind,m,sideRandom(kind,m.opp));
+ }
+}
+// the match you may watch today, if there is one
+function sideDue(){
+ if(!G.jr)return null;
+ const t=today();
+ if(nextGame()&&nextDate()===t||weekMatches().some(m=>m.date===t&&(m.tag==='Main'||m.tag==='Cup')))return null;
+ for(const kind of['youth','b']){
+  if(!sideRuns(kind))continue;
+  const m=sideMatches(kind).find(m=>m.date===t&&!m.po);
+  // a higher team playing today takes the day, also once its match is over
+  if(m)return m.done||m.played?null:{kind,m};
+ }
+ return null;
+}
+const SIDE_NAMES={youth:'Youth team',b:'B team'};
+function sideCard(){
+ const due=sideDue();if(!due||overLimit())return'';
+ const{kind,m}=due,me=kind==='b'?G.clubs[myReserve()].name:G.clubs[0].name,them=G.clubs[m.opp].name;
+ const one=n=>`<div>${crest(n,54)}<b>${n}</b></div>`;
+ return`<div class="card hero sidehero"><small><span>${SIDE_NAMES[kind]}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${m.home?'home':'away'}</span></small>
+ <div class="versus">${one(m.home?me:them)}<span>vs</span>${one(m.home?them:me)}</div>
+ <div class="row"><button class="go" data-side="watch">Watch in 3D</button><button data-side="instant">Instant result</button></div></div>`;
+}
+// ---- the match itself ----
+let sideNow=null;
+function sideTeam(kind,i){
+ if(kind==='b')return side(i||myReserve());
+ const c=G.clubs[i],six=i?buildLines(c.youth):matchLineup('youth');
+ // a short squad fills the last places with whoever is left, or a team-mate again
+ const all=i?c.youth:teamPool('youth'),lineup=Array.from({length:GK1+1},(_,k)=>six[k]||all.find(p=>!six.includes(p)&&!!p.gk===(k===GK1))||all[k%all.length]);
+ return{name:c.name,special:specialFor(lineup,false),tactics:i?[c.tactics,c.tactics,c.tactics]:G.tactics,
+  lineup:lineup.map((p,k)=>({...fit({...atPos(p,k),fit:p.fit??100}),name:tagName(p),ovr:rating(p)})),
+  reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
+}
+function playSide(mode){
+ const due=sideDue();if(!due||overLimit())return;
+ const{kind,m}=due;
+ sideNow={kind,m};opp=m.opp;fanNight=null;atHome=m.home;matchHurt=[];verdicts=[];
+ kickOff(sideTeam(kind,0),sideTeam(kind,m.opp),true,false,false,20);settled=false;
+ gate=(m.home?60:40)+rnd(80);
+ if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();showQuickReport();return;}
+ // noted, so that leaving the page does not give a second try
+ sideState().live={kind,m:{k:m.k,opp:m.opp,home:m.home}};save();
+ speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed','quick');
+ $('office').style.display='none';$('match').style.display='block';
+ $('plans').innerHTML='';inWindow=false;setupKits(names,m.home?0:1);
+ endReplay();clearReel();
+ document.documentElement.classList.add('inmatch');
+ startView(5,names[m.home?0:1],m.home?0:m.opp);hud();
+}
+function sideSettle(){
+ settled=true;document.documentElement.classList.remove('inmatch');
+ const{kind,m}=sideNow,[x,y]=score;
+ delete sideState().live;
+ sideApply(kind,m,{x,y,ot:overtime>0});
+ G.news=`${SIDE_NAMES[kind]} ${x>y?'won':'lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[m.opp].name}.`;
+ save();render();
+}
+// left in the middle of one: it is played to a result without you
+addEventListener('load',()=>{
+ const was=G.side?.season===G.season&&G.side.live;if(!was)return;
+ delete G.side.live;sideApply(was.kind,was.m,sideRandom(was.kind,was.m.opp));save();render();
+});

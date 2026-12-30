@@ -20,7 +20,7 @@ function startParty(t,name,final){
  ball.owner=null;
  party={t:0,team:t,shown:false,stamp:null,
   line:star?[star,...active().filter(p=>p.t===t&&!p.gk&&p!==star)]:[],
-  clock:0,end:PARTY_TIME,lap:null,type:'huddle',
+  clock:0,end:PARTY_TIME,lap:null,type:'huddle',claps:CLAPS,
   // own half: to the left for your side, to the right for the other
   side:t?1:-1,crew:[],
   // towards the corner he scored in, on the side the cameras are
@@ -46,8 +46,9 @@ function startParty(t,name,final){
  // the end this side attacks
  const way=t?-1:1;
  if(!final&&star&&Math.random()<.4){
-  Object.assign(party,{type:'lap',meet:[W/2-way*260,50],
-   lap:[[W/2+way*445,H-150],[W/2+way*450,110],[W/2+way*370,48],[W/2,44],[W/2-way*260,48]]});
+  // round the boards, but only in the half he scored in; the claps wait until he is at the centre
+  Object.assign(party,{type:'lap',claps:Infinity,
+   lap:[[W/2+way*445,H-150],[W/2+way*450,110],[W/2+way*370,48],[W/2+way*70,48]]});
  }
 }
 // to his place for the face-off, or to the bench if it is not his turn
@@ -82,19 +83,12 @@ function scorerRun(p,spot,dt){
  if(party.t<2.1)p.pose='fist';else{p.pose='cheer';p.cheer=bounce(p,8);}
  if(there)look(p,p.x,H);
 }
-// along the stands with his fist pumping, the whole length of the rink
+// along the boards with his fist pumping, to the end of the half he is in
 function lapRun(dt){
  const star=party.line[0],[x,y]=party.lap[0];
  star.pose='fist';star.pump=true;star.cheer=0;
  if(jog(star,x,y,150,dt))party.lap.shift();
- // the others cut across to meet him at the far end
- const[ex,ey]=party.meet;
- party.line.slice(1).forEach((p,k)=>{
-  p.pose=p.beat>.5?'fist':null;
-  jog(p,ex+party.side*(20+k*26)*-1,ey+70+(k%2)*40,72+p.beat*20,dt);
- });
- if(party.lap.length)return;
- party.lap=null;star.pump=false;party.spot={x:ex,y:ey+55};
+ if(!party.lap.length){party.lap=null;star.pump=false;}
 }
 // after a big win: over the boards to their own supporters, and the whole team after them
 function withFans(dt){
@@ -122,11 +116,10 @@ const look=(p,x,y)=>{const d=Math.hypot(x-p.x,y-p.y)||1;p.fx=(x-p.x)/d;p.fy=(y-p
 function celebrate(dt){
  if(!party)return;
  party.clock+=dt;
- // while the scorer is on his way round, the rest of the celebration waits
- party.t=party.lap?Math.min(1,party.t+dt):party.t+dt;
- if(party.lap){lapRun(dt);return sulk(dt);}
+ party.t+=dt;
+ if(party.lap)lapRun(dt);
  if(party.type==='fans'){withFans(dt);return sulk(dt);}
- const{team:t,line,spot,side,crew}=party,star=line[0],bench=party.t>HUDDLE;
+ const{team:t,line,spot,side,crew}=party,star=line[0],lap=party.type==='lap',bench=lap||party.t>HUDDLE;
  const keeper=players.find(p=>p.t===t&&p.gk&&!p.hide),stand=keeper?[...crew,keeper]:crew;
  const end=place(Math.max(0,stand.length-1));
  // once the last one has run past, the next five stay on and the rest go to the bench
@@ -143,17 +136,19 @@ function celebrate(dt){
   if(!there)return;
   // facing the opponents' goal, so the runners come towards them
   look(p,p.x-side*100,p.y+p.off[1]*4);
-  if(party.t<CLAPS-.3){
+  if(party.t<party.claps-.3){
    // waiting: some jump, some shake a fist
    if(p.beat<.6)p.cheer=bounce(p,7);
    if(p!==keeper)p.pose=p.beat<.3?'cheer':p.beat<.7?'fist':null;
   }
-  if(party.t>CLAPS-.3){
+  if(party.t>party.claps-.3){
    p.pose=side<0?'fiveR':'fiveL';
    p.slap=line.some(q=>Math.abs(q.x-p.x)<17&&Math.abs(q.y-p.y-RUN_Y+LINE_Y)<20);
   }
  });
  line.forEach((p,k)=>{
+  // the scorer is still on his way along the boards
+  if(k===0&&party.lap)return;
   p.cheer=0;p.pose=null;
   if(!bench){
    if(k===0)return scorerRun(p,spot,dt);
@@ -164,9 +159,11 @@ function celebrate(dt){
    p.pose=k%2?'hug':'cheer';
    // once they are together they bounce as one
    p.cheer=1+party.t*9.5+p.beat*.7;
-  }else if(!p.passing&&party.t<CLAPS+k*.45){
-   // one behind the other at the head of the line
-   jog(p,W/2-side*(8+k*30),RUN_Y,125,dt);
+  }else if(!p.passing&&party.t<party.claps+k*.45){
+   // one behind the other at the head of the line, the scorer in front
+   const there=jog(p,W/2-side*(8+k*30),RUN_Y,125,dt);
+   if(there&&lap)look(p,p.x+side*100,p.y);
+   if(there&&k===0&&lap)party.claps=Math.min(party.claps,Math.max(CLAPS,party.t+.2));
   }else if(!p.passed){
    if(!p.passing){p.passing=jog(p,W/2-side*8,RUN_Y,110,dt);return;}
    // along the line, one open hand to each

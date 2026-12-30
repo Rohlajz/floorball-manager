@@ -112,13 +112,32 @@ function specialChanged(){
 // ---- the Squad and Lineups window beside a running match ----
 let plansPaused=false,inWindow=false;
 // the window in the match: who plays (Squad) and how each line plays (Tactics)
-let planTab='squad',planSet='5v5',planLine=0;
+let planTab='squad',planSet='5v5',planLine=0,shiftMenu='';
+const ORDER_NAMES={'123':'Line 1, 2, 3','12123':'Line 1, 2, 1, 2, 3','12':'Lines 1 and 2 only'};
+// two buttons above the line selector: how the lines change, and how many take turns
+function shiftControls(){
+ const s=shiftPlan(),on=(c)=>[...new Set(shiftTurns(c))].map(l=>l+1).join(', ');
+ const main=(k,label,value)=>`<button data-shiftmenu="${k}" class="${shiftMenu===k?'on':''}" aria-expanded="${shiftMenu===k}"><small>${label}</small><b>${value}</b></button>`;
+ const opt=(k,v,text,sel)=>`<button data-shift${k}="${v}" class="${sel?'on':''}" aria-pressed="${sel}">${text}</button>`;
+ const menu=shiftMenu==='order'?`<div class="row shiftopts">${['123','12123','12'].map(v=>opt('order',v,ORDER_NAMES[v],s.order===v)).join('')}</div>`
+  :shiftMenu==='count'?`<div class="shiftcounts">${[['att','Forward lines'],['def','Defence pairs']].map(([k,t])=>`<div class="row shiftopts"><span>${t}</span>${[2,3].map(n=>opt(k,n,n,s[k]===n)).join('')}</div>`).join('')}</div>`:'';
+ return`<div class="shifts">${main('order','Line changes',ORDER_NAMES[s.order])}${main('count','Lines in play',`<span class="inplay"><span>Forwards</span> ${s.att}</span><span class="inplay"><span>Defence</span> ${s.def}</span>`)}</div>${menu}
+ <small class="shiftnote"><span>Forwards from lines ${on(s.att)}.</span> <span>Defence from lines ${on(s.def)}.</span></small>`;
+}
+function pickShift(d){
+ if(d.shiftmenu){shiftMenu=shiftMenu===d.shiftmenu?'':d.shiftmenu;return;}
+ const s=shiftPlan();
+ if(d.shiftorder)s.order=d.shiftorder;
+ if(d.shiftatt)s.att=+d.shiftatt;
+ if(d.shiftdef)s.def=+d.shiftdef;
+ G.shifts=s;shiftMenu='';changeLines();
+}
 function normalLines(list){
  const rows=f=>formationRows(f,FORMATIONS);
  const pick=`<div class="row tabs linepick">${[0,1,2].map(l=>`<button data-planline="${l}" class="${l===planLine?'on':''}" aria-pressed="${l===planLine}">Line ${l+1}</button>`).join('')}</div>`;
  const lines=[planLine].map(l=>{const f=G.tactics[l].formation;
   return`<div class="linehead"><h3>Line ${l+1}</h3><label class="plan"><span>Formation</span>${pickList(l,'formation')}</label></div><div class="pitch">${rows(f).map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>lineCard(POS[k],slotAt(l,POS[k]))).join('')}</div>`).join('')}</div>`;}).join('');
- return`<div class="squadgrid spgrid"><div><div class="card lines">${pick}${lines}<h3>Goalkeeper</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div></div></div>${unitTable(list,true)}</div>`;
+ return`<div class="squadgrid spgrid"><div><div class="card lines">${shiftControls()}${pick}${lines}<h3>Goalkeeper</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div></div></div>${unitTable(list,true)}</div>`;
 }
 function plansBody(){
  inWindow=true;
@@ -128,16 +147,16 @@ function plansBody(){
   ?`<div class="row sits">${normal}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>tab('spsit',k,k.replace('v',' v '),false)).join('')}</span>`).join('')}</div><small>Drag a player from the table onto a card, or one card onto another, to swap them.</small>${normalLines(myDressed())}`
   :specialCards(normal);
  const tactics=()=>`<div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(G.tactics[l])}${['mentality','press','shoot'].map(k=>`<label class="plan"><span>${TACTIC[k][0]}</span>${pickList(l,k)}</label><small>${TACTIC[k][1][G.tactics[l][k]]}</small>`).join('')}</div>`).join('')}</div>`;
- $('plans').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Squad and Lineups"><button class="close" data-shut="1" aria-label="Close">✕</button><h2>Squad and Lineups</h2><small>The match waits while this window is open. Changes here count for this match only.</small>
+ $('plans').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Squad and Lineups"><button class="close" data-shut="1" aria-label="Close">✕</button><h2>Squad and Lineups</h2><small>${timeOut?'Timeout: make your changes, then close the window to play on.':'The match waits while this window is open. Changes here count for this match only.'}</small>
  <div class="row tabs">${tab('plantab','squad','Squad',planTab==='squad')}${tab('plantab','tactics','Tactics',planTab==='tactics')}</div>
  ${planTab==='squad'?squad():tactics()}</div>`;
  bindPlans($('plans'),specialChanged);
  bindSpecial($('plans'),specialChanged);
 }
 function openPlans(){
- if(state==='over'||state==='off')return;
+ if(state==='over'||state==='off'||sideNow)return;
  plansPaused=state!=='pause';if(plansPaused)pause();
- planLine=line;
+ planLine=lineOf(0);shiftMenu='';
  plansBody();hud();
 }
 function closePlans(){

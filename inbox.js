@@ -1,29 +1,37 @@
 // messages to the manager, the media feed and the record of your results
-const MSG_TYPES={board:'Board',match:'Match',transfer:'Transfers',scout:'Scout',staff:'Staff'};
+const MSG_TYPES={board:'Board',match:'Match',transfer:'Transfers',scout:'Scout',staff:'Staff',medical:'Medical'};
 function initInbox(){
  G.messages=G.messages||[];G.media=G.media||[];G.results=G.results||[];G.day=G.day||0;G.msgId=G.msgId||1;
+ for(const m of G.messages)if(m.when)m.when=m.when.replace(/^Season (\d{1,3}) ·/,(_,n)=>`Season ${seasonName(+n)} ·`);
 }
 function send(type,from,title,body,extra={}){
  initInbox();
- G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${G.season} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(today())}`,read:false,...extra});
+ G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${seasonName()} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(today())}`,read:false,...extra});
  G.messages.length=Math.min(G.messages.length,60);
 }
-function headline(tag,title,body){initInbox();G.media.unshift({tag,title,body});G.media.length=Math.min(G.media.length,12);}
+function headline(tag,title,body,more=[],extra={}){initInbox();G.media.unshift({id:G.msgId++,tag,title,body,more:more.filter(Boolean),date:dayShort(today()),on:today(),...extra});G.media.length=Math.min(G.media.length,12);}
 const avgRating=l=>Math.round(l.reduce((s,p)=>s+rating(p),0)/l.length);
 // a team's rating: its best fifteen skaters and best goalkeeper as the squad stands today
 function teamRating(list){
  const by=[...list].sort((a,b)=>rating(b)-rating(a)),best=[...by.filter(p=>!p.gk).slice(0,15),...by.filter(p=>p.gk).slice(0,1)];
  return best.length?best.reduce((s,p)=>s+rating(p),0)/best.length:0;
 }
-const clubRating=i=>{const list=i?i===myReserve()?matchLineup('b').filter(Boolean).map(p=>fit({...p,fit:p.fit??100})):G.clubs[i].players:G.squad;return list&&list.length?teamRating(list):G.clubs[i].level;};
+// the rating shown everywhere: the three lines and the starting keeper a club would send out
+const clubLines=i=>(i===0?starters():i===myReserve()?matchLineup('b'):buildLines(clubFit(i))).slice(0,GK1+1).filter(Boolean);
+const clubRating=i=>{const l=clubLines(i);return l.length?l.reduce((s,p)=>s+rating(p),0)/l.length:G.clubs[i].level;};
+// every player of the team, shown only on the team card
+const squadRating=list=>list.length?list.reduce((s,p)=>s+rating(p),0)/list.length:0;
 const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 // called before every screen: greets a new career and briefs you on the next match
 function inboxSync(){
  initInbox();
+ // news from before they could be opened
+ for(const n of G.media)if(!n.id)n.id=G.msgId++;
  if(!G.welcomed){
   G.welcomed=true;
   send('board','Club chairman',`Welcome to ${G.clubs[0].name}`,`We are glad to have you. You have ${eur(G.money)} to work with in the ${myDiv().name}. Pick your lineup, set the tactics and keep an eye on this inbox.`);
-  headline('Club news',`${G.clubs[0].name} appoint a new coach`,`The season in the ${myDiv().name} is about to begin.`);
+  headline('Club news',`${G.clubs[0].name} appoint a new coach`,`The season in the ${myDiv().name} is about to begin.`,
+   [`The squad has ${G.squad.length} players.`,`${members(G.clubs[0].div).length} clubs play in the ${myDiv().name} this season.`,'Supporters are waiting to see the first lineup.']);
  }
  setGoal();
  const next=nextGame();if(!next||G.po&&G.po.choice)return;
@@ -31,10 +39,10 @@ function inboxSync(){
  if(G.prepKey===key)return;G.prepKey=key;
  const o=G.clubs[next.opp],best=[...o.players].sort((a,b)=>rating(b)-rating(a))[0];
  const mine=starters().filter(Boolean),tired=mine.filter(p=>p.fit<65);
- const diff=mine.length?Math.round(teamRating(G.squad)-teamRating(o.players)):0;
+ const diff=mine.length?Math.round(clubRating(0)-clubRating(next.opp)):0;
  send('match','Assistant coach',`Match preparation: ${o.name}`,
   `We play ${o.name} ${next.home?'at home':'away'}.`+li([
-   `Their team rating is ${Math.round(teamRating(o.players))}, ours is ${mine.length?Math.round(teamRating(G.squad)):'–'}.`,
+   `Their team rating is ${Math.round(clubRating(next.opp))}, ours is ${mine.length?Math.round(clubRating(0)):'–'}.`,
    `They play ${o.tactics.formation}, ${o.tactics.mentality.toLowerCase()} mentality, ${o.tactics.press.toLowerCase()} pressing.`,
    `Watch out for ${tagName(best)} (${POSNAME[best.pos].toLowerCase()}, rating ${rating(best)}).`,
    tired.length?`Tired players: ${tired.map(p=>p.name+' '+p.fit+'%').join(', ')}.`:'Everyone in the lineup is fresh.',
@@ -44,7 +52,7 @@ function inboxSync(){
 // marks out of ten for everyone who played, from what happened in the match
 function matchRatings(players,x,y){
  const mean=players.reduce((s,p)=>s+rating(p),0)/players.length;
- const count=(p,what)=>events.filter(e=>e.t===0&&e.text===what+tagName(p)).length;
+ const count=(p,what)=>events.filter(e=>e.t===0&&!e.og&&e.text===what+tagName(p)).length;
  return players.map(p=>{
   const goals=count(p,'Goal: '),saves=count(p,'Save by '),fouls=count(p,'Foul by ');
   let r=6.2+(x>y?.4:-.3)+(rating(p)-mean)/15+(Math.random()-.5);
@@ -52,7 +60,18 @@ function matchRatings(players,x,y){
   return{p,goals,saves,mark:Math.round(clamp(r,4,10)*10)/10};
  }).sort((a,b)=>b.mark-a.mark);
 }
-function afterMatch({players,x,y,ot,next,money,improved,note,others}){
+// what happened in the other matches: the big win, overtime, close battles, goal feasts
+function roundTalk(games){
+ const list=games.map(m=>{const w=m.x>m.y;return{w:w?m.a:m.b,l:w?m.b:m.a,score:`${Math.max(m.x,m.y)}:${Math.min(m.x,m.y)}`,by:Math.abs(m.x-m.y),total:m.x+m.y,ot:m.ot};});
+ const lines=[],used=new Set(),tell=(m,text)=>{if(m&&!used.has(m)){used.add(m);lines.push(text(m));}};
+ tell([...list].sort((a,b)=>b.by-a.by).find(m=>m.by>=4),m=>`${m.w} ran away with it against ${m.l}, winning ${m.score}.`);
+ tell(list.find(m=>m.ot==='OT'&&!used.has(m)),m=>`${m.w} needed overtime to get past ${m.l}, ${m.score}${otMark('OT')}`);
+ tell(list.find(m=>m.ot==='SO'&&!used.has(m)),m=>`${m.w} needed a shootout to get past ${m.l}, ${m.score}${otMark('SO')}`);
+ tell(list.find(m=>m.by===1&&!m.ot&&!used.has(m)),m=>`${m.w} edged a close battle with ${m.l}, ${m.score}.`);
+ tell([...list].sort((a,b)=>b.total-a.total).find(m=>m.total>=15&&!used.has(m)),m=>`${m.w} and ${m.l} put on a show with ${m.total} goals.`);
+ return lines.length?lines:['A round without any big surprises.'];
+}
+function afterMatch({players,x,y,ot,extra='',next,money,improved,note,others}){
  initInbox();
  const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y;
  const comp=next.cup?'Czech Cup':next.series?next.series.name:myDiv().name,phase=next.cup?'Cup':next.series?'Play-offs':'Regular season';
@@ -68,13 +87,17 @@ function afterMatch({players,x,y,ot,next,money,improved,note,others}){
   `<table class="marks"><tr><th>Player</th><th>Goals</th><th>Assists</th><th>Saves</th><th>Rating</th></tr>${marks.map(m=>`<tr><td>${tagName(m.p)} <small>${m.p.pos}</small></td><td>${m.goals||''}</td><td>${assists.filter(a=>a.t===0&&a.name===tagName(m.p)).length||''}</td><td>${m.p.gk?m.saves:''}</td><td><b class="mark ${m.mark>=7?'good':m.mark<5.8?'bad':''}">${m.mark.toFixed(1)}</b></td></tr>`).join('')}</table>`+
   `<p>Income ${eur(money.income)}, costs ${eur(money.costs)}.${improved.length?' Improved in this match: '+improved.join(', ')+'.':''}</p>${note?`<p>${note}</p>`:''}`);
  const top=marks.filter(m=>m.goals).sort((a,b)=>b.goals-a.goals)[0];
- headline('Match report',`${G.clubs[0].name} ${won?'beat':'lose to'} ${o.name} ${x}:${y}${ot?' after overtime':''}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.');
+ headline('Match report',`${G.clubs[0].name} ${won?'beat':'lose to'} ${o.name} ${x}:${y}${otMark(extra)}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.',
+  [`Competition: ${comp}.`,next.neutral?'The match was played on neutral ground.':next.home?`It was played at home in front of ${money.att} fans.`:`It was played away in front of ${money.att} fans.`,
+   ...marks.filter(m=>m.goals).map(m=>goalsLine(m.p.name,m.goals)),`Man of the match was ${star.p.name} with a rating of ${star.mark.toFixed(1)}.`,next.cup||next.series?'':standingLine(0)]);
  if(others.length){
-  const big=others.sort((a,b)=>Math.abs(b.x-b.y)-Math.abs(a.x-a.y))[0],w=big.x>big.y;
-  headline(myDiv().name,`${w?big.a:big.b} crush ${w?big.b:big.a}`,`The biggest win of the round finished ${Math.max(big.x,big.y)}:${Math.min(big.x,big.y)}.`);
   const lead=table()[0];
-  if(lead.name!==G.leader)headline('Standings',`${lead.name} lead the ${myDiv().name}`,`${lead.pts} points after ${lead.p} games.`);
+  if(lead.name!==G.leader)headline('Standings',`${lead.name} lead the ${myDiv().name}`,`${lead.pts} points after ${lead.p} games.`,
+   [`They have scored ${lead.gf} goals and conceded ${lead.ga}.`,table()[1]?`${table()[1].name} are second with ${table()[1].pts} points.`:'',lead.name===G.clubs[0].name?'':standingLine(0)]);
   G.leader=lead.name;
+  // every league round closes with the talking points; the scores are inside the story
+  const lines=roundTalk(others);
+  headline(myDiv().name,`${myDiv().name}: results of round ${G.round}`,lines[0],lines.slice(1),{results:others.map(m=>[m.a,m.b,m.x,m.y,m.ot])});
  }
 }
 // post that arrives as the days pass, built from how things really stand
@@ -103,8 +126,11 @@ function dailyMail(){
   board:G.round>2&&(()=>send('board','Club chairman','How we stand',`We are ${place}. in the ${myDiv().name}. ${place<=3?'Keep it up.':place<=8?'A solid position, but I believe we can climb.':'I expect better results soon.'}`)),
   fans:()=>send('board','Fan club',any(['The fans are ready','A message from the stands','Supporters are talking']),`${any(['We will be loud','The drums are coming','Bring us a good game'])} against ${o.name}.`)
  };
- const open=Object.keys(notes).filter(k=>notes[k]&&k!==G.lastNote);
- G.lastNote=any(open);notes[G.lastNote]();
+ // the youth coach and the fan club write at most once in forty days each
+ const sent=G.noteDay||(G.noteDay={}),rare=['youth','fans'];
+ const open=Object.keys(notes).filter(k=>notes[k]&&k!==G.lastNote&&!(rare.includes(k)&&G.date>=sent[k]&&G.date-sent[k]<40*DAY));
+ if(!open.length)return;
+ G.lastNote=any(open);sent[G.lastNote]=G.date;notes[G.lastNote]();
 }
 // the offers for one of your players that can still be answered
 const offersFor=p=>(G.messages||[]).filter(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m));
@@ -138,7 +164,7 @@ function roundMail(){
  const tired=starters().filter(p=>p&&p.fit<55);
  if(tired.length)send('staff','Physio','Players need rest',`These players are worn out: ${tired.map(p=>`${p.name} (${p.fit}%)`).join(', ')}. Rest them or lower the pressing.`,{tab:'Squad',action:'Open squad'});
 }
-const thinking=p=>(G.messages||[]).some(m=>m.offer&&m.offer.pid===p.id&&m.offer.state==='thinking');
+const thinking=p=>(G.messages||[]).some(m=>m.offer&&m.offer.pid===p.id&&(m.offer.state==='thinking'||m.offer.state==='agreed'));
 const offerOpen=m=>m.offer&&m.offer.state==='open'&&G.day<m.offer.until&&!!ownPlayer(m.offer.pid);
 function answerOffer(id,yes){
  const m=G.messages.find(m=>m.id===id);if(!m||!offerOpen(m))return;

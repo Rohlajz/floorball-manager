@@ -135,10 +135,10 @@ function referee(side){
  const name=refColour(),canvas=refPicture(name),root=new THREE.Group(),shirt=soft(REF_KITS[name]),black=soft(0x1c232c);
  let jersey=shirt;
  if(canvas){const map=new THREE.CanvasTexture(canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
- const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black});
+ const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black,signals:true});
  h.body.scale.setScalar(PLAYER);root.add(h.body);h.upper.rotation.z=0;
  weldModel(root);blob(root);
- three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,worn:kitVersion,x:side*7,z:side*10.6,stride:0,out:false,wait:0,hit:null};
+ three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,arms:h.limbs.arms,worn:kitVersion,x:side*7,z:side*10.6,stride:0,out:false,wait:0,hit:null};
 }
 // the two referees move with the play along the whole floor, always diagonally across from each other.
 // When the play comes at one of them he hops over the boards, and for a free hit the nearer one
@@ -178,6 +178,13 @@ function moveReferees(dt,bx,bz){
    // over the nearer long side; the corners are rounded, so he stays clear of them
    if(r.out){const over=Math.abs(r.z)>4?Math.sign(r.z):side;tz=over*REF.HOP;tx=clamp(r.x,-20,20);pace=11;}
   }
+  // at a penalty shot one watches the goal line, to see the ball cross it, and the other
+  // goes along beside the taker, watching that neither he nor the ball goes back
+  if(state==='shot'&&shot){
+   const[gx,gz]=to3(GX[1-shot.t],GY),[px]=to3(shot.p.x,shot.p.y),near=referees.reduce((a,b)=>Math.abs(a.x-gx)<=Math.abs(b.x-gx)?a:b)===r;
+   if(near){tx=gx;tz=side*4.6;}else{tx=clamp(px,-REF.END,REF.END);tz=side*6.2;}
+   pace=16;r.out=false;r.wait=0;
+  }
   const dx=tx-r.x,dz=tz-r.z,gap=Math.hypot(dx,dz),go=Math.min(gap,pace*step*Math.min(1,.25+gap/2));
   if(gap>.001){r.x+=dx/gap*go;r.z+=dz/gap*go;}
   r.stride+=go*2.2;
@@ -187,6 +194,9 @@ function moveReferees(dt,bx,bz){
   // standing tall: straight legs, the knee folding only as it swings through or clears the boards
   r.legs.forEach((leg,n)=>{const s=n?-1:1;leg.rotation.z=air>.05?air*(n?.5:.9):swing*s;r.knees[n].rotation.z=air>.05?-air*.9:-Math.max(0,Math.cos(r.stride)*s)*Math.min(.7,Math.abs(swing)*1.4);});
   r.root.position.set(r.x,air*1.1,r.z);
+  // advantage: the nearer one holds his arm out towards the goal the fouled side attacks
+  const signal=state==='play'&&(adv||dl)&&referees.every(q=>q===r||Math.hypot(r.x-bx,r.z-bz)<=Math.hypot(q.x-bx,q.z-bz));
+  r.arms.forEach((g,n)=>{g.rotation.z+=((signal&&n===0?(dl?3:1.75):0)-g.rotation.z)*Math.min(1,step*10);});
   // he keeps his eyes on the ball
   r.root.rotation.y=-Math.atan2(bz-r.z,bx-r.x);
  });
@@ -252,11 +262,11 @@ function keepSmooth(){
 }
 function drawView(dt){
  if(!three)return;
- const moving=state==='play'||state==='shot'||partying();
+ const moving=state==='play'||state==='shot'||state==='timeout'||partying();
  const pose=(p,f)=>{
   const[x,z]=to3(p.x,p.y),v=moving?Math.hypot(p.vx,p.vy):0;
   // while a goal is celebrated only the scorer keeps his name: the others would cover each other
-  f.label.visible=!(!replay&&partying()&&party&&(party.type==='fans'||p.t===party.team&&(p!==party.line[0]||party.t>HUDDLE)));
+  f.label.visible=!(!replay&&partying()&&party&&(party.type==='fans'||p.t===party.team&&(p!==party.line[0]||party.t>HUDDLE&&!party.lap)));
   // up and over the boards at a change
   const cheer=partying()&&!p.gk&&p.cheer;
   f.root.position.set(x,p.hop?Math.sin(Math.PI*p.hop.k)*1.1:cheer>1?Math.abs(Math.sin(cheer))*.24:0,z);f.root.visible=!p.hide;
@@ -290,20 +300,20 @@ function drawView(dt){
    if(cheer)want=0;
    f.turn+=(want-f.turn)*Math.min(1,dt*16*Math.max(1,speed));
    f.stick.rotation.y=f.turn;f.upper.rotation.y=f.turn*.6;
-   const stance=partying()&&p.pose?p.pose:cheer?'cheer':p.swing>0?'two':!holds&&p.one>0?'reach':holds&&p.guard?'guard':'two';
+   const stance=partying()&&p.pose?p.pose:cheer?'cheer':p.swing>0?'two':!holds&&p.one>0?'reach':holds&&p.deke?.wide?'reach':holds&&p.guard?'guard':'two';
    for(const[name,g]of Object.entries(f.poses))g.visible=name===stance;
    // body low over the ball when protecting it, stretched forward when reaching
-   f.upper.rotation.z=partying()&&p.sad?-.5:partying()&&p.pose==='hug'?-.22:cheer||partying()&&p.pose?-.04:stance==='reach'?-.55:stance==='guard'?-.42:-.24;
+   f.upper.rotation.z=partying()&&p.sad?-.5:partying()&&p.pose==='hug'?-.22:cheer||partying()&&p.pose?-.04:stance==='reach'?(holds?-.34:-.55):stance==='guard'?-.42:-.24;
    f.hold.rotation.set(-f.body.rotation.x,0,-f.body.rotation.z);
    // leaning lowers the shoulders a little: raise the arms by as much
    f.hold.position.y=f.hold.userData.y+.015+2.25*(1-Math.cos(f.body.rotation.z))+(p.slap?.14:0)+(p.pump&&partying()?Math.sin(performance.now()/85)*.13:0);
   }
-  // the whole body goes with a deke: first to the side he shows, then across
+  // a small movement of the body goes with a deke: first to the side he shows, then across
   if(!p.gk){
    const dk=p.deke&&ball.owner===p?p.deke.lean*(p.t?-1:1):0;
    f.sway=(f.sway||0)+(dk-(f.sway||0))*Math.min(1,dt*11*Math.max(1,speed));
-   f.body.rotation.x=f.sway*.27;
-   if(dk)f.knees.forEach((k,n)=>{if((n?-1:1)*f.sway>0)k.rotation.z-=Math.abs(f.sway)*.45;});
+   f.body.rotation.x=f.sway*.09;
+   if(dk)f.knees.forEach((k,n)=>{if((n?-1:1)*f.sway>0)k.rotation.z-=Math.abs(f.sway)*.15;});
   }
   // the goalkeeper throws himself towards a shot coming his way
   if(p.gk){
@@ -317,7 +327,10 @@ function drawView(dt){
    const quick=Math.min(1,dt*(aim?13:4.5)*Math.max(1,speed));
    f.dive+=(aim-f.dive)*quick;f.high+=((high?1:0)-f.high)*quick;
    const out=Math.abs(f.dive),way=f.dive<0?0:1;
-   f.body.rotation.x=f.dive*.24;
+   // how fast he is moving across his goal, and which way
+   const across=p.hide?0:clamp((p.vy*p.fx-p.vx*p.fy)/130,-1,1);
+   f.slide=(f.slide||0)+((Math.abs(across)<.12?0:across)-(f.slide||0))*Math.min(1,dt*9*Math.max(1,speed));
+   f.body.rotation.x=f.dive*.24+f.slide*.09;
    // off the floor when he has to jump for it
    f.jump+=((p.save?.jump?.45:0)-f.jump)*Math.min(1,dt*10*Math.max(1,speed));
    if(p.save?.jump)f.body.rotation.x=f.dive*.55;
@@ -327,7 +340,7 @@ function drawView(dt){
    // trunk and head go after the ball: up for a high one, over it for a low one
    if(f.upper){f.upper.rotation.z=-.16*f.set-(1-f.high)*out*.24+f.high*out*.08;f.upper.rotation.x=f.dive*.22;f.upper.rotation.y=-f.dive*.28;}
    if(f.neck){const d=-Math.atan2(ball.y-p.y,ball.x-p.x)-f.angle,look=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1,1);f.neck.rotation.y+=(look-f.neck.rotation.y)*Math.min(1,dt*10*Math.max(1,speed));}
-   f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.26+f.jump,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
+   f.body.position.set(Math.sin(f.angle)*f.dive*(.34+f.jump*.4),f.high*out*.26+f.jump+Math.sin(performance.now()/420+p.t*2)*.012,Math.cos(f.angle)*f.dive*(.34+f.jump*.4));
    f.limbs.arms.forEach((g,k)=>{
     const s=k?1:-1,near=k===way?out:0,other=k===way?0:out;
     // the near hand goes to the ball, up or down; the other one comes across to help
@@ -337,10 +350,13 @@ function drawView(dt){
    f.limbs.legs.forEach((g,k)=>{
     const s=k?1:-1,near=k===way?out*(1-f.high*.7):0;
     // for a low ball the leg on that side shoots out along the floor
-    g.rotation.set(0,-s*near*1.1,0);g.scale.set(1+near*.14,1,1+near*.4);
+    // sliding across on his knees, he drives with the leg on the far side
+    const push=out<.2&&k===(f.slide<0?1:0)?Math.abs(f.slide):0;
+    g.rotation.set(0,-s*(near*1.1+push*.55),0);g.scale.set(1+near*.14+push*.06,1,1+near*.4+push*.3);
    });
    // on his feet with the ball, and while he walks off to the bench or back to his goal
-   const running=p.leaving||p.coming||partying()&&Math.hypot(p.vx,p.vy)>5,upright=partying()&&!!p.upright,stands=running||upright||!!p.pose||ball.owner===p&&p.hold>.45||p.swing>0;
+   // in a timeout he comes to the bench with the others and stands there
+   const running=p.leaving||p.coming||(partying()||state==='timeout')&&Math.hypot(p.vx,p.vy)>20,upright=(partying()&&!!p.upright)||inTimeout(),stands=running||upright||!!p.pose||ball.owner===p&&p.hold>.45||p.swing>0;
    f.up.legs.forEach((leg,k)=>{const s=k?-1:1,go=running?lift:0;leg.rotation.z=.35+swing*s*go;f.up.knees[k].rotation.z=-.7-Math.max(0,Math.cos(f.stride)*s)*.9*go;
     // standing tall in the line after a goal
     if(upright&&!running){leg.rotation.z=.04;f.up.knees[k].rotation.z=-.08;}});
@@ -391,7 +407,7 @@ function drawView(dt){
  keepSmooth();
  const star=!replay&&partying()&&party&&party.line[0];
  const atFans=star&&party.type==='fans'&&party.t>1.2;
- const lined=star&&!atFans&&party.type!=='fans'&&party.t>HUDDLE;
+ const lined=star&&!atFans&&!party.lap&&party.type!=='fans'&&party.t>HUDDLE;
  const[lx,lz]=atFans?to3(party.spot.x,party.spot.y):lined?to3(W/2+party.side*215,LINE_Y):star?to3(star.x,star.y):[bx,bz];
  focus+=(lx-focus)*Math.min(1,dt*3*speed);focusZ+=(lz-focusZ)*Math.min(1,dt*2*speed);
  // narrow screens need a wider angle to keep the play in frame

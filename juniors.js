@@ -63,11 +63,16 @@ function jrPairs(ids,r){
 function jrRound(){
  let mine='';
  for(const ids of Object.values(G.jr.groups))for(const[a,b]of jrPairs(ids,G.jr.round)){
-  const{x,y,ot}=jrGame(a,b);
+  // your own match may have been played already, or still be a day or two away
+  let got=null;
+  if(a===0||b===0)got=sideTake('youth',G.jr.round,a||b,a===0,sideDate('youth',G.jr.round));
+  if(got==='wait')continue;
+  const{x,y,ot}=got?{x:a===0?got.x:got.y,y:a===0?got.y:got.x,ot:got.ot}:jrGame(a,b);
   for(const[c,f,g]of[[G.clubs[a].yt,x,y],[G.clubs[b].yt,y,x]]){c.p++;c.gf+=f;c.ga+=g;if(f>g){ot?c.ow++:c.w++;c.pts+=ot?2:3}else{ot?c.ol++:c.l++;c.pts+=ot?1:0}}
+  if(a===0||b===0)(G.jr.log=G.jr.log||[]).push({round:G.jr.round,x:a===0?x:y,y:a===0?y:x,ot});
   if(a===0||b===0)mine=`Juniors: ${a===0?x:y}:${a===0?y:x}${ot?' OT':''} against ${G.clubs[a||b].name}.`;
  }
- if(++G.jr.round===JR_ROUNDS)jrNextStage();
+ if(++G.jr.round===JR_ROUNDS&&!youthWaiting())jrNextStage();
  return mine;
 }
 const jrSeries=(a,b,need,bracket)=>({a,b,wa:0,wb:0,need,bracket});
@@ -87,6 +92,8 @@ const jrSorted=ids=>[...ids].sort((a,b)=>jrSeed(a)-jrSeed(b));
 const jrSeeded=(ids,need,bracket)=>{const s=jrSorted(ids);return s.slice(0,s.length/2).map((a,i)=>jrSeries(a,s[s.length-1-i],need,bracket));};
 function jrNextStage(){
  const jr=G.jr,last=jr.series,main=last.filter(s=>s.bracket==='title'),other=last.filter(s=>s.bracket==='B');
+ // the play-off day on which the next stage begins
+ const start=last.length?(last[0].start||0)+Math.max(...last.map(s=>s.wa+s.wb)):0;
  if(last.length)jr.done.push({stage:jr.stage,series:last});
  jr.stage++;
  if(jr.stage===1){
@@ -111,6 +118,7 @@ function jrNextStage(){
  }else{
   jr.champion=jrWin(main[0]);jr.second=jrWin(other[0]);jr.series=[];
  }
+ jr.series.forEach(s=>s.start=start);
 }
 // one play-off match day: every open series plays a game
 function jrDay(){
@@ -118,6 +126,7 @@ function jrDay(){
  for(const s of G.jr.series){
   if(jrOver(s))continue;
   const{x,y,ot}=jrGame(s.a,s.b);x>y?s.wa++:s.wb++;
+  if(s.a===0||s.b===0)(G.jr.log=G.jr.log||[]).push({po:true,date:playoffDate((s.start||0)+s.wa+s.wb-1),opp:s.a||s.b,home:s.a===0,x:s.a===0?x:y,y:s.a===0?y:x,ot});
   if(s.a===0||s.b===0)mine=`Juniors play-off: ${s.a===0?x:y}:${s.a===0?y:x}${ot?' OT':''} against ${G.clubs[s.a||s.b].name}.`;
  }
  if(G.jr.series.every(jrOver))jrNextStage();
@@ -125,10 +134,12 @@ function jrDay(){
 }
 // keeps the juniors level with your senior season
 function jrAdvance(){
- const over=!nextGame(),target=G.po||over?JR_ROUNDS:Math.round(G.round*JR_ROUNDS/roundsTotal());
+ const over=!nextGame()&&!G.po?.choice,target=G.po||over?JR_ROUNDS:Math.round(G.round*JR_ROUNDS/roundsTotal());
  let news='';
  const inPlayoff=G.jr.round>=JR_ROUNDS;
  while(G.jr.round<target)news=jrRound()||news;
+ // nothing is left waiting once the junior play-off has to begin
+ if(G.po||over){sidePass(Infinity,['youth']);if(G.jr.round>=JR_ROUNDS&&!G.jr.stage)jrNextStage();}
  if(inPlayoff&&G.jr.champion===null)news=jrDay()||news;
  while(over&&G.jr.champion===null)news=jrDay()||news;
  if(over&&G.jr.champion!==null)news+=` Junior champions: ${G.clubs[G.jr.champion].name}.`;
@@ -168,6 +179,7 @@ function jrCompetition(){
  const tabs=`<div class="row">${[['table','Tables'],['po','Playoff bracket']].map(([v,t])=>`<button data-jrm="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(mode==='po')return tabs+jrPlayoff();
  const groups=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
- return tabs+groups+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${jr.round}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
+ const next=G.po?'':jrLines(G.round);
+ return tabs+groups+(next?`<div class="card">${next}</div>`:'')+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${jr.round}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
   <small>${JR_KEYS[view].map(([c,t])=>`<i class="key ${c}"></i>${t}`).join(' · ')}. No team is relegated.</small></div>`;
 }

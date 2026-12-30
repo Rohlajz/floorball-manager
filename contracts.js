@@ -17,7 +17,7 @@ function contractsPage(){
  const by=CONTRACT_ORDER[contractSort.key],players=[...G.squad].sort((a,b)=>by(a,b)*contractSort.turn||a.name.localeCompare(b.name,'cs'));
  const staff=Object.entries(G.staff).sort((a,b)=>a[1].until-b[1].until);
  const staffRows=staff.map(([k,m])=>{const ends=m.until<=G.season,key=staffKey(k,m.id);
-  return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${STAFF[k].name}</td><td>${staffGrade(m)}</td><td>${eur(staffPay(k,m))}</td><td>Season ${m.until}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
+  return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${STAFF[k].name}</td><td>${staffGrade(m)}</td><td>${eur(staffPay(k,m))}</td><td>Season ${seasonName(m.until)}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
  const actions=p=>{
   if(p.loan)return'<small>On loan from '+p.loan.from+'</small>';
   const ends=playerEnds(p),off=brokenOff(p.id),can=canSell(p),why=can?'':'title="You need enough players for a team"';
@@ -39,7 +39,17 @@ function contractAction(key){
  if(pending!==key){pending=key;return;}
  pending='';
  if(kind==='release'){leaveSquad(p);send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);return;}
- loanOut(p);
+ askLoan(p);
+}
+// a loan you start yourself also waits for your last word; a club has said it will take him
+function askLoan(p){
+ let m=G.messages.find(m=>m.offer?.state==='agreed'&&m.offer.pid===p.id);
+ if(!m){
+  const clubs=G.clubs.slice(1).filter(c=>!c.gone&&divOf(c.div).tier>=myDiv().tier),to=clubs[rnd(clubs.length)].name;
+  send('transfer','Club secretary',`Confirm the move: ${p.name}`,`<p><span>${to} are ready to take ${p.name} on loan until the end of the season.</span> <span>You pay no wage for him while he is away.</span></p><p><span>Press Confirm move to complete it.</span></p>`);
+  m=G.messages[0];Object.assign(m,{from:to,move:m.id,offer:{pid:p.id,kind:'loan',price:0,state:'agreed'}});
+ }
+ tab='Messages';msgFilter='all';openMsg=m.id;card=null;save();
 }
 // gone from your squad, and no longer on any list
 function leaveSquad(p){

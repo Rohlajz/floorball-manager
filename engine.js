@@ -31,8 +31,9 @@ const stay=p=>{if(p.sub)p.leaving=false;p.sub=false;p.hop=null;p.next=null;};
 function dress(fresh){
  const flying=!fresh&&(state==='play'||state==='halt');
  for(let t=0;t<2;t++){
-  const squad=lineups[t],mine=players.filter(p=>p.t===t&&!p.gk).sort((a,b)=>a.i-b.i);
-  const banned=new Set(penalties.filter(n=>n.t===t).map(n=>n.name)),used=new Set();
+  const squad=lineups[t],on=players.filter(p=>p.t===t&&!p.gk).sort((a,b)=>a.i-b.i);
+  // those in the box, and those who have had to leave hurt
+  const banned=new Set([...penalties.filter(n=>n.t===t),...matchHurt.filter(h=>h.done&&h.t===t)].map(n=>n.name)),used=new Set();
   // skaters a side; with the goalkeeper pulled there is one more. At three a side a penalty
   // gives the other team an extra player instead of taking one away
   const size=period===4?ot.size:5,count=x=>size===5?5-boxed(x):Math.min(5,size+boxed(1-x));
@@ -45,12 +46,12 @@ function dress(fresh){
   if(kind!==kinds[t]){kinds[t]=kind;since[t]=played;}
   const unit=kind&&specials[t][kind][Math.floor((played-since[t])/SHIFT)%2];
   // the penalty bench shows the players who are really there
-  for(const p of mine)if(p.out){const n=penalties.find(n=>n.t===t&&!n.even&&n.slot===p.i),who=n&&squad.find(q=>q.name===n.name);if(who)Object.assign(p,who);}
-  mine.filter(p=>!p.out).forEach((p,k)=>{
+  for(const p of on)if(p.out){const n=penalties.find(n=>n.t===t&&!n.even&&n.slot===p.i),who=n&&squad.find(q=>q.name===n.name);if(who)Object.assign(p,who);}
+  on.filter(p=>!p.out).forEach((p,k)=>{
    const free=q=>q&&!q.gk&&!banned.has(q.name)&&!used.has(q.name);
-   const usual=p.i<5?squad[line*5+p.i]:squad[((line+1)%3)*5];
+   const usual=p.i<5?squad[lineOf(t,p.i)*5+p.i]:squad[((lineOf(t)+1)%3)*5];
    let who=unit?squad[unit.ids[k]]:usual;
-   if(!free(who))who=[usual,squad[((line+1)%3)*5+p.i%5],squad[((line+2)%3)*5+p.i%5]].find(free)||squad.slice(0,15).find(free);
+   if(!free(who))who=[usual,squad[((lineOf(t,p.i)+1)%3)*5+p.i%5],squad[((lineOf(t,p.i)+2)%3)*5+p.i%5]].find(free)||squad.slice(0,15).find(free);
    const idle=k>=own+extra;
    if(who){
     used.add(who.name);
@@ -76,13 +77,23 @@ let line=0,lineTurn=0,knockout=false,overtime=0,note=0,reserves=[],lineups=[[],[
 // lineups[t] is three lines of five skaters followed by the goalkeeper
 // a line stays on for about 75 seconds of the match clock
 const SHIFT=130/CLOCK;
+// your side picks the order of the changes, and how many forward lines and defence pairs
+// take their turn; forwards and pairs then rotate separately
+const SHIFT_ORDERS={'123':[0,1,2],'12123':[0,1,0,1,2],'12':[0,1]};
+const shiftPlan=()=>({order:'123',att:3,def:3,...G.shifts});
+const shiftTurns=count=>SHIFT_ORDERS[shiftPlan().order].filter(l=>l<count);
+const myLines=n=>[shiftPlan().att,shiftPlan().def].map(c=>{const q=shiftTurns(c);return q[n%q.length];});
+let mine=[0,0];
+// the line a place is filled from: places 1 and 2 are the defenders
+const lineOf=(t,i=0)=>t?line:mine[i===1||i===2?1:0];
+const shiftNow=()=>Math.floor(played/SHIFT)+lineTurn;
 function setup(kickoff){
  const spots=[[W/2-30,GY],[W/2-240,GY-90],[W/2-240,GY+90],[W/2-60,GY-180],[W/2-60,GY+180]];
- players=[];freeHit=null;
+ players=[];freeHit=null;adv=null;
  for(let t=0;t<2;t++){
   spots.forEach((s,i)=>{
    const x=t?W-s[0]:s[0];
-   players.push({...lineups[t][line*5+i],t,i,x,y:t?H-s[1]:s[1],vx:0,vy:0,r:14,fx:t?-1:1,fy:0,cd:0,gk:false});
+   players.push({...lineups[t][lineOf(t,i)*5+i],t,i,x,y:t?H-s[1]:s[1],vx:0,vy:0,r:14,fx:t?-1:1,fy:0,cd:0,gk:false});
   });
   players.push({...lineups[t][15],t,i:5,x:GX[t]+(t?-20:20),y:GY,vx:0,vy:0,r:17,fx:t?-1:1,fy:0,cd:0,gk:true,hold:0});
  }
@@ -104,7 +115,8 @@ function drawBall(){
  const two=[0,1].map(t=>active().filter(p=>p.t===t&&!p.gk).sort((a,b)=>dist(a,ball)-dist(b,ball))[0]);
  state='play';
  if(!two[0]||!two[1])return;
- const pull=p=>(p.ctl+p.int)*(.5+Math.random());
+ // the centres' own skill decides it; anyone else standing in is not as good at it
+ const pull=p=>(faceoffSkill(p)-(p.pos==='C'?0:10))*(.5+Math.random());
  const won=pull(two[0])>pull(two[1])?0:1,p=two[won];
  two[1-won].cd=.6;take(p);
  const back=active().filter(q=>q.t===won&&q!==p&&!q.gk).sort((a,b)=>dist(a,p)-dist(b,p))[Math.random()<.5?0:1];
@@ -121,7 +133,7 @@ function sendOff(p){stay(p);p.out=true;p.vx=p.vy=0;p.x=W/2+(p.t?90:-90)+p.i*6;p.
 function swapKeeper(t){
  const k=t*6+5,old=players[k];
  if(pulled[t]){
-  const extra=lineups[t][((line+1)%3)*5];
+  const extra=lineups[t][((lineOf(t)+1)%3)*5];
   players[k]={...extra,t,i:5,x:t?W/2+250:W/2-250,y:GY,vx:0,vy:0,r:14,fx:t?-1:1,fy:0,cd:.6,gk:false};
  }else players[k]={...lineups[t][15],t,i:5,x:GX[t]+(t?-20:20),y:GY,vx:0,vy:0,r:17,fx:t?-1:1,fy:0,cd:0,gk:true,hold:0};
  if(ball&&ball.owner===old)ball.owner=null;
@@ -152,6 +164,7 @@ function sendChanges(){
   if(p.sub&&!p.hop&&(attacked&&Math.hypot(p.x-benchSpot(p),p.y-M)>170||needed(p))){p.sub=p.leaving=false;p.after=played+3;}
  }
  for(const p of active()){
+  if(dl&&p.t===dl.off&&p.name===dl.name)continue;
   if(!p.next||p.gk||p.leaving||p.coming||p.wall||p===ball.owner||p===freeHit||p.after>played||!safeToChange(p.t)||needed(p))continue;
   if(players.filter(q=>q.t===p.t&&q.sub).length>=2)continue;
   p.leaving=p.sub=true;
@@ -192,7 +205,7 @@ function changeOver(p){
  p.leaving=false;
  if(p.gk){
   if(ball.owner===p)ball.owner=null;
-  players[k]={...lineups[t][((line+1)%3)*5],...at,t,i:5,r:14,cd:.3,gk:false};
+  players[k]={...lineups[t][((lineOf(t)+1)%3)*5],...at,t,i:5,r:14,cd:.3,gk:false};
  }else{
   // the extra skater takes over the place of the one who left
   if(p.i<5){const stays=players[k],moved={...stays,i:p.i};players[t*6+p.i]=moved;if(ball.owner===stays)ball.owner=moved;}
@@ -224,7 +237,7 @@ function kickOff(home,away,mustWin,playoff,final,minutes=20){
  lineups=[sharpen(home.lineup,edge),sharpen(away.lineup,-edge)];tactics=[home.tactics,away.tactics];names=[home.name,away.name];
  specials=[home.special||null,away.special||null];kinds=[null,null];since=[0,0];
  reserves=[home.reserve||null,away.reserve||null];
- score=[0,0];period=1;time=PERIOD;played=0;line=0;lineTurn=0;note=0;events=[];assists=[];marks=[];penalties=[];pulled=[false,false];shootout=null;
+ score=[0,0];period=1;time=PERIOD;played=0;line=0;lineTurn=0;mine=myLines(0);note=0;events=[];assists=[];marks=[];penalties=[];dl=null;pulled=[false,false];shootout=null;timeOuts=freshTimeouts();timeOut=null;morale=[0,0];
  tally={poss:[0,0],shots:[0,0],saves:[0,0],fouls:[0,0],pim:[0,0],pp:[0,0],ps:[[0,0],[0,0]],goals:[[0,0,0,0],[0,0,0,0]],blocks:[0,0],on:[0,0],blocked:[0,0],byPeriod:[[0,0,0,0],[0,0,0,0]]};
  setup(0);faceoff();
 }
@@ -237,18 +250,52 @@ function log(t,text){
  const sec=shootout?null:period<4?(period-1)*PERIOD*CLOCK+Math.round((PERIOD-Math.max(0,time))*CLOCK):3*PERIOD*CLOCK+Math.round(overtime*CLOCK);
  events.push({t,text,sec,at:shootout?'SO':periodName()+' '+gameClock()});
 }
+// ---- timeouts: one a team in a match, taken at the next break in play ----
+// the players gather by their bench, and play then goes on exactly from where it stopped;
+// the words of the coach lift the team for the next minutes of the clock
+let timeOuts=[],timeOut=null,morale=[0,0];
+// running, also while a window holds the match
+const inTimeout=()=>state==='timeout'||state==='pause'&&paused==='timeout';
+// the seconds left of the break, for the scoreboards
+const timeoutClock=()=>clockText(Math.max(0,Math.ceil(timeOut.length-timeOut.elapsed-.001)));
+const freshTimeouts=()=>[{asked:false,used:false},{asked:false,used:false}];
+const keen=t=>played<morale[t]?1.06:1;
+function callTimeout(t){
+ const x=timeOuts[t];
+ if(x.used||x.asked||shootout||state==='over'||state==='off')return;
+ x.asked=true;
+}
+function startTimeout(t){
+ timeOuts[t]={asked:false,used:true};morale[t]=played+180/CLOCK;
+ timeOut={t,state,msg,note,elapsed:0,length:10,spots:players.map(p=>({x:p.x,y:p.y,vx:p.vx,vy:p.vy,fx:p.fx,fy:p.fy}))};
+ state='timeout';msg='Timeout: '+names[t];
+}
+function updateTimeout(dt){
+ const x=timeOut;x.elapsed+=dt;
+ const back=x.elapsed>x.length-1.5,k=Math.min(1,dt*3);
+ players.forEach((p,i)=>{
+  if(p.out||p.idle||p.hide||p.hop)return;
+  const to=back?x.spots[i]:{x:W/2+(p.t?170:-170)+(p.i%3-1)*30,y:M+28+(p.i>2?30:0)};
+  p.vx=(to.x-p.x)*3;p.vy=(to.y-p.y)*3;p.x+=(to.x-p.x)*k;p.y+=(to.y-p.y)*k;
+  const d=Math.hypot(p.vx,p.vy);if(d>20){p.fx=p.vx/d;p.fy=p.vy/d;}
+ });
+ if(x.elapsed<x.length)return;
+ players.forEach((p,i)=>{if(!p.out&&!p.idle&&!p.hide&&x.spots[i])Object.assign(p,x.spots[i]);});
+ state=x.state;msg=x.msg;note=x.note;timeOut=null;
+}
 // plays quickly on until the whistle that ends the period now being played
 function finishPeriod(){
  if(state==='off'||state==='over'||shootout)return;
  const stopped=state==='pause';if(stopped)state=paused;
  while(state==='break')update(1/20);
- while(state!=='over'&&state!=='break')update(1/20);
+ while(state!=='over'&&state!=='break'){update(1/20);if(hurtTick())return;}
  if(stopped&&state!=='over'){paused=state;state='pause';}
 }
-function finishNow(){
+// watching: stop if one of your own gets hurt
+function finishNow(watching){
  if(state==='pause')state=paused;
  // bigger steps than on screen, so a skipped match is ready quickly
- while(state!=='over')update(1/20);
+ while(state!=='over'){update(1/20);if(hurtTick(!watching))return;}
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -277,7 +324,7 @@ function lift(p,distance,speed){
 function release(p,dx,dy,speed){
  ball.h=ball.vh=0;ball.beat=false;ball.thrown=null;ball.dived=false;ball.seen=null;
  const d=Math.hypot(dx,dy)||1;
- p.swing=.3;ball.owner=null;ball.touch=p.t;ball.x=p.x+dx/d*24;ball.y=p.y+dy/d*24;
+ p.swing=.3;ball.owner=null;ball.touch=p.t;touched(p);ball.x=p.x+dx/d*24;ball.y=p.y+dy/d*24;
  const at={x:ball.x,y:ball.y,r:ball.r,vx:0,vy:0};boards(at,0);ball.x=at.x;ball.y=at.y;netBall(p.x,p.y);
  ball.vx=dx/d*speed;ball.vy=dy/d*speed;p.cd=.45;
 }
@@ -417,9 +464,10 @@ function lobAway(p){
 }
 function steer(p,x,y,max,dt){
  // momentum: it takes time to speed up, brake and change direction; fitter players are sharper
+ max*=keen(p.t);
  const dx=x*max-p.vx,dy=y*max-p.vy,d=Math.hypot(dx,dy);
  if(!d)return;
- const grip=p.gk?2200:520+p.phy*4,k=Math.min(1,dt*9,grip*dt/d);
+ const grip=p.gk?1700:520+p.phy*4,k=Math.min(1,dt*9,grip*dt/d);
  p.vx+=dx*k;p.vy+=dy*k;
 }
 // the body turns towards the run, or towards the ball when almost standing
@@ -511,6 +559,18 @@ function longShot(k){
  ball.h=1;ball.vh=0;ball.shot=t;ball.thrown=t;k.swing=.45;
  tally.shots[t]++;tally.byPeriod[t][period-1]++;log(t,'Long shot by '+k.name);
 }
+// has the other side left its goal empty?
+const emptyNet=t=>pulled[1-t]&&!players[(1-t)*6+5].gk;
+// a player tries it from wherever he is, his own half included: the further out, the less sure the aim
+function netShot(p){
+ const t=p.t,x=GX[1-t],far=Math.abs(x-p.x);
+ const miss=(Math.random()-.5)*(110-p.sho)*(.4+far/420);
+ p.fx=t?-1:1;p.fy=0;p.swing=.3;
+ release(p,x-p.x,GY+miss-p.y,Math.min(900,520+p.sho*2+far*.35));
+ ball.shot=t;
+ if(!shootout){tally.shots[t]++;tally.byPeriod[t][period-1]++;}
+ if((p.x-W/2)*p.fx<0)log(t,'Long shot by '+p.name);
+}
 // the throw touched the floor in the other half first: free hit from the half-way line
 function throwFault(t){
  const y=clamp(ball.y,M+CORNER,H-M-CORNER);
@@ -555,6 +615,8 @@ function holding(k,dt,dir){
   k.holdsOn=false;
   freeHit=null;k.hold=0;
   const front=(GX[1-k.t]-k.x)*dir;
+  // a free hit goes straight at an empty goal
+  if(emptyNet(k.t)&&front>30&&laneGap(k,{x:GX[1-k.t],y:GY})>24&&Math.random()<.7){netShot(k);delete k.holdsOn;return;}
   // from a corner the ball is played out in front of the goal
   if(k.corner!==null&&k.corner!==undefined){const ax=GX[k.corner]+(k.corner?-120:120)-k.x,ay=GY-k.y,d=Math.hypot(ax,ay);k.fx=ax/d;k.fy=ay/d;pass(k);delete k.holdsOn;return;}
   // a free hit close to goal may be struck straight at it
@@ -604,11 +666,11 @@ const shapeSpot=(p,tac)=>(p.kind?SHAPES[tac.formation]||SHAPES.Box:FORMATIONS[ta
 function outletOf(t){
  if(Math.floor(played/8)%4===3)return null;
  let best=null,far=-1;
- for(const q of active())if(q.t===t&&!q.gk&&q.down){const x=shapeSpot(q,q.plan||tactics[t][line])[0];if(x>far){far=x;best=q;}}
+ for(const q of active())if(q.t===t&&!q.gk&&q.down){const x=shapeSpot(q,q.plan||tactics[t][lineOf(t)])[0];if(x>far){far=x;best=q;}}
  return best;
 }
 function ai(p,dt){
- const dir=p.t?-1:1,tac=p.plan||tactics[p.t][line],sp=(150+p.phy*.85)*PACE;
+ const dir=p.t?-1:1,tac=p.plan||tactics[p.t][lineOf(p.t)],sp=(150+p.phy*.85)*PACE;
  // the ball came to him on his way off: he stays and plays it
  if(p.sub&&ball.owner===p){p.sub=p.leaving=false;}
  // on his way off: get rid of the ball and run to the bench
@@ -671,7 +733,12 @@ function ai(p,dt){
    const ty=threat?GY+(ball.y-GY)/d*out*1.15:GY+(ball.y-GY)*.55*GS;
    // fooled by a deke, he moves the wrong way for a moment
    const bite=p.bite&&played<p.bite.until?p.bite.y:null;
-   goTo(p,tx,bite!==null?GY+bite:clamp(ty,GY-GW,GY+GW),threat?quick*1.25:quick,dt);
+   // he follows the ball rather than jumps with it: the place he is making for moves smoothly,
+   // at once when he has been fooled
+   const want=bite!==null?GY+bite:clamp(ty,GY-GW,GY+GW),ease=1-Math.exp(-dt*(bite!==null?30:17));
+   p.ax=p.ax===undefined||Math.abs(p.ax-tx)>90?tx:p.ax+(tx-p.ax)*ease;
+   p.ay=p.ay===undefined||Math.abs(p.ay-want)>90?want:p.ay+(want-p.ay)*ease;
+   goTo(p,p.ax,p.ay,threat?quick*1.3:quick,dt);
   }
   if(ball.owner===p)holding(p,dt,dir);else p.hold=0;
   return;
@@ -720,6 +787,8 @@ function ai(p,dt){
   const mine=chanceOf(p),better=betterPlaced(p,mine);
   // a clever player does not shoot into a defender's shins
   const clear=laneGap(p,{x:tx,y:GY})<17?clamp(1-p.int/110,.1,1):1;
+  // nobody in the other goal: he has a go from anywhere, more readily with the way clear
+  if(front>150&&emptyNet(p.t)&&Math.random()<dt*(sight>24?1.5:.2)*(.5+p.int/140)){netShot(p);return;}
   if(defend){
    if(foe<60&&Math.random()<dt*2.4)lobAway(p);
    else if(Math.random()<dt*.9){p.fx=dir;pass(p);}
@@ -907,23 +976,116 @@ function inNet(dt){
  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
  if(ball.h>0||ball.vh){ball.vh=(ball.vh||0)-GRAVITY*dt;ball.h=(ball.h||0)+ball.vh*dt;if(ball.h<=0){ball.h=0;ball.vh=ball.vh<-1?-ball.vh*.3:0;}}
  if(ball.h>BAR-.06){ball.h=BAR-.06;ball.vh=-Math.abs(ball.vh)*NET_GIVE;}
- // the back netting slopes: there is less room up under the bar than down on the floor
- const room=GD-2-Math.max(0,(ball.h||0)-BAR*.55)*9,deep=(ball.x-GX[t])*d;
+ // the catching net stops it: it hangs not far behind the line, nearer still up under the bar
+ const room=Math.max(3,8-(ball.h||0)*3.5),deep=(ball.x-GX[t])*d;
  if(deep>room){ball.x=GX[t]+d*room;ball.vx*=-NET_GIVE;ball.vy*=NET_DRAG;}
  else if(deep<2){ball.x=GX[t]+d*2;ball.vx=Math.abs(ball.vx)*d*.5;}
  const side=GW-3;
  if(Math.abs(ball.y-GY)>side){ball.y=GY+Math.sign(ball.y-GY)*side;ball.vy*=-NET_GIVE;ball.vx*=NET_DRAG;}
  const f=Math.pow(.2,dt);ball.vx*=f;ball.vy*=f;
 }
+// ---- high sticking: the stick may not play the ball above the knee ----
+// heights of a player's knee and hip, in the units the ball's height is in
+const KNEE=.65,HIP=1.2;
+// a foul that only costs a free hit need not stop the game: the referee lets it run when the side
+// fouled stands to gain more that way. If it loses the ball in the next couple of seconds, the
+// free hit is taken from the place of the foul after all; once they are over it cannot be taken back
+const ADVANTAGE=2;
+let adv=null;
+function callAdvantage(t,at,text){adv={t,x:at.x,y:at.y,left:ADVANTAGE};msg=text;note=ADVANTAGE;}
+// is the man with the ball better off playing on?
+function worthAdvantage(who,by){
+ const dir=who.t?-1:1,others=active().filter(q=>!q.gk&&q.t!==who.t&&q!==by);
+ const front=(who.x-W/2)*dir,near=Math.min(999,...others.map(q=>dist(q,who))),ahead=others.filter(q=>(q.x-who.x)*dir>0).length;
+ return front>-120&&near>48&&(ahead<=2||front>120)&&Math.random()<.85;
+}
+// a loose ball: does the side t get to it clearly first?
+function ballGoesTo(t,by){
+ const near=s=>Math.min(999,...active().filter(q=>!q.gk&&q.t===s&&q!==by).map(q=>dist(q,ball)));
+ return near(t)<90&&near(1-t)-near(t)>25;
+}
+// true if the whistle goes now and the free hit is given after all
+function advantage(dt){
+ const a=adv,o=ball.owner;
+ // a shot of their own is the chance they were given
+ if(ball.shot===a.t){adv=null;return false;}
+ a.left-=dt;
+ let lost=!!o&&o.t!==a.t;
+ if(!lost&&a.left>0)return false;
+ if(!lost&&!o)lost=active().some(q=>q.t!==a.t&&!q.gk&&dist(q,ball)<32)&&!ballGoesTo(a.t);
+ adv=null;
+ if(!lost)return false;
+ freeFrom(a.t,a);msg='No advantage: free hit';note=1.4;
+ return true;
+}
+const penalise=(t,slot,name)=>{penalties.push({t,slot,name,left:PENALTY,double:false,even:false});tally.pim[t]+=2;log(t,'Penalty: '+name);};
+// Delayed penalty. While the side fouled still has the ball, play goes on and it takes its
+// goalkeeper off for an extra player, until the other side touches the ball (or the side fouled
+// loses it over the boards). Then the whistle goes and the penalty starts
+let dl=null;
+function delayPenalty(p,big,pim){
+ dl={t:1-p.t,off:p.t,name:p.name,slot:p.i,big,hit:null,kept:pulled[1-p.t]};
+ pullGoalie(1-p.t,true);msg='Delayed penalty: '+p.name;note=2;
+}
+const penaltyFor=(d,left,double)=>({t:d.off,slot:d.slot,name:d.name,left,double,even:false});
+// the offender goes to the box, and the goalkeeper who made way for the extra player comes back
+function serve(left,double){
+ if(!dl)return;
+ const d=dl,said=[msg,note];dl=null;
+ const o=players.find(q=>q.t===d.off&&q.name===d.name&&!q.gk);
+ if(o)d.slot=o.i;
+ penalties.push(penaltyFor(d,left??(d.big?PENALTY*2:PENALTY),double??d.big));tally.pim[d.off]+=(left??(d.big?PENALTY*2:PENALTY))/PENALTY*2;
+ log(d.off,(d.big&&double!==false?'Double penalty: ':'Penalty: ')+d.name);
+ if(o)sendOff(o);
+ if(!d.kept)pullGoalie(d.t,false);
+ dress();[msg,note]=said;
+}
+// for a match left in the middle of a delayed penalty
+function livePenalties(){return dl?[...penalties,penaltyFor(dl,dl.big?PENALTY*2:PENALTY,dl.big)]:penalties;}
+// half a metre nearer the boards than the place where it happened
+function toBoards(x,y){
+ const step=METRE/2,cx=clamp(x,M+RC,W-M-RC),cy=clamp(y,M+RC,H-M-RC);
+ let ux=0,uy=0,room;
+ if(x!==cx&&y!==cy){const d=Math.hypot(x-cx,y-cy);ux=(x-cx)/d;uy=(y-cy)/d;room=RC-d;}
+ else{
+  const sides=[[x-M,-1,0],[W-M-x,1,0],[y-M,0,-1],[H-M-y,0,1]].sort((a,b)=>a[0]-b[0])[0];
+  [room,ux,uy]=sides;
+ }
+ const go=clamp(room-ball.r-4,0,step);
+ return{x:x+ux*go,y:y+uy*go};
+}
+function penaltyMessage(d){return (d.big?'2+2 minutes: ':'2 minutes: ')+d.name;}
+// the offenders have touched the ball
+function callDelayed(){
+ const d=dl,at=toBoards(d.hit.x,d.hit.y);
+ if((at.x-GX[0])*(at.x-GX[1])>0){at.x=at.x<W/2?GX[0]:GX[1];at.y=at.y<GY?M+CORNER:H-M-CORNER;}
+ serve();freeFrom(d.t,at);msg=penaltyMessage(d);note=1.8;
+}
+// above the knee it is a free hit from that place; above the hip, or when it took a chance
+// away from the other side, two minutes as well
+function highStick(p,z){
+ tally.fouls[p.t]++;touched(p);
+ const chance=Math.abs(ball.x-GX[p.t])<230&&active().some(q=>q.t!==p.t&&!q.gk&&dist(q,ball)<50);
+ const at={x:ball.x,y:ball.y},two=(z>HIP+.2||chance)&&p.i<5&&boxed(p.t)<2;
+ if((at.x-GX[0])*(at.x-GX[1])>0){at.x=at.x<W/2?GX[0]:GX[1];at.y=at.y<GY?M+CORNER:H-M-CORNER;}
+ if(two&&!dl&&ballGoesTo(1-p.t,p)){log(p.t,'Foul by '+p.name);adv=null;delayPenalty(p,false);return false;}
+ if(two){serve();penalise(p.t,p.i,p.name);msg='2 minutes: high stick by '+p.name;sendOff(p);dress();}
+ else{
+  log(p.t,'Foul by '+p.name);adv=null;
+  if(!dl&&ballGoesTo(1-p.t,p)){callAdvantage(1-p.t,at,'Advantage: high stick by '+p.name);return false;}
+  msg='Free hit: high stick by '+p.name;
+ }
+ freeFrom(1-p.t,at);note=1.8;return true;
+}
 // play stands still for about a second
 const HALT=1;
 function halt(){state='halt';wait=HALT;}
 function foul(p,victim){
- stoppage();dress();
- p.cd=1.5;tally.fouls[p.t]++;
+ const waiting=!!dl;serve();
+ p.cd=1.5;tally.fouls[p.t]++;adv=null;
  const t=victim.t,toGoal=Math.abs(GX[1-t]-victim.x);
  // a foul that spoils a good chance can give a penalty shot
- if(toGoal<330&&Math.random()<.09){log(p.t,'Foul by '+p.name);startShot(t,victim,'Penalty shot: foul by '+p.name);return;}
+ if(toGoal<330&&Math.random()<.1){log(p.t,'Foul by '+p.name);stoppage();dress();startShot(t,victim,'Penalty shot: foul by '+p.name);return;}
  if(!p.gk&&p.i<5&&boxed(p.t)<2&&Math.random()<clamp(.45+(65-p.dis)/200,.2,.7)){
   // a big foul costs two penalties in one, more likely from an undisciplined player
   const big=Math.random()<clamp(.12+(65-p.dis)/250,.05,.3);
@@ -934,6 +1096,8 @@ function foul(p,victim){
    log(q.t,(big?'Double penalty: ':'Penalty: ')+q.name);
   };
   const minutes=big?'2+2 minutes':'2 minutes';
+  if(!even&&!victim.gk&&ball.owner===victim){delayPenalty(p,big);return;}
+  stoppage();dress();
   msg=even?`${minutes} each: ${p.name} and ${victim.name}`:`${minutes}: ${p.name}`;note=1.6;
   give(p);
   if(even){give(victim);dress();}else{sendOff(p);dress();}
@@ -941,12 +1105,15 @@ function foul(p,victim){
   if(victim.gk){victim.hold=0;take(victim);}else{startFree(t,victim);carry(victim);}
   halt();return;
  }
- log(p.t,'Foul by '+p.name);msg='Free hit: foul by '+p.name;note=1.2;
+ log(p.t,'Foul by '+p.name);
+ if(!waiting&&!victim.gk&&ball.owner===victim&&worthAdvantage(victim,p)){callAdvantage(t,victim,'Advantage: foul by '+p.name);return;}
+ stoppage();dress();msg='Free hit: foul by '+p.name;note=1.2;
  if(victim.gk){victim.hold=0;take(victim);}else startFree(t,victim);
 }
 // one shooter from the centre spot against the goalkeeper
 function startShot(t,who,text){
- const d=1-t,shooter={...who};
+ serve();
+ const d=1-t,shooter={...who};adv=null;
  if(pulled[d]){pulled[d]=false;swapKeeper(d);pulled[d]=true;}else if(!players[d*6+5].gk)swapKeeper(d);
  for(const q of players)q.hide=!q.out;
  const p=players[t*6+(who.i<5?who.i:0)],keeper=players[d*6+5];
@@ -954,14 +1121,47 @@ function startShot(t,who,text){
  for(const q of players){stay(q);q.leaving=false;}
  Object.assign(keeper,{x:GX[d]+(d?-20:20),y:GY,vx:0,vy:0,hide:false,hold:0});
  ball={x:p.x,y:p.y,vx:0,vy:0,r:6,owner:p,last:p};
- shot={t,p,keeper,wait:1.1,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
- state='shot';msg=text;note=1.8;
+ shot={t,p,keeper,wait:1.6,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
+ state='shot';msg=text;note=1.8;cornerNext=null;
 }
 function shooters(t){return lineups[t].filter(p=>!p.gk).map((p,i)=>({...p,i:i%5})).sort((a,b)=>b.sho+b.ctl-a.sho-a.ctl);}
 function nextShootout(){
  const t=shootout.turn,list=shooters(t),p=list[shootout.tries[t]%list.length];
  setup(t);startShot(t,p,'Penalty shots: '+p.name);
 }
+// the goal whose corner the next face-off is taken at, after a penalty shot that did not score
+let cornerNext=null;
+// the face-off at one of the two corner marks by goal g
+function cornerFaceoff(g){
+ const low=ball.y>GY||ball.y===GY&&Math.random()<.5,at={x:GX[g],y:low?H-M-CORNER:M+CORNER};
+ setup(0);
+ const s=g?-1:1,side=low?1:-1;
+ // where the others wait: how far out from the goal line and how far from the middle
+ const spots={true:[[110,60],[200,150],[80,-70],[260,-20],[180,30]],false:[[150,100],[100,-10],[270,90],[340,-70],[220,0]]};
+ for(let t=0;t<2;t++){
+  const mine=active().filter(p=>p.t===t&&!p.gk).sort((a,b)=>dist(a,ball)-dist(b,ball));
+  mine.forEach((p,k)=>{
+   const spot=k?spots[t===g][(k-1)%5]:null;
+   Object.assign(p,spot?{x:GX[g]+s*spot[0],y:GY+side*spot[1]}:{x:at.x+(t?22:-22),y:at.y},{vx:0,vy:0,fx:t?-1:1,fy:0});
+  });
+ }
+ Object.assign(ball,{x:at.x,y:at.y});
+ faceoff();
+}
+// a penalty shot the referees do not allow
+function disallowShot(why,overHip){
+ const{t,p}=shot;ball.owner=null;keeperCalm();
+ log(t,'Penalty shot disallowed: '+p.name);
+ if(shootout){
+  shootout.tries[t]++;shootout.turn=1-t;shootout.list.push({t,name:p.name,scored:false});
+  msg='Disallowed: '+why;
+ }else{
+  tally.ps[t][1]++;cornerNext=1-t;msg='Disallowed: '+why;
+  if(overHip&&p.i<5&&boxed(t)<2){penalise(t,p.i,p.name);msg='2 minutes: high stick by '+p.name;}
+ }
+ shot=null;note=0;state='after';wait=1.8;
+}
+const keeperCalm=()=>{if(shot)shot.keeper.bite=null;};
 function endShot(scored){
  const{t,p}=shot;ball.owner=null;
  if(shootout){
@@ -970,13 +1170,17 @@ function endShot(scored){
   msg=`${scored?'Scored':'Missed'} · ${shootout.goals[0]}–${shootout.goals[1]}`;
  }else{
   tally.ps[t][1]++;
-  if(scored){tally.ps[t][0]++;ball.last=p;ball.prev=null;shot=null;goal(t);msg='Penalty shot goal! '+p.name;return;}
-  log(1-t,'Penalty shot stopped');msg='No goal from the penalty shot';
+  if(scored){tally.ps[t][0]++;ball.last=p;ball.prev=null;touched(p);shot=null;goal(t);msg='Penalty shot goal! '+p.name;return;}
+  log(1-t,'Penalty shot stopped');msg='No goal from the penalty shot';cornerNext=1-t;
  }
  shot=null;note=0;state='after';wait=1.4;
 }
 function afterShot(){
- if(!shootout){setup(0);faceoff();return;}
+ if(!shootout){
+  const g=cornerNext;cornerNext=null;
+  if(g===null){setup(0);faceoff();}else cornerFaceoff(g);
+  return;
+ }
  const{tries,goals}=shootout,left=t=>Math.max(0,5-tries[t]),level=tries[0]===tries[1];
  let winner=null;
  if(goals[0]>goals[1]+left(1))winner=0;else if(goals[1]>goals[0]+left(0))winner=1;
@@ -1003,8 +1207,15 @@ function ballOut(){
  // behind a goal line the game restarts from the nearer corner mark
  const behind=x<GX[0]?0:x>GX[1]?1:-1;
  if(behind>=0){flight.x=GX[behind];flight.y=y<GY?M+CORNER:H-M-CORNER;}
+ if(dl&&dl.hit)return callDelayed();
+ if(adv&&ball.shot===adv.t)adv=null;
  ball.owner=null;ball.last=ball.prev=null;ball.shot=null;
  state='out';wait=1.6;msg='Ball out: free hit for '+names[t];note=2.4;
+ if(dl){
+  const d=dl;Object.assign(flight,toBoards(flight.x,flight.y));if(behind>=0){flight.x=GX[behind];flight.y=y<GY?M+CORNER:H-M-CORNER;}
+  serve();flight.t=d.off;msg=penaltyMessage(d)+'. Ball out: free hit for '+names[d.off];
+ }
+ if(adv){flight.t=adv.t;flight.x=adv.x;flight.y=adv.y;msg='No advantage: free hit for '+names[adv.t];adv=null;}
 }
 // the ball carries on over the boards, then is brought back for the free hit
 function updateOut(dt){
@@ -1028,12 +1239,28 @@ function updateOut(dt){
 // possession changes hands; a teammate who had the ball just before is remembered for the assist
 function take(p){
  if(ball.last!==p)ball.prev=ball.last&&ball.last.t===p.t?ball.last:null;
- ball.owner=ball.last=p;ball.touch=p.t;ball.passed=null;ball.h=ball.vh=0;ball.beat=false;ball.thrown=null;
+ ball.owner=ball.last=p;ball.touch=p.t;touched(p);ball.passed=null;ball.h=ball.vh=0;ball.beat=false;ball.thrown=null;
 }
 // the statistics as they stood at each whistle that ended a period
 let marks=[];
 function markPeriod(){marks.push({tally:JSON.parse(JSON.stringify(tally)),events:events.length,assists:assists.length,score:[...score],played});}
+// a copy, as the player on that spot changes with the lines
+function touched(p,deflects){
+ if(dl&&p.t===dl.off&&!dl.hit)dl.hit={x:ball.x,y:ball.y};
+ const was=ball.by,wasIn=!!deflects&&!!was&&(was.t!==p.t?headingIn(p.t):was.wasIn);
+ ball.by={t:p.t,gk:p.gk,name:p.name,wasIn};
+}
+// would the ball, left alone, have gone into the goal of side d: between the posts and under the bar
+function headingIn(d){
+ const time=(GX[d]-ball.x)/ball.vx;
+ if(!(time>0&&time<3))return false;
+ const z=(ball.h||0)+(ball.vh||0)*time-GRAVITY*time*time/2;
+ return Math.abs(ball.y+ball.vy*time-GY)<GW-NET_R&&z<=BAR;
+}
 function goal(t){
+ adv=null;
+ // had the offenders a penalty running already?
+ const already=!!dl&&boxed(dl.off)>boxed(dl.t);
  // a counted shot that went in was on goal
  if(state==='play'&&ball.shot===t)tally.on[t]++;
  // no goal while a teammate of the scorer stands in the small area
@@ -1044,25 +1271,40 @@ function goal(t){
   freeFrom(1-t,areaCorner(1-t,inside.y));return;
  }
  note=0;score[t]++;state='goal';wait=.6;tally.goals[t][period-1]++;
- const who=ball.last,scorer=who&&who.t===t?who.name:names[t];ball.kick=1-t;
- const helper=who&&who.t===t&&ball.prev&&ball.prev.t===t&&ball.prev.name!==who.name?ball.prev.name:null;
- msg='Goal! '+scorer+(helper?' ('+helper+')':'');
+ // an own goal: a defender put it in. Not if the shot was going in anyway, or a goalkeeper only parried it
+ const who=ball.last,by=ball.by,og=!!by&&by.t!==t&&!by.wasIn&&!(by.gk&&who&&who.t===t);
+ const scorer=og?by.name:who&&who.t===t?who.name:names[t];ball.kick=1-t;
+ const helper=!og&&who&&who.t===t&&ball.prev&&ball.prev.t===t&&ball.prev.name!==who.name?ball.prev.name:null;
+ msg=(og?'Own goal! ':'Goal! ')+scorer+(helper?' ('+helper+')':'');
  // a power-play goal ends the other side's oldest penalty; of a 2+2 it ends only one half:
  // with more than 2 minutes left the second half starts, otherwise the player comes back
+ // how the sides stood when it went in, before any penalty ends
+ const man=boxed(1-t)>boxed(t)?'PP':boxed(t)>boxed(1-t)?'SH':null;
  const n=penalties.findIndex(x=>x.t===1-t&&!x.even);
  if(n>=0&&boxed(1-t)>boxed(t)){tally.pp[t]++;const x=penalties[n];if(x.left>PENALTY)x.left=PENALTY;else penalties.splice(n,1);}
  log(t,'Goal: '+scorer);
+ if(man)events[events.length-1].man=man;
+ if(og)events[events.length-1].og=true;
+ // a goal by the side fouled wipes out the waiting penalty (one half of a 2+2), unless one
+ // was running already; any other goal leaves it to be served
+ if(dl){
+  if(t!==dl.t||already)serve();
+  else if(dl.big)serve(PENALTY,false);
+  else{log(dl.off,'Penalty waved off: '+dl.name);if(!dl.kept)pullGoalie(dl.t,false);dl=null;}
+  msg=(og?'Own goal! ':'Goal! ')+scorer+(helper?' ('+helper+')':'');
+ }
  startParty(t,scorer);
  if(helper){events[events.length-1].assist=helper;assists.push({t,name:helper});}
 }
 // fresh lines come on every few seconds, taking over where the others were
 function changeLines(){
  // the clock turns the lines over, and so does every goal
- const next=(Math.floor(played/SHIFT)+lineTurn)%3;
- if(next===line)return;
- line=next;dress();
+ const next=shiftNow()%3,own=myLines(shiftNow());
+ if(next===line&&own[0]===mine[0]&&own[1]===mine[1])return;
+ line=next;mine=own;dress();
 }
 function endPeriod(){
+ serve();adv=null;
  markPeriod();
  time=0;
  if(period<3){state='break';wait=2.5;msg='End of period '+period;return;}
@@ -1086,6 +1328,11 @@ function update(dt){
   if(wait<=0){party=null;if(overtime){state='over';msg=names[1-ball.kick]+' win in overtime';return;}setup(ball.kick);faceoff();}
   return;
  }
+ if(state==='timeout')return updateTimeout(dt);
+ // the other side calls its timeout when it is behind late in the match
+ if(period===3&&!shootout&&time*CLOCK<=300&&score[0]>score[1]&&score[0]-score[1]<=3)callTimeout(1);
+ const asking=timeOuts.findIndex(x=>x.asked);
+ if(asking>=0&&!shootout&&(state==='halt'||state==='out'||state==='faceoff'||state==='play'&&freeHit&&ball.owner===freeHit))return startTimeout(asking);
  if(state==='break'){
   wait-=dt;
   if(wait<=0){
@@ -1103,6 +1350,8 @@ function update(dt){
  if(note>0){note-=dt;if(note<=0)msg='';}
  if(state==='shot')return updateShot(dt);
  if(state!=='play')return;
+ if(dl&&dl.hit)return callDelayed();
+ if(adv&&advantage(dt))return;
  const stopped=outHit&&freeHit===outHit&&ball.owner===outHit;
  if(!stopped)outHit=null;
  const tick=stopped?0:dt;
@@ -1114,7 +1363,7 @@ function update(dt){
  }else if(time<=0)return endPeriod();
  // the computer pulls its goalkeeper when it is behind near the end
  const behind=score[0]-score[1],late=period===3&&time*CLOCK<120;
- if(late&&behind>0&&behind<3){if(!pulled[1])pullGoalie(1,true);}else if(pulled[1])pullGoalie(1,false);
+ if(late&&behind>0&&behind<3){if(!pulled[1])pullGoalie(1,true);}else if(pulled[1]&&!(dl&&dl.t===1))pullGoalie(1,false);
  for(const n of [...penalties]){
   n.left=Math.max(0,n.left-tick);
   if(n.left<=0&&!n.even){penalties.splice(penalties.indexOf(n),1);const p=players[n.t*6+n.slot];p.out=false;p.y=M+20;p.cd=.5;dress();}
@@ -1131,7 +1380,7 @@ function update(dt){
  for(const p of on){
   p.cd-=dt;if(p.swing>0)p.swing-=dt;if(p.kick>0)p.kick-=dt;
   stretch(p,dt);
-  if(ball.owner!==p){p.guard=false;p.side=0;}
+  if(ball.owner!==p){p.guard=false;p.side=0;p.reach=21;}
   // still reading the play: carry on as before for a moment
   // nobody hesitates when he has to get out of the way
   if(p.react>0&&ball.owner!==p&&!(room&&p.t!==room.t))p.react-=dt;else ai(p,dt);
@@ -1155,9 +1404,9 @@ function update(dt){
    if(Math.hypot(p.x+p.fx*reach-ball.x,p.y+p.fy*reach-ball.y)>=15)continue;
    // from the far side of his body the ball is hard to get at; one hand is weaker than two
    const hidden=(p.x-own.x)*(ball.x-own.x)+(p.y-own.y)*(ball.y-own.y)<0;
-   if(Math.random()>=dt*(.8+p.def/30)*(1.4-own.ctl/125)*(hidden?.15+(100-own.ctl)/300:.95)*(p.one>0?.6:1))continue;
+   if(Math.random()>=dt*keen(p.t)*(.8+p.def/30)*(1.4-own.ctl/125)*(hidden?.15+(100-own.ctl)/300:.95)*(p.one>0?.6:1))continue;
    // careless tackles give away a free hit
-   if(Math.random()<(100-p.dis)/470){foul(p,own);break;}
+   if(Math.random()<(100-p.dis)/300){foul(p,own);break;}
    own.cd=.6;take(p);break;
   }
   return;
@@ -1195,7 +1444,10 @@ function carry(own){
  }
  // good ball control moves it across quicker; in a deke the ball goes where he leans, and fast
  const deke=own.deke&&played-own.deke.start<1.3?own.deke:null;
- if(deke){const dir=own.t?-1:1;want=deke.lean*1.25*dir;}
+ if(deke){const dir=own.t?-1:1;want=deke.lean*(deke.wide?1.35:.9)*dir;}
+ // one hand on the stick takes the ball further from him
+ const reach=own.reach||21;
+ own.reach=reach+clamp((deke?.wide?DEKE_REACH:21)-reach,-2.5,2.5);
  own.side=(own.side||0)+clamp(want-(own.side||0),-1,1)*Math.min(1,(deke?11:3+own.ctl/14)/60);
  const heading=Math.atan2(own.fy,own.fx);
  let at=heading+own.side;
@@ -1204,7 +1456,7 @@ function carry(own){
   const first=own.side<0?-1:1;
   turn:for(let k=1;k<=24;k++)for(const s of[first,-first])if(rinkRoom(own,at+s*k*.13)){at+=s*k*.13;own.side=Math.atan2(Math.sin(at-heading),Math.cos(at-heading));break turn;}
  }
- ball.x=own.x+Math.cos(at)*21;ball.y=own.y+Math.sin(at)*21;ball.vx=own.vx;ball.vy=own.vy;
+ ball.x=own.x+Math.cos(at)*own.reach;ball.y=own.y+Math.sin(at)*own.reach;ball.vx=own.vx;ball.vy=own.vy;
  boards(ball,0);netBall(own.x,own.y);
 }
 // the small area belongs to the goalkeeper; in the big one he may use his hands
@@ -1246,7 +1498,7 @@ function keepOut(p){
 // part of the goalkeeper's body is in his big area
 // play stops and a skater of team t takes a free hit from the spot
 function freeFrom(t,at){
- stoppage();dress();
+ serve();adv=null;stoppage();dress();
  for(const q of players){q.strays=false;q.within=0;}
  Object.assign(ball,{x:at.x,y:at.y,vx:0,vy:0,h:0,vh:0,shot:null,owner:null,last:null,prev:null});
  const taker=active().filter(q=>q.t===t&&!q.gk&&!q.leaving).sort((a,b)=>dist(a,at)-dist(b,at))[0];
@@ -1258,9 +1510,14 @@ function freeFrom(t,at){
 const areaCorner=(g,y)=>({x:GX[g]+(g?-1:1)*CREASE.deep,y:GY+(y<GY?-CREASE.half:CREASE.half)});
 // a skater stayed in the small area: the other side restarts from the nearer corner of the rink
 function areaFault(p,g){
- tally.fouls[p.t]++;log(p.t,'Foul by '+p.name);
+ tally.fouls[p.t]++;log(p.t,'Foul by '+p.name);adv=null;
+ const at={x:GX[g],y:p.y<GY?M+CORNER:H-M-CORNER},o=ball.owner;
+ if(!dl&&o&&!o.gk&&o.t!==p.t&&worthAdvantage(o,p)){
+  // he is not called for the same visit twice
+  p.within=-60;callAdvantage(1-p.t,at,'Advantage: '+p.name+' stepped into the goalie area');return false;
+ }
  msg='Free hit: '+p.name+' stepped into the goalie area';note=1.8;
- freeFrom(1-p.t,{x:GX[g],y:p.y<GY?M+CORNER:H-M-CORNER});
+ freeFrom(1-p.t,at);return true;
 }
 function areaCheck(dt){
  for(const p of active()){
@@ -1269,7 +1526,7 @@ function areaCheck(dt){
   if(g<0){p.within=0;continue;}
   p.within=(p.within||0)+dt;
   // the referee needs a moment to see it, unless the player plays the ball from in there
-  if(p.within>.6||ball.owner===p){areaFault(p,g);return true;}
+  if((p.within>.6||ball.owner===p)&&areaFault(p,g))return true;
  }
  return false;
 }
@@ -1301,9 +1558,10 @@ function finishAlone(p,dt,sp){
  if(close&&Math.abs(p.y-GY)<170&&(front<120||Math.random()<dt*7)){p.fx=dir;p.fy=0;shoot(p,.55+Math.random()*.4);}
  // driven wide of the goal, he cuts back in before shooting
 }
-// the goalkeeper has come out at the man with the ball. A deke in three moves: he shows him one
-// side with stick and shoulders, pulls the ball sharply across, and finishes into the gap
-const FAKE_TIME=.26,PULL_TIME=.28;
+// the goalkeeper has come out at the man with the ball. A deke is made with the stick, the body
+// moving only a little: he shows the ball on one side, then sweeps it across with one hand on the
+// stick, far out from his body, and finishes past the goalkeeper from there
+const FAKE_TIME=.26,PULL_TIME=.28,DEKE_REACH=40;
 function beatKeeper(p,dt,sp){
  const net=players[(1-p.t)*6+5],dir=p.t?-1:1,line=GX[1-p.t];
  if(p.deke&&played>p.deke.start+1.3)p.deke=null;
@@ -1312,14 +1570,15 @@ function beatKeeper(p,dt,sp){
   if(p.dekeRest>played||out<48||front<30||front>240||dist(p,net)>82||Math.abs(p.y-GY)>150)return false;
   if(Math.random()<.55){p.dekeRest=played+3;return false;}
   const side=Math.sign(p.y-net.y)||(Math.random()<.5?1:-1);
-  // good hands go round him, others shoot as soon as he has bitten
+  // good hands hold the ball out there longer, to get it past him
   p.dekeRest=played+12;
-  p.deke={side,round:Math.random()<.25+p.ctl/160,start:played,lean:-side,bitten:false};
+  p.deke={side,round:Math.random()<.25+p.ctl/160,start:played,lean:-side,bitten:false,y:p.y};
  }
  const d=p.deke,{side,round}=d,t=played-d.start;
- const head=(x,y,pace)=>{const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy)||1;steer(p,dx/l,dy/l,pace,dt);};
+ // he keeps to his line at an easy pace; only a small step goes with the stick
+ const head=(y,pace)=>{const dx=dir*60,dy=y-p.y,l=Math.hypot(dx,dy)||1;steer(p,dx/l,dy/l,pace,dt);};
  if(t<FAKE_TIME&&front>24){
-  d.lean=-side;head(net.x-dir*34,net.y-side*34,sp*.85);
+  d.lean=-side;head(d.y-side*8,sp*.6);
   // the goalkeeper moves to cover what he is shown; the better he reads the game, the less
   if(!d.bitten&&t>.1){
    d.bitten=true;
@@ -1327,16 +1586,19 @@ function beatKeeper(p,dt,sp){
   }
   return true;
  }
- d.lean=side;
- const clear=(p.y-net.y)*side>=34||dist(p,net)<34;
- if(front>18&&(t<FAKE_TIME+PULL_TIME||round&&!clear&&t<1)){head(net.x-dir*(round?8:30),net.y+side*(round?54:44),sp*1.18);return true;}
- // the side of the goal he has left open
- p.deke=null;p.fx=dir;p.fy=0;p.aim=side;shoot(p,.55+Math.random()*.35);
+ d.lean=side;d.wide=true;
+ const clear=(ball.y-net.y)*side>=30;
+ if(front>18&&(t<FAKE_TIME+PULL_TIME||round&&!clear&&t<.85)){head(d.y+side*14,sp*.55);return true;}
+ // the shot leaves from where the stick has taken the ball
+ const at={x:p.x,y:p.y};
+ p.deke=null;p.fx=dir;p.fy=0;p.aim=side;p.x=ball.x-dir*8;p.y=ball.y;
+ shoot(p,.55+Math.random()*.35);
+ p.x=at.x;p.y=at.y;
  return true;
 }
 function footStop(p,speed){
  const d=dist(p,ball)||1,ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;
- ball.touch=p.t;ball.x=p.x+ux*(p.r+ball.r+3);ball.y=p.y+uy*(p.r+ball.r+3);
+ ball.touch=p.t;touched(p,true);ball.x=p.x+ux*(p.r+ball.r+3);ball.y=p.y+uy*(p.r+ball.r+3);
  p.kick=.28;p.cd=.14;
  // good ball control pushes it forward to the blade; a clumsy touch lets it run off
  if(Math.random()<.35+p.ctl/160){ball.vx=p.vx+p.fx*70+ux*10;ball.vy=p.vy+p.fy*70+uy*10;}
@@ -1383,7 +1645,7 @@ function looseBall(dt,on){
    // defenders throw themselves in the way of shots
    if(!p.gk&&!shot&&z<1.3&&ball.shot===1-p.t&&d<p.r+ball.r+4){
     ball.shot=null;
-    if(Math.random()<BLOCK*(.5+p.def/140)){const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;ball.vx=ux*speed*.35;ball.vy=uy*speed*.35;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);tally.blocks[p.t]++;tally.blocked[1-p.t]++;continue;}
+    if(Math.random()<BLOCK*(.5+p.def/140)){const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;touched(p,true);ball.vx=ux*speed*.35;ball.vy=uy*speed*.35;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);tally.blocks[p.t]++;tally.blocked[1-p.t]++;continue;}
    }
    // (not the ball he has just played himself)
    if(p.gk&&Math.hypot(ball.x-p.x,(ball.y-p.y)/(GS*KEEPER_COVER*(shot?1.4:1)))<REACH+p.gkp/20+ball.r&&z<1.75&&!ball.beat&&!(p.cd>0&&ball.last===p)){
@@ -1395,7 +1657,7 @@ function looseBall(dt,on){
      legPlay(p);continue;
     }
     if(speed<250+p.gkp*2.5&&mayCatch(p)){take(p);p.cd=0;return;}
-    const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;ball.vx=ux*speed*.5;ball.vy=uy*speed*.5;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);
+    const ux=(ball.x-p.x)/d,uy=(ball.y-p.y)/d;ball.touch=p.t;touched(p,true);ball.vx=ux*speed*.5;ball.vy=uy*speed*.5;ball.x=p.x+ux*(p.r+9);ball.y=p.y+uy*(p.r+9);
    }else if(!p.gk&&!shot&&z<.5&&p.cd<=0&&d<23+p.ctl/14+(p.one>0?REACH_ON-16:0)&&speed<400+p.ctl*2.5){
     // the stick takes a moving ball only in front of the body; one coming at him
     // from the side or behind hits him, and he has to help himself with his foot
@@ -1404,6 +1666,10 @@ function looseBall(dt,on){
      continue;
     }
     const fed=ball.passed===p.t&&ball.last!==p;take(p);if(fed)oneTimer(p);return;
+   }else if(!p.gk&&!shot&&state==='play'&&z>=KNEE&&z<2.4&&p.cd<=0&&ball.last!==p&&d<32){
+    // a ball in the air above the knee: the careless one still goes for it with his stick
+    p.cd=.45;
+    if(Math.random()<.03+(100-p.dis)/1600&&highStick(p,z))return;
    }
   }
   // whatever a body or a stick did to it, that does not take it through the cage
@@ -1411,29 +1677,98 @@ function looseBall(dt,on){
  }
  const f=Math.pow(.45,dt);ball.vx*=f;ball.vy*=f;
 }
+// A penalty shot is a duel: the taker runs in under control, the ball working on his stick, and
+// then tries to send the goalkeeper the wrong way with a deke or a fake shot; now and then he
+// shoots early. He may never stop or take the ball backwards
+function penaltyRun(dt){
+ const{p,keeper,t}=shot,dir=t?-1:1,tx=GX[1-t];
+ if(!shot.move){
+  const r=Math.random();
+  shot.move=r<.45?'deke':r<.82?'fake':'snap';
+  shot.side=Math.random()<.5?1:-1;shot.clock=0;shot.at=null;shot.bitten=false;
+  shot.from=shot.move==='snap'?135+Math.random()*60:shot.move==='fake'?115+Math.random()*30:85+Math.random()*20;
+  Object.assign(p,{deke:null,reach:21,side:0,guard:false,slap:false,swing:0});keeper.bite=null;
+  // now and then a careless taker breaks a rule: he pulls back, or lifts the ball too high
+  const slip=Math.random();
+  shot.pull=slip<.008+(200-p.dis-p.ctl)/3500;shot.flick=!shot.pull&&slip>1-(.004+(100-p.dis)/5000);
+  shot.back=0;shot.was=null;
+ }
+ // body or ball must go forward: the two of them going back at once is not allowed
+ if(shot.was){
+  const body=(p.x-shot.was[0])*dir<-.05,puck=(ball.x-shot.was[1])*dir<-.05;
+  shot.back=body&&puck?shot.back+dt:0;
+  if(shot.back>.1)return disallowShot('body and ball went back');
+ }
+ shot.was=[p.x,ball.x];
+ if(shot.flick&&shot.at!==null&&shot.clock-shot.at>.2){
+  const z=KNEE+.05+Math.random()*.9;ball.h=z;ball.vh=1;
+  return disallowShot('high stick',z>HIP);
+ }
+ shot.clock+=dt;
+ const front=(tx-p.x)*dir,{side,move}=shot,c=shot.clock;
+ // forward all the way, at a pace he can still do something with the ball
+ const head=(y,pace)=>{const dx=dir*90,dy=y-p.y,l=Math.hypot(dx,dy)||1;steer(p,dx/l,dy/l,pace*PACE,dt);};
+ const release=()=>{
+  const at={x:p.x,y:p.y};
+  p.deke=null;p.slap=false;p.swing=0;p.fx=dir;p.fy=0;shot.taken=true;
+  p.x=ball.x-dir*8;p.y=ball.y;shoot(p,.55+Math.random()*.4);p.x=at.x;p.y=at.y;
+  // at the side the goalkeeper has left; a good taker finds the corner
+  const to=shot.bitten?side:keeper.y>GY?-1:1,aim=GY+to*(GW-7.5*GS)+(Math.random()-.5)*(150-p.sho)*.36*GS;
+  const v=Math.hypot(ball.vx,ball.vy),a=Math.atan2(aim-ball.y,tx-ball.x);
+  ball.vx=Math.cos(a)*v;ball.vy=Math.sin(a)*v;
+  if(Math.random()<(shot.bitten?.18:.02))ball.beat=true;
+ };
+ // does the goalkeeper take the bait? good hands sell it, a good goalkeeper waits
+ const bait=drop=>{
+  if(shot.asked)return;shot.asked=true;
+  if(Math.random()>clamp(.35+(p.ctl+p.int-keeper.gkp*2)/250,.15,.75))return;
+  shot.bitten=true;keeper.bite={y:-side*GW*.72,until:played+1};
+  keeper.save={side:-side*keeper.fx||1,reach:drop?.35:.65,high:drop,left:.42};
+ };
+ if(shot.at===null&&(front<shot.from||front<60))shot.at=c;
+ const into=shot.at===null?-1:c-shot.at;
+ if(shot.pull&&into>.1){
+  // he loses his way and draws back with the ball
+  p.vx=-dir*95;p.vy*=.9;p.deke={lean:side*.3,start:played};
+ }else if(into<0){
+  // small touches from side to side on the way in
+  p.deke={lean:Math.sin(c*7)*.42,start:played};
+  head(GY+Math.sin(c*2.1)*34*shot.side,118+p.phy*.45);
+ }else if(move==='snap'){
+  head(p.y,120+p.phy*.45);release();
+ }else if(move==='deke'){
+  // the ball shown on one side, then swept across with one hand, far from the body
+  if(into<.3){p.deke={lean:-side,start:played};head(p.y-side*24,105+p.phy*.3);if(into>.12)bait(false);}
+  else{p.deke={lean:side,wide:true,start:played};head(p.y+side*26,100+p.phy*.3);if(into>.62||front<42)release();}
+ }else{
+  // the stick goes up as for a shot, the ball stays on it and goes to the other side
+  if(into<.34){
+   if(!shot.wound){shot.wound=true;p.swing=.3;p.slap=true;}
+   p.deke={lean:-side*.6,start:played};head(p.y,88+p.phy*.3);if(into>.1)bait(true);
+  }else{p.slap=false;p.deke={lean:side,wide:true,start:played};head(p.y+side*28,108+p.phy*.3);if(into>.66||front<42)release();}
+ }
+ if(shot&&!shot.taken){
+  p.x+=p.vx*dt;p.y+=p.vy*dt;boards(p,0);
+  p.fx=dir;p.fy=0;
+  carry(p);
+ }
+}
 function updateShot(dt){
  if(shot.wait>0){shot.wait-=dt;return;}
- const{p,keeper,t}=shot,dir=t?-1:1,tx=GX[1-t];
- keeper.cd-=dt;ai(keeper,dt);keeper.x+=keeper.vx*dt;keeper.y+=keeper.vy*dt;boards(keeper,0);
+ const{p,keeper,t}=shot;
+ if(p.swing>0)p.swing-=dt;
+ keeper.cd-=dt;ai(keeper,dt);keeper.x+=keeper.vx*dt;keeper.y+=keeper.vy*dt;faceRun(keeper,dt);boards(keeper,0);
  if(!shot.taken){
-  // run at goal, swerving, and shoot from the chosen distance
-  const left=Math.abs(tx-p.x),ay=GY+(left>shot.from+80?shot.side:-shot.side*.3)-p.y,ax=dir*160,d=Math.hypot(ax,ay);
-  steer(p,ax/d,ay/d,(150+p.phy*.6)*PACE,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;
-  p.fx=p.vx/(Math.hypot(p.vx,p.vy)||1)||dir;p.fy=p.vy/(Math.hypot(p.vx,p.vy)||1);
-  carry(p);
-  if(left<shot.from){
-   p.fx=dir;shot.taken=true;shoot(p,.5+Math.random()*.4);
-   // a penalty taker picks the side the goalkeeper has left open
-   const aim=GY+(keeper.y>GY?-1:1)*(GW-7.5*GS)+(Math.random()-.5)*(130-p.sho)*.15*GS,v=Math.hypot(ball.vx,ball.vy),a=Math.atan2(aim-ball.y,tx-ball.x);
-   ball.vx=Math.cos(a)*v;ball.vy=Math.sin(a)*v;
-   if(Math.random()<.17)ball.beat=true;
-  }
-  return;
+  // a ball he has let go of or had taken off him ends it
+  if(ball.owner!==p)return endShot(false);
+  penaltyRun(dt);return;
  }
  shot.after+=dt;
+ // the goalkeeper needs a moment to see where it is going
+ if(shot.after>.05+(100-keeper.gkp)/1000)ball.seen=played-1||-1;
  steer(p,0,0,0,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;
- if(ball.owner===keeper)return endShot(false);
+ if(ball.owner===keeper){keeper.bite=null;return endShot(false);}
  looseBall(dt,[keeper]);
  // one shot only: no rebounds
- if(shot&&(shot.after>1.3||ball.owner===keeper))endShot(false);
+ if(shot&&(shot.after>1.3||ball.owner===keeper)){keeper.bite=null;endShot(false);}
 }

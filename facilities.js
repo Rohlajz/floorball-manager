@@ -32,14 +32,59 @@ function addFacilities(){
  if(G.seats.vip!==undefined){G.seats.seated+=G.seats.vip;G.money+=G.seats.vip*95;delete G.seats.vip;}
 }
 // three price levels for home matches: what a place costs, and how many still want to come
-const TICKETS={low:{name:'Cheap',price:.7,demand:1.2},normal:{name:'Normal',price:1,demand:1},high:{name:'Expensive',price:1.4,demand:.82}};
+const TICKETS={low:{name:'Cheap',price:.7,demand:1.2,mood:8},normal:{name:'Normal',price:1,demand:1,mood:0},high:{name:'Expensive',price:1.4,demand:.82,mood:-12}};
 const ticketKey=()=>TICKETS[G.ticket]?G.ticket:'normal';
 // money for one ordinary seat at a price level
 const ticketUnit=k=>2*SHARE.tickets*myT()/roundsTotal()/TIER_CROWD[myDiv().tier]*TICKETS[k].price;
-// how many would like to come: by league, a bit more for a winning side
+// ---- fans mood: the last ten matches, the last three seasons and what a ticket costs ----
+const MOOD_BASE=60;
+// ten straight wins are worth +20, ten straight defeats -20; a few matches count for less
+function resultsMood(){
+ const last=(G.results||[]).slice(-10);
+ if(!last.length)return 0;
+ return Math.round((last.filter(r=>r.x>r.y).length/last.length-.5)*40*Math.min(1,last.length/5));
+}
+// the last five seasons, newest first: those played in this career, then the real ones before it
+const LEAGUE_SIZE={1:14,2:14,3:12};
+function pastSeasons(){
+ const all=G.hall?.seasons||[],list=[];
+ [...all].reverse().forEach((s,ago)=>{
+  const div=DIVS.find(d=>d.name===s.league);
+  list.push({ago,tier:div?.tier,pos:s.pos,size:s.all?.tables?.[div?.id]?.length||12,
+   champ:(G.hall.trophies||[]).some(t=>t.season===s.season&&t.title===`${s.league} champions`)});
+ });
+ // a club of your own making has no past
+ const real=G.clubs[0].own===false?PAST[G.clubs[0].name]||{}:{};
+ for(const[n,[tier,pos]]of Object.entries(real))list.push({ago:all.length+ +n,tier,pos,size:LEAGUE_SIZE[tier],champ:pos===1});
+ return list.filter(s=>s.ago<5);
+}
+// finishing places, titles and moves between leagues; the latest season weighs the most
+function historyMood(){
+ const list=pastSeasons();
+ let sum=0;
+ for(const s of list){
+  let score=(.5-(s.pos-1)/Math.max(1,s.size-1))*20+(s.champ?8:0);
+  const now=s.ago?list.find(n=>n.ago===s.ago-1)?.tier:myDiv().tier;
+  if(s.tier&&now&&now!==s.tier)score+=now<s.tier?8:-8;
+  sum+=score*[1,.6,.45,.3,.2][s.ago];
+ }
+ return Math.round(clamp(sum,-20,20));
+}
+const fanMood=(k=ticketKey())=>Math.round(clamp(MOOD_BASE+resultsMood()+historyMood()+TICKETS[k].mood,0,100));
+// each point of mood above or below the usual 60 is nearly one per cent of the crowd
+const moodCrowd=(k=ticketKey())=>1+(fanMood(k)-MOOD_BASE)*.009;
+const signed=n=>`${n>0?'+':n<0?'−':''}${Math.abs(n)}`;
+function moodBar(){
+ const m=fanMood(),pc=Math.round((moodCrowd()-1)*100),word=m>=80?'Thrilled':m>=65?'Happy':m>=45?'Content':m>=30?'Unhappy':'Angry';
+ return`<div class="mood"><div class="moodhead"><b>Fans mood</b><span>${word}</span><em>${m} %</em></div>
+ <div class="moodbar" role="meter" aria-label="Fans mood" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${m}"><i class="${m>=65?'good':m>=45?'fair':'bad'}" style="width:${m}%"></i></div>
+ <div class="moodparts"><span><span>Recent results</span> <b>${signed(resultsMood())} %</b></span><span><span>Past seasons</span> <b>${signed(historyMood())} %</b></span><span><span>Ticket price</span> <b>${signed(TICKETS[ticketKey()].mood)} %</b></span></div>
+ <small>Past seasons on file: ${pastSeasons().length} of 5.</small>
+ <small>${pc?`Home crowd ${signed(pc)} % because of the mood.`:'The mood does not change the home crowd now.'}</small></div>`;
+}
+// how many would like to come: by league, by the mood of the fans and by the price
 function demand(k=ticketKey()){
- const c=G.clubs[0],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
- return Math.round(crowdBase(c)*form*TICKETS[k].demand);
+ return Math.round(crowdBase(G.clubs[0])*moodCrowd(k)*TICKETS[k].demand);
 }
 function crowd(k=ticketKey()){
  const d=demand(k),seated=Math.min(G.seats.seated,d),standing=Math.min(G.seats.standing,d-seated);
@@ -53,9 +98,9 @@ function ticketMoney(k=ticketKey()){
 }
 function ticketCard(){
  return`<div class="card"><h2>Ticket prices <small>for your home matches</small></h2>
- <p>A higher price brings in more money, but fewer people show up.</p>
+ <p>A higher price brings in more money, but fewer people show up and the fans like it less.</p>
  <div class="tickets">${Object.entries(TICKETS).map(([k,t])=>{const c=crowd(k),on=k===ticketKey();
-  return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.values(SEAT_TYPES).map(x=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span></button>`;}).join('')}</div></div>`;
+  return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.values(SEAT_TYPES).map(x=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span><span>Effect on fans mood <em class="${t.mood>0?'up':t.mood<0?'down':''}">${signed(t.mood)} %</em></span></button>`;}).join('')}</div>${moodBar()}</div>`;
 }
 function clauseCard(){
  const locked=seasonBegun();

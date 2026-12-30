@@ -12,7 +12,7 @@ function setGoal(){
  // the harder the task, the more it pays
  const reward=to100(TURNOVER[d.tier]*(.05+.1*(d.size-target)/(d.size-2)));
  G.goal={season:G.season,target,reward,div:d.id};
- send('board','Club chairman',`Your objective for season ${G.season}`,`${goalText(G.goal)} in the ${d.name}. Do it and the club gets ${eur(reward)} at the end of the season.`);
+ send('board','Club chairman',`Your objective for season ${seasonName()}`,`${goalText(G.goal)} in the ${d.name}. Do it and the club gets ${eur(reward)} at the end of the season.`);
 }
 const goalText=g=>g.target===2?'Finish in the top two of the regular season':`Finish in the top ${g.target} of the regular season`;
 function goalCard(){

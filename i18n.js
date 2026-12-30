@@ -1,0 +1,1785 @@
+// Czech version of the game. The game writes its screens in English; this file swaps the text on screen.
+// One line per text: English~Česky. {} is a number or a name; in the Czech part {1}, {2} pick them in another order.
+const CS_TEXT=String.raw`
+New career~Nová kariéra
+Home~Domů
+Messages~Zprávy
+Squad~Soupiska
+Staff~Realizační tým
+Contracts~Smlouvy
+Youth and reserve teams~Mládež a rezervní týmy
+Youth~Mládež
+Transfers~Přestupy
+Scouting~Skauting
+Leagues and cups~Ligy a poháry
+Leagues~Ligy
+Club~Klub
+Hall of fame~Síň slávy
+Settings~Nastavení
+Language~Jazyk
+Currency~Měna
+Euro~Euro
+Czech koruna~Česká koruna
+US dollar~Americký dolar
+Euro (€)~Euro (€)
+Czech koruna (Kč)~Česká koruna (Kč)
+US dollar ($)~Americký dolar ($)
+European Central Bank rates of 28/12/2026: 1 € = 24.518 Kč = 1.0677 $.~Kurzy Evropské centrální banky z 28. 12. 2026: 1 € = 24,518 Kč = 1,0677 $.
+Close~Zavřít
+Cancel~Zrušit
+Accept~Přijmout
+Decline~Odmítnout
+Confirm~Potvrdit
+Done~Hotovo
+Continue~Pokračovat
+Open~Otevřít
+Clear~Vymazat
+Search~Hledat
+All~Vše
+Any~Libovolný
+None~Žádný
+Yes~Ano
+No~Ne
+Season~Sezóna
+Season {}~Sezóna {1}
+season {}~sezóna {1}
+Season {}{}~Sezóna {1}{2}
+Round~Kolo
+Round {}~Kolo {1}
+round {}/{}~kolo {1}/{2}
+Round {}/{}~Kolo {1}/{2}
+Today~Dnes
+Holiday~Svátek
+Free~Volno
+Away~Venku
+home~doma
+away~venku
+at home~doma
+Sun~Ne
+Mon~Po
+Tue~Út
+Wed~St
+Thu~Čt
+Fri~Pá
+Sat~So
+Sun {}~Ne {1}
+Mon {}~Po {1}
+Tue {}~Út {1}
+Wed {}~St {1}
+Thu {}~Čt {1}
+Fri {}~Pá {1}
+Sat {}~So {1}
+January~Leden
+February~Únor
+March~Březen
+April~Duben
+May~Květen
+June~Červen
+July~Červenec
+August~Srpen
+September~Září
+October~Říjen
+November~Listopad
+December~Prosinec
+Jan~Led
+Feb~Úno
+Mar~Bře
+Apr~Dub
+Jun~Čvn
+Jul~Čvc
+Aug~Srp
+Sep~Zář
+Oct~Říj
+Nov~Lis
+Dec~Pro
+Prague~Praha
+Central Bohemia~Středočeský kraj
+South Bohemia~Jihočeský kraj
+Plzeň~Plzeň
+Slovakia~Slovensko
+Sweden~Švédsko
+Finland~Finsko
+Switzerland~Švýcarsko
+Czech Republic~Česká republika
+Czech~Česká
+Country~Země
+Town~Město
+
+Center~Centr
+Left defender~Levý obránce
+Right defender~Pravý obránce
+Left wing~Levé křídlo
+Right wing~Pravé křídlo
+Goalkeeper~Brankář
+Goalie~Brankář
+Forward~Útočník
+Defender~Obránce
+Goalkeepers~Brankáři
+LW~LK
+RW~PK
+C~C
+LD~LO
+RD~PO
+GK~BR
+GK 2~BR 2
+Left~Levá
+Right~Pravá
+Left stick~Levá hokejka
+Right stick~Pravá hokejka
+{} stick~{1} hokejka
+· {} stick~· {1} hokejka
+· plays~· hraje
+plays {}~hraje {1}
+Position~Pozice
+Age~Věk
+Name~Jméno
+Player~Hráč
+Players~Hráči
+Player name~Jméno hráče
+Team~Tým
+Role~Funkce
+Type~Typ
+Stars~Hvězdy
+Number~Číslo
+Rating~Hodnocení
+rating {}~hodnocení {1}
+Potential~Potenciál
+Value~Hodnota
+Fitness~Kondice
+Fitness {}%~Kondice {1} %
+Nat.~Nár.
+OVR / POT~HOD / POT
+Until~Do
+Until {}~Do {1}
+Wage~Plat
+Fee~Částka
+Offer~Nabídka
+Status~Stav
+Now~Nyní
+Pot~Pot
+Ends~Končí
+Height~Výška
+Weight~Váha
+Nationality~Národnost
+Date of birth~Datum narození
+Place of birth~Místo narození
+Member since~Členem od
+Post~Post
+Category~Kategorie
+Juniors~Junioři
+Veterans~Veteráni
+Men~Muži
+(game)~(herní)
+{} youth~{1} – mládež
+Free agent~Volný hráč
+free agent~volný hráč
+Free agents~Volní hráči
+Youth player, no contract~Mládežník bez smlouvy
+No contract~Bez smlouvy
+
+Shooting~Střelba
+Passing~Přihrávky
+Ball control~Ovládání míčku
+Defending~Obrana
+Intelligence~Herní inteligence
+Physical condition~Fyzická kondice
+Physical~Fyzička
+Discipline~Disciplína
+Stick handling~Práce s hokejkou
+Positioning~Postavení
+Reflexes~Reflexy
+Distribution~Rozehrávka
+Goalkeeping~Chytání
+Tactics~Taktika
+Training~Trénink
+Motivation~Motivace
+Man management~Vedení lidí
+Communication~Komunikace
+Reflex drills~Nácvik reflexů
+Strength work~Silový trénink
+Stamina work~Vytrvalost
+Speed work~Rychlost
+Diagnosis~Diagnostika
+Treatment~Léčba
+Prevention~Prevence
+Recovery planning~Plán regenerace
+Massage~Masáže
+Stretching~Protahování
+Match-day care~Péče v den zápasu
+Video analysis~Videoanalýza
+Statistics~Statistiky
+Opponent study~Rozbor soupeře
+Judging ability~Odhad kvality
+Judging potential~Odhad potenciálu
+Contacts~Kontakty
+Adaptability~Přizpůsobivost
+Working with juniors~Práce s juniory
+Patience~Trpělivost
+
+Lineup~Sestava
+Lines~Pětky
+Line~Pětka
+Line {}~{1}. pětka
+Line {} · {}~{1}. pětka · {2}
+Squad numbers~Čísla dresů
+Special lineups~Speciální formace
+Lineup ready~Sestava je připravena
+Fill every place with a different player~Obsaďte každé místo jiným hráčem
+Sort by~Řadit podle
+Sort by {}~Řadit podle: {1}
+Sort by place in the lineup~Řadit podle místa v sestavě
+Sort by current rating~Řadit podle hodnocení
+Sort by potential~Řadit podle potenciálu
+Drag into the lineup~Přetáhněte do sestavy
+Pick best lineup~Vybrat nejlepší sestavu
+{}. Playing out of position costs 2 to 5 rating points by age, and {} more when a forward plays in defence or a defender in attack.~{1}. Hra mimo pozici stojí podle věku 2 až 5 bodů hodnocení a o {2} víc, když útočník hraje v obraně nebo obránce v útoku.
+Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 players. Click a name to see the player card.~Přetáhněte hráče za ⠿ na místo v sestavě; přetažením z místa na místo je prohodíte. Žlutí hráči jsou v sestavě. Soupiska potřebuje alespoň 2 brankáře a 15 hráčů. Kliknutím na jméno otevřete kartu hráče.
+Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. Click a name to see the player card.~Přetáhněte hráče za ⠿ na místo v sestavě; přetažením z místa na místo je prohodíte. Žlutí hráči jsou v sestavě. Kliknutím na jméno otevřete kartu hráče.
+Drag a player's shirt to another number. Onto a free one he takes it; onto another player's the two swap.~Přetáhněte dres hráče na jiné číslo. Volné číslo si vezme, s obsazeným se hráči prohodí.
+(out of position)~(mimo pozici)
+Playing out of position~Hraje mimo pozici
+Starting lineup~Základní sestava
+In the lineup~V sestavě
+In the starting five or goal~V základní pětce nebo v brance
+✔ your pick~✔ váš výběr
+Switch goalkeepers every round: {}~Střídat brankáře každé kolo: {1}
+On~Zapnuto
+Off~Vypnuto
+Place in lineup~Místo v sestavě
+
+Mentality~Mentalita
+Pressing~Presink
+Formation~Rozestavení
+Defensive~Defenzivní
+Attacking~Útočná
+Balanced~Vyvážená
+Normal~Normální
+Low~Nízký
+Medium~Střední
+High~Vysoký
+Diamond~Kosočtverec
+Box~Čtverec
+Triangle~Trojúhelník
+Front~Vpředu
+Back~Vzadu
+Middle~Uprostřed
+Even~Vyrovnané
+Unit~Formace
+{} · unit {}~{1} · formace {2}
+Power play~Přesilovka
+Penalty kill~Oslabení
+Power play 5 v 4~Přesilovka 5 na 4
+Power play 5 v 3~Přesilovka 5 na 3
+Power play 4 v 3~Přesilovka 4 na 3
+Penalty kill 4 v 5~Oslabení 4 na 5
+Penalty kill 3 v 5~Oslabení 3 na 5
+Penalty kill 3 v 4~Oslabení 3 na 4
+Goalkeeper pulled 6 v 5~Odvolaný brankář 6 na 5
+Their net is empty 5 v 6~Soupeř má prázdnou branku 5 na 6
+Drag onto a card~Přetáhněte na kartu
+Pick best units~Vybrat nejlepší formace
+Fill your lineup first.~Nejprve doplňte sestavu.
+Drag a player from the table onto a card. Dragging one card onto another swaps them.~Přetáhněte hráče z tabulky na kartu. Přetažením karty na kartu je prohodíte.
+Drag a player from the table onto a card, or one card onto another, to swap them.~Přetáhněte hráče z tabulky na kartu nebo kartu na kartu a prohodíte je.
+Used whenever the floor is not 5 v 5 with both goalkeepers. The two units take turns at every line change.~Použije se vždy, když se nehraje 5 na 5 s oběma brankáři. Obě formace se střídají při každém střídání.
+Each line plays its own way while it is on the floor. The board shows where it stands, attacking to the right.~Každá pětka hraje na hřišti po svém. Tabule ukazuje, kde stojí; útočí se doprava.
+One center in the middle, two defenders back, two wings high. Balanced.~Jeden centr uprostřed, dva obránci vzadu, dvě křídla vpředu. Vyvážené.
+Two defenders and two wings stay back behind one forward. Safer at the back.~Dva obránci a dvě křídla zůstávají za jedním útočníkem. Bezpečnější vzadu.
+One player holds back while four push up. More attackers, more space behind.~Jeden hráč jistí, čtyři se tlačí nahoru. Víc útočníků, víc místa za nimi.
+One player at the back, three across the middle and one up front.~Jeden hráč vzadu, tři napříč středem a jeden vpředu.
+The line stands deeper, closer to its own goal.~Pětka stojí níž, blíž vlastní brance.
+The line keeps its normal height.~Pětka drží běžnou výšku.
+The line stands higher up the floor.~Pětka stojí výš na hřišti.
+Waits in its own half before going for the ball. Saves energy.~Čeká na vlastní polovině, než jde po míčku. Šetří síly.
+The nearest player goes for the ball.~Po míčku jde nejbližší hráč.
+Two players go for the ball. Wins it more often, but the line tires faster.~Po míčku jdou dva hráči. Získají ho častěji, ale pětka se rychleji unaví.
+Shoots only from close range.~Střílí jen zblízka.
+Shoots from a sensible distance.~Střílí z rozumné vzdálenosti.
+Shoots early and from far out. More shots, harder ones to score.~Střílí brzy a z dálky. Víc střel, ale hůř se z nich skóruje.
+No clear hole, a fair share of chances at both ends~Žádná jasná slabina, šance na obou stranách
+Nothing that stands out~Nic výrazného
+Players close to your own half~Hráči blízko vlastní poloviny
+Scores the least and concedes the most~Dává nejméně a dostává nejvíce
+Scores the most goals~Dává nejvíce gólů
+Only one player is left at the back~Vzadu zůstává jen jeden hráč
+Concedes the fewest goals, packed middle~Dostává nejméně gólů, hustý střed
+Few shots and goals~Málo střel a gólů
+More players near your own goal~Víc hráčů u vlastní branky
+Long way to the opponent's goal~Daleko k soupeřově brance
+No extra risk~Žádné riziko navíc
+No extra push either~Ani žádný tlak navíc
+Wins the ball and shoots closer to their goal~Získává míček a střílí blíž soupeřově brance
+Space behind for counter-attacks~Za zády je místo na protiútoky
+Saves fitness, keeps its shape~Šetří síly, drží tvar
+Gives the opponent time on the ball~Nechává soupeři čas s míčkem
+Even mix of shape and pressure~Vyvážený poměr tvaru a tlaku
+Neither saves much energy nor forces mistakes~Moc nešetří síly ani nenutí k chybám
+A good mix of chances and shot quality~Dobrý poměr šancí a kvality střel
+Easy to read, no surprise from distance~Snadno čitelné, žádné překvapení z dálky
+Wins the ball back more often~Častěji získává míček zpět
+Tires the line and leaves gaps~Unavuje pětku a nechává mezery
+Better chances from close range~Lepší šance zblízka
+Fewer shots~Méně střel
+Many shots~Hodně střel
+Many are easy to save and give the ball away~Mnoho se snadno chytá a ztrácí se míček
+Strong:~Silné:
+Weak:~Slabé:
+
+Your club~Váš klub
+Welcome, coach. Check your squad and tactics, then play your first match.~Vítejte, trenére. Zkontrolujte soupisku a taktiku a odehrajte první zápas.
+Welcome to {}, coach. You start in the {}. Check your squad and tactics, then play your first match.~Vítejte v týmu {1}, trenére. Začínáte v soutěži {2}. Zkontrolujte soupisku a taktiku a odehrajte první zápas.
+There are now four leagues. Your club starts this season in the 4th league A with the same squad, money and facilities.~Nově jsou čtyři ligy. Váš klub začíná sezónu ve 4. lize A se stejnou soupiskou, penězi i zázemím.
+That club is already in the game. Pick it from the list, or use another name.~Tento klub už ve hře je. Vyberte ho ze seznamu nebo zvolte jiný název.
+Type a name for your club.~Napište název klubu.
+Your current career stays until you pick a club.~Současná kariéra zůstane, dokud nevyberete klub.
+Back to my career~Zpět k mé kariéře
+Choose your club~Vyberte si klub
+Take over a club from any league, or make your own.~Převezměte klub z kterékoli ligy nebo si založte vlastní.
+Make your own team~Založte vlastní tým
+Club name~Název klubu
+Division~Skupina
+Create my team~Založit tým
+
+Superliga~Superliga
+1. liga~1. liga
+Národní Liga Západ~Národní liga Západ
+Národní Liga Východ~Národní liga Východ
+Národní liga~Národní liga
+Divize~Divize
+Divize {}~Divize {1}
+Regional league~Regionální soutěž
+League~Liga
+Your league~Vaše liga
+Leagues in {}~Ligy – {1}
+Choose a country~Vyberte zemi
+All clubs~Všechny kluby
+All competitions~Všechny soutěže
+Not in the game yet~Ve hře zatím není
+Table~Tabulka
+Tables~Tabulky
+Bracket~Pavouk
+Playoff bracket~Pavouk play-off
+List~Seznam
+Regular season~Základní část
+Play-off~Play-off
+Play-offs~Play-off
+Play-down~Play-down
+Play-out~Play-out
+Play-up~Play-up
+Baráž~Baráž
+Play-up and play-down~Play-up a play-down
+Preliminary round~Předkolo
+Předkolo~Předkolo
+Round of 16~Osmifinále
+Quarterfinal~Čtvrtfinále
+Quarter-final~Čtvrtfinále
+Semifinal~Semifinále
+Semi-final~Semifinále
+Final~Finále
+Superfinále~Superfinále
+Play-down semifinal~Semifinále play-down
+Play-down final~Finále play-down
+Play-up, round 1~Play-up, 1. kolo
+Play-up, round 2~Play-up, 2. kolo
+Play-up, round 3~Play-up, 3. kolo
+Finals and first play-down~Finále a první play-down
+Play-down 1. liga / Národní liga~Play-down 1. liga / Národní liga
+Play-down Národní liga / Divize~Play-down Národní liga / Divize
+Play-down Superliga / 1. liga~Play-down Superliga / 1. liga
+1–6: quarter-finals~1.–6.: čtvrtfinále
+7–10: preliminary round~7.–10.: předkolo
+11–14: play-down~11.–14.: play-down
+1–8: play-off~1.–8.: play-off
+9–12: play-down~9.–12.: play-down
+1st: play-up round 2~1.: play-up, 2. kolo
+2–5: play-up (and the two best 6th); B teams are passed over~2.–5.: play-up (a dva nejlepší šestí); B-týmy se přeskakují
+10th: the four worst go down~10.: čtyři nejhorší sestupují
+11–12: go down~11.–12.: sestup
+1–8: round of 16~1.–8.: osmifinále
+9–12: 1st round~9.–12.: 1. kolo
+1–6: 1st round~1.–6.: 1. kolo
+To be decided~Bude určeno
+fate up~o postup
+{}: play-off bracket~{1}: pavouk play-off
+The play-offs have not started. The teams will be filled in when the regular season ends.~Play-off ještě nezačalo. Týmy se doplní po základní části.
+The play-offs have not started. The teams will be filled in after {} rounds.~Play-off ještě nezačalo. Týmy se doplní po {1} kolech.
+No series yet.~Zatím žádné série.
+No play-off series.~Žádné série play-off.
+Choose your play-off opponent~Vyberte soupeře pro play-off
+Choose your opponent~Vyberte soupeře
+Season over: you finished {}. in the {}~Konec sezóny: skončili jste na {1}. místě v soutěži {2}
+Prize money {}~Prémie za umístění {1}
+Start next season~Zahájit další sezónu
+Games won in the series~Vyhrané zápasy v sérii
+one deciding game~jeden rozhodující zápas
+game {}~zápas {1}
+Promoted~Postup
+Relegated~Sestup
+Champion: {}~Mistr: {1}
+{}: after the season~{1}: po sezóně
+Promoted to the {}!~Postup do soutěže {1}!
+Relegated to the {}.~Sestup do soutěže {1}.
+Your club is now in the {} group.~Váš klub je nyní ve skupině {1}.
+You have lost {}: it cannot stay in the same league as your main team. Its {} players are free agents and its staff have left.~Přišli jste o {1}: nemůže hrát ve stejné soutěži jako hlavní tým. Jeho hráči ({2}) jsou volní a realizační tým odešel.
+Click a team in the league to see its players.~Kliknutím na tým v lize zobrazíte jeho hráče.
+{} Click a team in the league to see its players.~{1} Kliknutím na tým v lize zobrazíte jeho hráče.
+P~Z
+Goals~Góly
+Pts~Body
+W~V
+L~P
+OW~VP
+OL~PP
+OTW~VP
+OTL~PP
+Overtime wins~Výhry v prodloužení
+Overtime losses~Prohry v prodloužení
+
+Next match · Round {}~Příští zápas · kolo {1}
+Next day~Další den
+Go to match day~Přejít na den zápasu
+Watch in 3D~Sledovat ve 3D
+Instant result~Okamžitý výsledek
+Match day~Den zápasu
+National holiday~Státní svátek
+Training day~Tréninkový den
+✉ {} new · {}~✉ nové: {1} · {2}
+Sign your sponsors in Messages first.~Nejprve podepište sponzory ve Zprávách.
+Open messages~Otevřít zprávy
+Pick a full lineup in Squad first.~Nejprve vyberte úplnou sestavu v Soupisce.
+Cup match~Pohárový zápas
+League match~Ligový zápas
+vs~vs
+QF~ČF
+SF~SF
+GS~ZS
+Christmas and New Year break~Vánoční a novoroční přestávka
+One week break, play-off from {}~Týden volna, play-off od {1}
+L league, C cup~L liga, C pohár
+Round · date~Kolo · datum
+Opponent~Soupeř
+Result~Výsledek
+Crowd~Diváci
+Open inbox~Otevřít poštu
+Media~Média
+Open the full table~Otevřít celou tabulku
+Show the whole season~Zobrazit celou sezónu
+Fixtures ›~Program ›
+{} ›~{1} ›
+Season fixtures~Program sezóny
+Fixtures · season {}~Program · sezóna {1}
+No messages here yet.~Zatím žádné zprávy.
+Mark all as read~Označit vše jako přečtené
+Nothing yet.~Zatím nic.
+From {} · {}~Od: {1} · {2}
+Accept offer~Přijmout nabídku
+Raise offer~Zvýšit nabídku
+You agreed. He is thinking it over.~Souhlasili jste. Hráč to zvažuje.
+He turned this move down.~Tento přestup odmítl.
+You accepted this offer.~Nabídku jste přijali.
+You declined this offer.~Nabídku jste odmítli.
+This offer has expired.~Platnost nabídky vypršela.
+Your squad now has {} players; you cannot sign anyone until it is under {}.~Na soupisce je {1} hráčů; dokud jich nebude méně než {2}, nemůžete nikoho podepsat.
+Too many players: {} of {}~Příliš mnoho hráčů: {1} z {2}
+Remove {} before you can go on: {}loan someone out or sell someone.~Než budete pokračovat, odeberte hráče ({1}): {2}někoho pošlete na hostování nebo prodejte.
+send someone to the B team,~pošlete někoho do B-týmu,
+You need enough players for a team~Potřebujete dost hráčů na tým
+Your squad now has {} players: {} reserves have joined.~Na soupisce je {1} hráčů: přibyli náhradníci ({2}).
+Teams now dress 2 goalkeepers and 15 skaters. {} players have joined your squad.~Týmy nově nastupují se 2 brankáři a 15 hráči v poli. Na soupisku přibyli hráči: {1}.
+
+Contract renewal~Prodloužení smlouvy
+Offers~Nabídky
+Loan~Hostování
+Transfer~Přestup
+Release~Uvolnit
+Renew~Prodloužit
+Overall~Přehled
+Progress~Vývoj
+Career~Kariéra
+Career total~Kariéra celkem
+This season~Tato sezóna
+GP~Z
+Matches~Zápasy
+Matches played~Odehrané zápasy
+Assists~Asistence
+PTS~KB
+Points~Body
+PIM~TM
+Penalty minutes~Trestné minuty
+G~G
+A~A
+No matches in this career yet.~V této kariéře zatím žádné zápasy.
+No senior matches yet.~Zatím žádné zápasy za dospělé.
+Developing~Zlepšuje se
+Dropping~Zhoršuje se
+No change yet~Zatím beze změny
+{}: rating {} to {}~{1}: hodnocení {2} → {3}
+· rating {} in {}, {} now~· hodnocení {1} v sezóně {2}, nyní {3}
+{} of {} matches~{1} z {2} zápasů
+Incoming offers are blocked~Příchozí nabídky jsou blokované
+On the transfer list~Na přestupové listině
+On the loan list~Na listině hostování
+Talks broke off~Jednání zkrachovalo
+Youth players have no contract to renew.~Mládežníci nemají smlouvu k prodloužení.
+You can't loan, sell or release him: the team would not have enough players.~Nemůžete ho poslat na hostování, prodat ani uvolnit: týmu by chyběli hráči.
+You can't loan, sell or release him: the team would not have enough goalkeepers.~Nemůžete ho poslat na hostování, prodat ani uvolnit: týmu by chyběli brankáři.
+On loan from {} until the end of the season, so there is nothing to sign or sell.~Na hostování z týmu {1} do konce sezóny, není co podepsat ani prodat.
+Not your player: Transfer and Loan open talks to sign him.~Není to váš hráč: tlačítka Přestup a Hostování zahájí jednání.
+He is out on loan until the end of the season.~Do konce sezóny je na hostování.
+He is out on loan.~Je na hostování.
+Your youth team is full.~Mládežnický tým je plný.
+You need {} for the fee.~Na částku potřebujete {1}.
+Youth players are not loaned.~Mládežníci na hostování nechodí.
+Your squad is full.~Soupiska je plná.
+Talks broke off. Try again after the next match.~Jednání zkrachovalo. Zkuste to po příštím zápase.
+He cannot be signed.~Nelze ho podepsat.
+He cannot be loaned.~Nelze si ho vypůjčit.
+His club offers him on loan only.~Klub ho nabízí jen na hostování.
+He has no club to loan him from.~Nemá klub, ze kterého by šel na hostování.
+Your loan limit is reached.~Dosáhli jste limitu hostování.
+His club only wants to sell him.~Klub ho chce jen prodat.
+His club will not loan him out.~Klub ho na hostování nepustí.
+B team~B-tým
+Youth team~Mládežnický tým
+Youth Team~Mládežnický tým
+Another team~Jiný tým
+No players there.~Žádní hráči.
+A goalkeeper and an outfield player: only the skills both have are compared.~Brankář a hráč v poli: porovnávají se jen společné dovednosti.
+Compare with somebody else~Porovnat s někým jiným
+Compare {}~Porovnat: {1}
+⇄ Compare with another player~⇄ Porovnat s jiným hráčem
+Offers for {}~Nabídky na hráče {1}
+Block incoming offers~Blokovat příchozí nabídky
+No club sends an offer for him. Takes him off both lists.~Žádný klub na něj nepošle nabídku. Stáhne ho z obou listin.
+Loan list~Listina hostování
+Transfer list~Přestupová listina
+Clubs are invited to ask for him on loan. Offers arrive in Messages after matches.~Kluby mohou žádat o hostování. Nabídky přicházejí do Zpráv po zápasech.
+Clubs are invited to buy him. Offers arrive in Messages after matches.~Kluby ho mohou koupit. Nabídky přicházejí do Zpráv po zápasech.
+Active offers~Aktivní nabídky
+No offers for him right now.~Momentálně na něj žádné nabídky.
+Accept the offer from {}?~Přijmout nabídku od týmu {1}?
+{} joins {} on loan until the end of the season. You pay no wage for him while he is away.~{1} odchází do týmu {2} na hostování do konce sezóny. Po tu dobu mu neplatíte.
+{} is sold to {} for {}.~{1} bude prodán do týmu {2} za {3}.
+{} He takes a day or two to decide and may turn it down.~{1} Rozhoduje se den dva a může odmítnout.
+Loan out~Poslat na hostování
+{} joins another club until the end of the season. You pay no wage for him while he is away.~{1} odejde do jiného klubu do konce sezóny. Po tu dobu mu neplatíte.
+Loan him out~Poslat na hostování
+{} is sold at once for {}. For offers from other clubs, put him on the transfer list instead.~{1} bude okamžitě prodán za {2}. Chcete-li nabídky od klubů, dejte ho na přestupovou listinu.
+Sell for {}~Prodat za {1}
+Sell {}~Prodat: {1}
+{} leaves the club for good and you get no fee. This cannot be undone.~{1} klub opustí natrvalo a nedostanete nic. Nelze vrátit zpět.
+Release player~Uvolnit hráče
+Sign~Podepsat
+Sign {}~Podepsat: {1}
+{} joins your youth team for a fee of {}.~{1} posílí váš mládežnický tým za {2}.
+Pay {}~Zaplatit {1}
+Loan until the end of the season~Hostování do konce sezóny
+Transfer for {}~Přestup za {1}
+{} · open for {} more match{}~{1} · platí ještě zápasy: {2}
+You agreed to a move. He is thinking it over; the answer comes to Messages.~Souhlasili jste s přestupem. Hráč to zvažuje; odpověď přijde do Zpráv.
+You cannot let him go: the team would be left too small.~Nemůžete ho pustit: tým by byl příliš malý.
+Club secretary~Sekretář klubu
+{} joins the youth team~{1} přichází do mládeže
+{} is now ours.~{1} je náš.
+{} released~{1} uvolněn
+{} has left the club.~{1} opustil klub.
+{} sold~{1} prodán
+{} has left the club for {}.~{1} opustil klub za {2}.
+You renamed this player. Ratings, skills and results are game values.~Tohoto hráče jste přejmenovali. Hodnocení, dovednosti a výsledky jsou herní.
+Free for transfer~Volný k přestupu
+{} · for {}~{1} · za {2}
+Player card~Karta hráče
+Contract~Smlouva
+Player value~Hodnota hráče
+Wage if loaned (100%)~Plat při hostování (100 %)
+Current wage~Současný plat
+Promote~Povýšit
+Call up~Povolat
+Send to B team~Poslat do B-týmu
+Press again to loan~Stiskněte znovu pro hostování
+
+{} player{} and {} staff will leave unless you renew them.~Bez prodloužení odejdou: hráči {1}, realizační tým {3}.
+Open contracts~Otevřít smlouvy
+· expiring~· končí
+On loan from~Na hostování z
+On loan~Na hostování
+On loan at~Hostuje v
+Out on loan~Na hostování jinde
+Playing for~Hraje za
+Contract ends~Konec smlouvy
+Ends after~Končí po
+ends after this season~končí po této sezóně
+after this one~po této
+No staff signed.~Nikdo z realizačního týmu není podepsán.
+Player contracts~Smlouvy hráčů
+Staff contracts~Smlouvy realizačního týmu
+{} expiring~končících: {1}
+Players leave when their contract runs out. A blue button means the contract ends after this season. A player you loan out comes back next season.~Hráči po vypršení smlouvy odcházejí. Modré tlačítko znamená, že smlouva končí po této sezóně. Hráč na hostování se příští sezónu vrátí.
+Staff leave when their contract runs out. Renew an expiring one to keep them.~Realizační tým po vypršení smlouvy odchází. Chcete-li si někoho nechat, prodlužte mu ji.
+{} joins {} on loan~{1} hostuje v týmu {2}
+{} is away until the end of the season. You pay no wage for him.~{1} je pryč do konce sezóny. Neplatíte mu.
+Back from loan: {}.~Návrat z hostování: {1}.
+Back from loan to their clubs: {}.~Z hostování se do svých klubů vrátili: {1}.
+He is away from {} until the end of the season.~Do konce sezóny není v týmu {1}.
+
+Czech Cup~Český pohár
+Czech Cup ·~Český pohár ·
+Cup~Pohár
+Cup ·~Pohár ·
+Český florbal~Český florbal
+Pohár Českého florbalu~Pohár Českého florbalu
+Group stage, match 1~Skupina, 1. zápas
+Group stage, match 2~Skupina, 2. zápas
+Group stage, match 3~Skupina, 3. zápas
+1st round~1. kolo
+2nd round~2. kolo
+3rd round~3. kolo
+4th round~4. kolo
+5th round~5. kolo
+Top part · group~Horní část · skupina
+Open part · group~Otevřená část · skupina
+{} win the Czech Cup~{1} vyhrává Český pohár
+The final in Prostějov finished {}:{}.~Finále v Prostějově skončilo {1}:{2}.
+Czech Cup draw: {}~Los Českého poháru: {1}
+in Prostějov~v Prostějově
+· Prostějov~· Prostějov
+Prostějov~Prostějov
+Our opponent in the {} is {} ({}). The match is on {}, {}.~Soupeřem ({1}) je {2} ({3}). Hraje se {4}, {5}.
+Open leagues~Otevřít ligy
+The Czech Cup is drawn~Český pohár je rozlosován
+As one of the leading clubs we enter in the 5th round.~Jako jeden z předních klubů vstupujeme v 5. kole.
+We start in the group stage.~Začínáme ve skupině.
+We enter in the 2nd round.~Vstupujeme ve 2. kole.
+The rounds before today have already been played.~Dřívější kola už se odehrála.
+{} You find the cup under Leagues, above the Superliga.{}~{1} Pohár najdete v Ligách nad Superligou.{2}
+Through to the next round~Postup do dalšího kola
+OT~PR
+Groups~Skupiny
+Winner:~Vítěz:
+Your next cup match:~Váš další pohárový zápas:
+against {}, {}~proti týmu {1}, {2}
+You are out of the cup.~V poháru jste skončili.
+Waiting for the next draw.~Čeká se na další los.
+Group matches: {}. Top part: the winners go to the round of 16, second places to the 5th round, the others to the 4th. Open part: the first two go to the 2nd round. Top part matches are 3 × 20 minutes, open part matches 3 × 15.~Zápasy ve skupinách: {1}. Horní část: vítězové jdou do osmifinále, druzí do 5. kola, ostatní do 4. Otevřená část: první dva jdou do 2. kola. Zápasy horní části se hrají 3 × 20 minut, otevřené 3 × 15.
+Top part 1st: round of 16 · Open part 1st–2nd: 2nd round ·~Horní část 1.: osmifinále · otevřená část 1.–2.: 2. kolo ·
+Top part 2nd: 5th round ·~Horní část 2.: 5. kolo ·
+Top part 3rd–4th: 4th round~Horní část 3.–4.: 4. kolo
+From the chosen round to the final in Prostějov.~Od zvoleného kola po finále v Prostějově.
+Cup winner~Vítěz poháru
+Not drawn yet.~Zatím nerozlosováno.
+{}{} · 3 × {} minutes~{1}{2} · 3 × {3} minut
+Czech Cup · {} · 3 × {} min~Český pohár · {1} · 3 × {2} min
+Czech Cup {}/{}~Český pohár {1}/{2}
+You have won the Czech Cup!~Vyhráli jste Český pohár!
+You go through to the next round of the cup.~Postupujete do dalšího kola poháru.
+You are out of the Czech Cup.~V Českém poháru jste skončili.
+
+He plays every week in a better league.~Hraje každý týden v lepší soutěži.
+It would be a step down a league.~Byl by to krok o soutěž níž.
+A move up a league appeals to him.~Postup o soutěž výš ho láká.
+He plays regularly now and would not be sure of a place.~Teď hraje pravidelně a místo by neměl jisté.
+He is short of games and would get them.~Chybí mu zápasy a tady by je dostal.
+He plays regularly and likes it here.~Hraje pravidelně a je tu spokojený.
+He is not playing much.~Moc nehraje.
+He thinks he is good enough for a better league.~Myslí si, že má na lepší soutěž.
+Keen~Má velký zájem
+Open to it~Je přístupný
+Hesitant~Váhá
+Very unlikely unless you pay well~Bez dobrých peněz nejspíš ne
+Not interested~Nemá zájem
+His interest~Jeho zájem
+Talks with {} break off~Jednání ({1}) zkrachovalo
+Three offers were not enough. You can try again after the next match.~Tři nabídky nestačily. Zkuste to po příštím zápase.
+Counter offer for {}~Protinávrh: {1}
+Offer for {} refused~Nabídka na hráče {1} odmítnuta
+The terms hold for 5 days.~Podmínky platí 5 dní.
+You can try a better offer.~Můžete zkusit lepší nabídku.
+{} chooses {}~{1} si vybral {2}
+goes on loan to~jde na hostování do
+{} {} {}. Their offer suited him better than ours.~{1} {2} {3}. Jejich nabídka mu vyhovovala víc než naše.
+{} sign {}~{1} podepisuje hráče {2}
+{} miss out.~{1} přichází zkrátka.
+His raise no longer fits the budget.~Zvýšení platu se už do rozpočtu nevejde.
+The money for the fee is no longer there.~Peníze na částku už nejsou.
+His wage no longer fits the budget.~Jeho plat se už do rozpočtu nevejde.
+A deal falls through~Obchod padl
+new contract~nová smlouva
+{} The {} for {} is off.~{1} {2} hráče {3} se ruší.
+{} signs a new contract~{1} podepisuje novou smlouvu
+{} stays for {} per month, until {}.~{1} zůstává za {2} měsíčně do {3}.
+{} has thought it over. He would stay for {} per month.~{1} si to rozmyslel. Zůstal by za {2} měsíčně.
+{} is not tempted by {} per month.~{1}: {2} měsíčně ho neláká.
+{} is no longer available~{1} už není k dispozici
+Our offer was never answered.~Na naši nabídku nepřišla odpověď.
+a loan fee of~poplatek za hostování
+a signing fee of~podpisový bonus
+a fee of~částku
+and {} per month~a {1} měsíčně
+{} thought it over. It would take {}.{}~{1}: po zvážení by bylo potřeba {2}.{3}
+him and~jeho a
+Our offer for {} is too far from what would persuade {}.{}~Naše nabídka na hráče {1} je daleko od toho, co by přesvědčilo {2}.{3}
+{} turns down {}~{1} odmítá: {2}
+{} does not want the {} and stays with us.~{1} nechce ({2}) a zůstává u nás.
+{} bid for {}~{1} má zájem o hráče {2}
+and about~a zhruba
+per month~měsíčně
+{} have made an offer too: {}. You can raise yours before the answer comes.~Nabídku poslal i tým {1}: {2}. Do odpovědi můžete tu svou zvýšit.
+{} per month~{1} měsíčně
+{} loan fee~poplatek za hostování {1}
+{} · {} per month~{1} · {2} měsíčně
+· also bidding: {}~· nabídku dává i: {1}
+Answer in about {} day{}{}~Odpověď za zhruba {1} dny {3}
+Signing~Podpis
+Renewal~Prodloužení
+Accept terms~Přijmout podmínky
+Change offer~Upravit nabídku
+New offer~Nová nabídka
+Withdraw~Stáhnout
+Offers waiting~Nabídky čekající na odpověď
+Answers arrive as the days pass, in Messages.~Odpovědi přicházejí během dní do Zpráv.
+Deal~Obchod
+Your offer~Vaše nabídka
+
+Not listed~Není na listině
+You already have an offer out. Sending again replaces it.~Už máte odeslanou nabídku. Nová ji nahradí.
+Type a fee and a wage.~Zadejte částku a plat.
+Type a wage.~Zadejte plat.
+with your other offers out~i s ostatními nabídkami
+You can spend {} on fees{}.~Na částky můžete utratit {1} ({2}).
+You can spend {} on fees.~Na částky můžete utratit {1}.
+Your wage budget has room for {} per month. Move money in Club → Budgets.~V platovém rozpočtu zbývá {1} měsíčně. Peníze přesunete v Klub → Rozpočty.
+Your wage budget allows him {} per month. Move money in Club → Budgets.~Platový rozpočet mu dovolí {1} měsíčně. Peníze přesunete v Klub → Rozpočty.
+Your offers already out would fill the squad.~Vaše odeslané nabídky by zaplnily soupisku.
+Your offers already out would use every loan place.~Vaše odeslané nabídky by zabraly všechna místa pro hostování.
+{} player contract{} ran out~Skončily smlouvy hráčů: {1}
+{} reserve player{} called up so you can still field a team.~Povoláni náhradníci ({1}), abyste postavili tým.
+{} left the club.{}~{1} opustil klub.{2}
+Out of contract and gone: {}.~Odešli po skončení smlouvy: {1}.
+{} · {} · new contract ·~{1} · {2} · nová smlouva ·
+Player expects~Hráč očekává
+Send offer~Odeslat nabídku
+Make offer~Podat nabídku
+{} slider~{1} – posuvník
+Contract length (seasons)~Délka smlouvy (sezóny)
+Negotiations with {}~Jednání: {1}
+{} offer{} left~zbývající nabídky: {1}
+Signing fee~Podpisový bonus
+Loan fee~Poplatek za hostování
+Transfer fee~Přestupová částka
+Player expects (signing fee)~Hráč očekává (bonus)
+Club expects (fee)~Klub očekává (částka)
+Wage (fixed, 100%)~Plat (pevný, 100 %)
+Player expects (wage)~Hráč očekává (plat)
+Meeting what they expect is enough, unless another club offers him something better. The answer takes a few days.~Stačí splnit očekávání, pokud jiný klub nenabídne víc. Odpověď trvá několik dní.
+· for loan~· na hostování
+· for sale~· na prodej
+The loan runs until the end of the season. You pay 100% of his wage at {}.~Hostování trvá do konce sezóny. Platíte 100 % jeho platu v týmu {1}.
+For sale~Na prodej
+For loan~K hostování
+Negotiate~Jednat
+CZ~CZ
+
+Squad full~Plná soupiska
+Loan limit~Limit hostování
+joins on loan from {} until the end of the season~přichází na hostování z týmu {1} do konce sezóny
+signs for us~podepsal u nás
+joins us from {}~přichází z týmu {1}
+arrives on loan~přichází na hostování
+, contract until {}~, smlouva do {1}
+{} {} for {}. His wage is {} per month{}.~{1} {2} za {3}. Bere {4} měsíčně{5}.
+The {}-year-old {}.~{1}letý {2}.
+In the account~Na účtu
+Monthly income~Měsíční příjmy
+Monthly bills~Měsíční výdaje
+Each month~Každý měsíc
+Drag left for more transfer money, right for higher wages. 1 {} more per month in wages costs {} {} of transfer money.~Doleva více na přestupy, doprava více na platy. 1 {1} měsíčně navíc na platech stojí {2} {3} z přestupů.
+There is no room to sign anyone. Sell or release a player, or earn more.~Na nikoho není místo. Prodejte nebo uvolněte hráče, nebo víc vydělejte.
+Wages now~Platy nyní
+Split between transfer budget and wage budget~Rozdělení mezi přestupy a platy
+Your budgets~Vaše rozpočty
+They come from the money in your account and your monthly income and bills, so signing a player cannot leave the club bankrupt.~Vycházejí z peněz na účtu a měsíčních příjmů a výdajů, takže podpis hráče klub nezruinuje.
+Transfer budget~Rozpočet na přestupy
+Wage budget per month~Platový rozpočet na měsíc
+◀ Transfers~◀ Přestupy
+Wages ▶~Platy ▶
+Free for new wages~Volné na nové platy
+Your squad is full ({}). Sell, loan or release a player from his player card before you sign or loan anyone.~Soupiska je plná ({1}). Než někoho přivedete, prodejte, půjčte nebo uvolněte hráče z jeho karty.
+showing the 100 best~zobrazeno 100 nejlepších
+{} players~hráčů: {1}
+Current rating and scouted potential~Současné hodnocení a odhadnutý potenciál
+Transfer budget {} · wages {} of {} per month · squad {}/{} · loans {}/{}~Na přestupy {1} · platy {2} z {3} měsíčně · soupiska {4}/{5} · hostování {6}/{7}
+Min age~Věk od
+Max age~Věk do
+Max wage {}~Max. plat {1}
+Player or club~Hráč nebo klub
+
+Board~Vedení
+Match~Zápas
+Scout~Skaut
+Welcome to {}~Vítejte v týmu {1}
+We are glad to have you. You have {} to work with in the {}. Pick your lineup, set the tactics and keep an eye on this inbox.~Jsme rádi, že vás tu máme. V soutěži {2} máte k dispozici {1}. Vyberte sestavu, nastavte taktiku a sledujte poštu.
+Club news~Klubové zprávy
+{} appoint a new coach~{1} má nového trenéra
+The season in the {} is about to begin.~Sezóna v soutěži {1} brzy začne.
+Assistant coach~Asistent trenéra
+Match preparation: {}~Příprava na zápas: {1}
+We play {} {}.~Hrajeme {1} {2}.
+Their team rating is {}, ours is {}.~Jejich hodnocení je {1}, naše {2}.
+They play {}, {} mentality, {} pressing.~Hrají {1}, mentalita {2}, presink {3}.
+Watch out for {} ({}, rating {}).~Pozor na hráče {1} ({2}, hodnocení {3}).
+Tired players: {}.~Unavení hráči: {1}.
+Everyone in the lineup is fresh.~Všichni v sestavě jsou svěží.
+We are clearly the stronger side. An attacking approach should pay off.~Jsme jasně silnější. Útočná hra by se měla vyplatit.
+They are stronger. A careful, defensive game gives us the best chance.~Jsou silnější. Největší šanci máme s opatrnou obranou.
+The teams are evenly matched.~Týmy jsou vyrovnané.
+Open squad~Otevřít soupisku
+Win~Výhra
+Defeat~Prohra
+{} {}:{} against {}: player ratings~{1} {2}:{3} s týmem {4}: hodnocení hráčů
+Well done, coach.~Dobrá práce, trenére.
+Not our day.~Nebyl to náš den.
+{} Man of the match:~{1} Muž zápasu:
+Improved in this match:~V zápase se zlepšili:
+Income {}, costs {}.{}~Příjmy {1}, náklady {2}.{3}
+Match report~Zpráva o zápase
+{} scored {} for your side.~{1} dal za váš tým {2} gól(y).
+A hard night in front of goal.~Těžký večer před brankou.
+{} crush {}~{1} drtí {2}
+The biggest win of the round finished {}:{}.~Nejvyšší výhra kola skončila {1}:{2}.
+Standings~Tabulka
+{} lead the {}~{1} vede soutěž {2}
+{} points after {} games.~{1} bodů po {2} zápasech.
+Accounts for {}~Účetnictví: {1}
+The club has {}. This month's wages come to {} and facility upkeep to {}.~Klub má {1}. Platy za tento měsíc činí {2} a údržba zázemí {3}.
+Open finances~Otevřít finance
+Tomorrow: {}~Zítra: {1}
+Not fully fresh: {}.~Nejsou zcela svěží: {1}.
+We play {}. Watch {}, their best player (rating {}). {}~Hrajeme s týmem {1}. Pozor na hráče {2}, jejich nejlepšího (hodnocení {3}). {4}
+Training report~Zpráva z tréninku
+The whole group worked hard.~Celá skupina makala.
+Tempo was high from the first drill.~Od prvního cvičení bylo vysoké tempo.
+We finished with small games.~Zakončili jsme malými hrami.
+{} looked sharp today, above all in {}. {}~{1} dnes vypadal výborně, hlavně v kategorii {2}. {3}
+Physio~Fyzioterapeut
+Fitness report~Zpráva o kondici
+Still recovering: {}.~Stále regenerují: {1}.
+Youth coach~Trenér mládeže
+From the juniors~Od juniorů
+{} ({}) keeps pushing in training. I rate his potential highly.~{1} ({2}) se na tréninku neustále snaží. Jeho potenciál hodnotím velmi vysoko.
+Open youth~Otevřít mládež
+How we stand~Jak na tom jsme
+Keep it up.~Jen tak dál.
+A solid position, but I believe we can climb.~Slušná pozice, ale věřím, že můžeme výš.
+I expect better results soon.~Brzy čekám lepší výsledky.
+We are {}. in the {}. {}~Jsme na {1}. místě v soutěži {2}. {3}
+Fan club~Fanklub
+The fans are ready~Fanoušci jsou připraveni
+A message from the stands~Vzkaz z tribun
+Supporters are talking~Fanoušci si povídají
+We will be loud~Bude nás slyšet
+The drums are coming~Bubny jsou na cestě
+Bring us a good game~Ukažte nám dobrý zápas
+{} against {}.~{1} proti {2}.
+{} against {}~{1} proti {2}
+Offer of {} for {}~Nabídka {1} za hráče {2}
+We would like to sign {} ({}, rating {}) for {}. The offer is open for your next two matches.~Chceme koupit hráče {1} ({2}, hodnocení {3}) za {4}. Nabídka platí po dva vaše zápasy.
+Loan offer for {}~Nabídka hostování: {1}
+We would like to have {} ({}, rating {}) on loan until the end of the season. We pay his wage. The offer is open for your next two matches.~Chceme hráče {1} ({2}, hodnocení {3}) na hostování do konce sezóny. Plat platíme my. Nabídka platí po dva vaše zápasy.
+Players need rest~Hráči potřebují odpočinek
+These players are worn out: {}. Rest them or lower the pressing.~Tito hráči jsou vyčerpaní: {1}. Dejte jim volno nebo snižte presink.
+{} joins {}~{1} přichází do týmu {2}
+{} receive {}.~{1} dostává {2}.
+
+CE liga juniorů~CE liga juniorů
+CE~CE
+Juniors: {}:{}{} against {}.~Junioři: {1}:{2}{3} s týmem {4}.
+Play-off for the 1. liga winner~Play-off o vítěze 1. ligy
+Juniors play-off: {}:{}{} against {}.~Play-off juniorů: {1}:{2}{3} s týmem {4}.
+Junior champions: {}.~Mistři juniorů: {1}.
+Czech junior champions: {}~Mistři ČR juniorů: {1}
+1. liga juniorů winners: {}~Vítězové 1. ligy juniorů: {1}
+Junior play-off~Play-off juniorů
+CE liga and both 1. liga groups share this play-off. The teams knocked out in the round of 16 play on for the 1. liga title.~CE liga a obě skupiny 1. ligy hrají společné play-off. Týmy vyřazené v osmifinále hrají o titul v 1. lize.
+{}. No team is relegated.~{1}. Nikdo nesestupuje.
+Czech junior champions~Mistři ČR juniorů
+1. liga juniorů winners~Vítězové 1. ligy juniorů
+
+Full time~Konec zápasu
+End of period~Konec třetiny
+End of {}~Konec: {1}
+1st~1.
+2nd~2.
+3rd~3.
+1st period~1. třetina
+2nd period~2. třetina
+3rd period~3. třetina
+{} period~{1} třetina
+Overtime~Prodloužení
+Overtime {}~Prodloužení {1}
+Overtime: next goal wins~Prodloužení: rozhodne příští gól
+Another overtime: next goal wins~Další prodloužení: rozhodne příští gól
+Penalty shots~Trestná střílení
+after overtime~po prodloužení
+PS~TS
+SO~SN
+Empty net~Prázdná branka
+Possession~Držení míčku
+Shots~Střely
+Saves~Zákroky
+Fouls~Fauly
+▶ Play~▶ Hrát
+❚❚ Pause~❚❚ Pauza
+Return goalie~Vrátit brankáře
+Pull goalie~Odvolat brankáře
+Not available during a penalty shot~Během trestného střílení nelze
+Match statistics~Statistiky zápasu
+Period statistics~Statistiky třetiny
+Camera:~Kamera:
+TV~TV
+Behind goal~Za brankou
+Overhead~Shora
+Close-up~Detail
+Goal:~Gól:
+Goal~Gól
+Penalty~Trest
+Penalty:~Trest:
+Double penalty:~Dvojitý trest:
+No points or penalties.~Žádné body ani tresty.
+Whole match~Celý zápas
+score {} – {}~stav {1} – {2}
+No goals.~Žádné góly.
+Shots on goal~Střely na branku
+Blocked shots~Zblokované střely
+Shots off target~Střely mimo
+Save percentage~Úspěšnost zákroků
+Power-play goals~Góly v přesilovce
+You are the champions!~Jste mistři!
+You lost the final.~Prohráli jste finále.
+{}: {}–{} in games.~{1}: {2}–{3} na zápasy.
+You won the series!~Vyhráli jste sérii!
+You lost the series.~Prohráli jste sérii.
+Won~Výhra
+Lost~Prohra
+{} {}:{}{} against {}.~{1} {2}:{3}{4} s týmem {5}.
+win!~vyhrává!
+{} win!~{1} vyhrává!
+pull the goalkeeper~odvolává brankáře
+: goalkeeper coming back~: brankář se vrací
+One-timer by~Střela z první:
+Long shot by~Střela z dálky:
+Free hit: the goalkeeper threw it over the half-way line~Volný úder: brankář vyhodil míček za středovou čáru
+the goalkeeper~brankář
+the free hit~volný úder
+2 minutes:~2 minuty:
+was too close to~byl příliš blízko:
+Foul by~Faul:
+Free hit:~Volný úder:
+2 minutes~2 minuty
+Off the post!~Tyč!
+Penalty shot: foul by~Trestné střílení: faul hráče
+2+2 minutes~2+2 minuty
+{} each: {} and {}~po {1}: {2} a {3}
+Free hit: foul by~Volný úder: faul hráče
+Penalty shots:~Trestná střílení:
+Scores:~Dává gól:
+Misses:~Nedává:
+Scored~Gól
+Missed~Neproměněno
+Penalty shot goal!~Gól z trestného střílení!
+Penalty shot stopped~Trestné střílení chyceno
+No goal from the penalty shot~Z trestného střílení gól nepadl
+win on penalty shots~vyhrává na trestná střílení
+Ball out: free hit for~Míček mimo: volný úder pro
+Goal overruled:~Gól neplatí:
+No goal:~Gól neplatí:
+was in the goalie area~byl v brankovišti
+Goal!~Gól!
+win in overtime~vyhrává v prodloužení
+stepped into the goalie area~vstoupil do brankoviště
+touched a pass from a teammate with his hands~chytil přihrávku spoluhráče do ruky
+Off the crossbar!~Břevno!
+Off the bar and in!~Od břevna do branky!
+Save by~Zákrok:
+REPLAY~OPAKOVÁNÍ
+Replay position~Pozice v záznamu
+Replay speed~Rychlost záznamu
+Match speed~Rychlost zápasu
+Back to match~Zpět do zápasu
+⟲ Replay~⟲ Záznam
+Skip replay ⏭~Přeskočit záznam ⏭
+Skip celebration ⏭~Přeskočit oslavu ⏭
+Sim to end of period~Dohrát třetinu
+Skip to result~Přejít na výsledek
+Back to club~Zpět do klubu
+Squad and Lineups~Soupiska a sestavy
+The match waits while this window is open. Changes here count for this match only.~Zápas čeká, dokud je okno otevřené. Změny platí jen pro tento zápas.
+FLOORBALL LEAGUE~FLORBALOVÁ LIGA
+3D graphics could not start. Use Skip to result.~3D grafika se nespustila. Použijte Přejít na výsledek.
+You left during a match, so it was played to the end without you.~Odešli jste během zápasu, takže se dohrál bez vás.
+No matches played yet.~Zatím žádné odehrané zápasy.
+{}: player statistics~{1}: statistiky hráčů
+The top 100 players, league games this season, play-off included. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.~100 nejlepších hráčů, ligové zápasy sezóny včetně play-off. Z zápasy, G góly, A asistence, KB body, TM trestné minuty. Kliknutím na záhlaví seřadíte.
+
+Facilities~Zázemí
+Finances~Finance
+Stadium~Stadion
+Sports hall~Sportovní hala
+Standing places~Místa k stání
+Seats~Sedadla
+Places~Místa
+Expected~Očekáváno
+Training centre~Tréninkové centrum
+Gym~Posilovna
+Video analysis room~Videomístnost
+Fitness and medical~Regenerace a zdravotní péče
+Youth academy~Mládežnická akademie
+Fan shop~Fanshop
+Players develop towards their potential more often.~Hráči se častěji zlepšují směrem ke svému potenciálu.
+Development chance +{}%~Šance na zlepšení +{1} %
+Strength work after matches improves physical condition.~Posilování po zápasech zlepšuje fyzickou kondici.
+{}% chance per player and match~{1} % šance na hráče a zápas
+Players learn to read the game.~Hráči se učí číst hru.
+{}% chance to gain intelligence after a match~{1} % šance zlepšit herní inteligenci po zápase
+Players tire less in matches and recover faster on the bench.~Hráči se v zápase méně unaví a na lavičce se rychleji zotaví.
+Tiredness −{} · {}% of lost fitness back a day~Únava −{1} · {2} % ztracené kondice zpět za den
+Better newcomers join your youth team, and juniors develop faster.~Do mládeže přicházejí lepší nováčci a junioři se rychleji zlepšují.
+Newcomers around rating {} · development {}% per round~Nováčci s hodnocením kolem {1} · vývoj {2} % za kolo
+Shirts and scarves earn money every round.~Dresy a šály vydělávají každé kolo.
+{} per round~{1} za kolo
+Cheap~Levné
+Expensive~Drahé
+(full)~(plno)
+Expected crowd~Očekávaná návštěva
+Per home match~Za domácí zápas
+Ticket prices~Ceny vstupenek
+for your home matches~na domácí zápasy
+A higher price brings in more money, but fewer people show up.~Vyšší cena vynese víc, ale přijde méně lidí.
+The season has begun. You can change this before the next one.~Sezóna už začala. Změnit to lze před další.
+Choose before your first match of the season.~Vyberte před prvním zápasem sezóny.
+Promotion and relegation~Postup a sestup
+player contracts~smlouvy hráčů
+· player contracts~· smlouvy hráčů
+Promotion and relegation · player contracts~Postup a sestup · smlouvy hráčů
+If the club goes up, your players' contract wages rise by this much. If it goes down, they are cut by the same, and staff wages drop to the new league's level.~Při postupu se smluvní platy hráčů o tolik zvýší. Při sestupu se o tolik sníží a platy realizačního týmu klesnou na úroveň nové soutěže.
+{} ({} each)~{1} ({2} za kus)
+Next: {} · upkeep {} per month~Další: {1} · údržba {2} měsíčně
+Upgrade for {}~Vylepšit za {1}
+Fully upgraded~Plně vylepšeno
+level {}/5~úroveň {1}/5
+Now: {}~Nyní: {1}
+Upkeep: {} per month~Údržba: {1} měsíčně
+Facility upkeep~Údržba zázemí
+{} per month, September to March~{1} měsíčně, od září do března
+{} of {} places~{1} z {2} míst
+Expected crowd {} (demand {}) · {} per home match~Očekávaná návštěva {1} (poptávka {2}) · {3} za domácí zápas
+How many{}~Kolik{1}
+How many~Kolik
+Build {} for {}~Postavit {1} za {2}
+Tickets~Vstupenky
+Sponsors~Sponzoři
+Grants and member fees~Dotace a členské příspěvky
+Prize money~Prémie za umístění
+Player sales~Prodeje hráčů
+Czech Cup prize money~Prémie z Českého poháru
+Chairman's bonus~Bonus od předsedy
+Player wages~Platy hráčů
+Hall, travel and referees~Hala, doprava a rozhodčí
+Staff wages~Platy realizačního týmu
+Scouting trips~Skautské cesty
+Signings~Nákupy hráčů
+Facility upgrades~Vylepšení zázemí
+Contract wages rose by {}%.{}~Smluvní platy stouply o {1} %.{2}
+Contract wages were cut by {}%.{}~Smluvní platy klesly o {1} %.{2}
+Staff wages fell to the level of the new league.~Platy realizačního týmu klesly na úroveň nové soutěže.
+Income~Příjmy
+Spending~Výdaje
+this season~tato sezóna
+A mid-table club in the {} turns over about {} a season.~Klub uprostřed tabulky ({1}) obrátí zhruba {2} za sezónu.
+Balance this season:~Bilance sezóny:
+Month~Měsíc
+Balance~Bilance
+Home games~Domácí zápasy
+Average crowd~Průměrná návštěva
+Nothing yet. The months fill up as you play.~Zatím nic. Měsíce se plní, jak hrajete.
+{} home games · best {} · lowest {} · {}% of {} places~domácí zápasy: {1} · nejvíc {2} · nejméně {3} · {4} % z {5} míst
+Your club's real average is {}.~Skutečný průměr vašeho klubu je {1}.
+No home games played yet.{}~Zatím žádné domácí zápasy.{1}
+Monthly overview~Měsíční přehled
+Average attendance~Průměrná návštěvnost
+
+Your objective for season {}~Váš cíl pro sezónu {1}
+{} in the {}. Do it and the club gets {} at the end of the season.~{1} v soutěži {2}. Když to dokážete, klub dostane na konci sezóny {3}.
+Finish in the top two of the regular season~Dokončete základní část do 2. místa
+Finish in the top {} of the regular season~Dokončete základní část do {1}. místa
+You are~Jste
+You finished~Skončili jste
+Chairman's objective~Cíl od předsedy
+· reward~· odměna
+Objective completed~Cíl splněn
+Objective missed~Cíl nesplněn
+You finished {}. and did what I asked: {}. {} goes to the club account.~Skončili jste {1}. a splnili, co jsem chtěl: {2}. Na účet klubu jde {3}.
+I asked you to {}, and we finished {}. There is no bonus this time.~Chtěl jsem: {1}, a skončili jsme {2}. Tentokrát bonus nebude.
+Club chairman~Předseda klubu
+Season {} begins~Začíná sezóna {1}
+A new season begins.~Začíná nová sezóna.
+Last season you finished {}. Prize money of {} is in the account.{}{}~Minulou sezónu jste skončili {1}. Na účtu je prémie {2}.{3}{4}
+
+{}:{} against {}~{1}:{2} proti {3}
+{} {} in a row~{1} {2} v řadě
+{}, {} goals against {}~{1}, góly: {2} proti {3}
+{} champions~Mistr: {1}
+{}, first in the regular season~{1}, vítěz základní části
+{} points in the {}~{1} bodů v soutěži {2}
+{} goals in a regular season~{1} gólů v základní části
+{}, {} goals in a season~{1}, gólů za sezónu: {2}
+The league tables of this season were not saved.~Tabulky této sezóny se neuložily.
+Biggest win~Nejvyšší výhra
+Heaviest defeat~Nejvyšší prohra
+Longest winning run~Nejdelší série výher
+Biggest home crowd~Největší domácí návštěva
+Most goals by one player in a match~Nejvíc gólů hráče v zápase
+Most goals by one player in a season~Nejvíc gólů hráče v sezóně
+Most points in a season~Nejvíc bodů v sezóně
+Most goals in a season~Nejvíc gólů v sezóně
+The cabinet is empty. Win a league or a junior title to fill it.~Vitrína je prázdná. Vyhrajte ligu nebo juniorský titul.
+Games~Zápasy
+★ Legend~★ Legenda
+No matches recorded yet.~Zatím žádné zaznamenané zápasy.
+Finish~Umístění
+No season finished yet. Finished seasons appear here with every league table and play-off.~Zatím žádná dokončená sezóna. Objeví se tu se všemi tabulkami a play-off.
+Trophy cabinet~Vitrína trofejí
+Season history~Historie sezón
+
+(scout)~(skaut)
+Scout recommends {}~Skaut doporučuje: {1}
+You can sign him for your youth team~Můžete ho podepsat do mládeže
+You can open talks with his club~Můžete zahájit jednání s jeho klubem
+Have a look at {} of {}{}: {} years old, {}. Current rating {}, potential {}. {} for about {}.~Podívejte se na hráče {1} z týmu {2}{3}: věk {4}, {5}. Hodnocení {6}, potenciál {7}. {8} za zhruba {9}.
+Open scouting~Otevřít skauting
+Back from the scouting mission~Návrat ze skautské mise
+I sent you {} name{}. Send me out again when you like.~Poslal jsem jména: {1}. Vyšlete mě znovu, kdy budete chtít.
+I found nobody who matches what you asked for. Try a wider search.~Nikoho podle zadání jsem nenašel. Zkuste širší hledání.
+Hire a scout~Najmout skauta
+Scout {}~Skaut {1}
+No scout hired for this place.~Na toto místo není najat žádný skaut.
+first team players~hráče do prvního týmu
+On a mission:~Na misi:
+{}, back after {} more match{}. Names sent so far: {}.~{1}, vrátí se za zápasy: {2}. Zatím poslal jmen: {4}.
+Looking for~Hledá
+First team~První tým
+Youth (U19)~Mládež (U19)
+All he can reach~Vše, kam dosáhne
+Oldest age~Nejvyšší věk
+Send on a mission · {}~Vyslat na misi · {1}
+Open youth team~Otevřít mládežnický tým
+Start negotiations~Zahájit jednání
+Overall / Potential~Hodnocení / potenciál
+Nobody yet. Send a scout on a mission.~Zatím nikdo. Vyšlete skauta na misi.
+Scouts~Skauti
+Both scouts work for the first team and the youth team. A mission lasts {} matches and their recommendations arrive in Messages. Scouts with more stars reach stronger leagues, find better players and give a smaller potential range.~Oba skauti pracují pro první tým i mládež. Mise trvá {1} zápasů a doporučení přicházejí do Zpráv. Skauti s více hvězdami dosáhnou do silnějších lig, najdou lepší hráče a přesněji odhadnou potenciál.
+Recommended players~Doporučení hráči
+
+Main sponsor~Generální partner
+Hall partner~Partner haly
+Local sponsor 1~Místní sponzor 1
+Local sponsor 2~Místní sponzor 2
+Higher monthly pay~Vyšší měsíční platba
+Higher win bonus~Vyšší bonus za výhru
+Bigger signing bonus~Větší bonus za podpis
+1 season~1 sezóna
+2 seasons~2 sezóny
+3 seasons~3 sezóny
+4 seasons~4 sezóny
+5 seasons~5 sezón
+Contract: {}~Smlouva: {1}
+Signing bonus: {}~Bonus za podpis: {1}
+Per month: {}~Měsíčně: {1}
+Match win bonus: {}~Bonus za výhru: {1}
+Sign the deals~Podepsat smlouvy
+Choose an offer for every sponsor~Vyberte nabídku u každého sponzora
+Sign your sponsors~Podepište sponzory
+We need sponsors for the season.~Na sezónu potřebujeme sponzory.
+Some sponsor deals have ended.~Některé sponzorské smlouvy skončily.
+{} Pick one offer for each open sponsor before the next match. Each sponsor sets the length of its own contract. What they pay depends on your league: if you go up or down during a contract, the monthly pay and win bonus change with it. Monthly payments run from September to March.~{1} Před dalším zápasem vyberte u každého volného místa jednu nabídku. Délku smlouvy určuje sponzor. Výše plateb závisí na soutěži: při postupu či sestupu se měsíční platba i bonus za výhru změní. Měsíční platby chodí od září do března.
+These offers have ended.~Tyto nabídky už neplatí.
+made-up companies~smyšlené firmy
+Sponsor~Sponzor
+Per month~Měsíčně
+Win bonus~Bonus za výhru
+Signing bonus~Bonus za podpis
+
+Goalkeeping coach~Trenér brankářů
+Fitness coach~Kondiční trenér
+Team doctor~Týmový lékař
+Physiotherapist~Fyzioterapeut
+Video analyst~Videoanalytik
+Youth assistant coach~Asistent trenéra mládeže
+Youth goalkeeping coach~Trenér brankářů mládeže
+Youth fitness coach~Kondiční trenér mládeže
+Youth team doctor~Lékař mládeže
+Youth physiotherapist~Fyzioterapeut mládeže
+Youth video analyst~Videoanalytik mládeže
+B team coach~Trenér B-týmu
+B team assistant coach~Asistent trenéra B-týmu
+B team goalkeeping coach~Trenér brankářů B-týmu
+B team fitness coach~Kondiční trenér B-týmu
+B team doctor~Lékař B-týmu
+B team physiotherapist~Fyzioterapeut B-týmu
+B team video analyst~Videoanalytik B-týmu
+Runs training with you.~Vede s vámi tréninky.
+Player development +{}%~Vývoj hráčů +{1} %
+Works with your goalkeepers.~Pracuje s brankáři.
+Goalkeeper development +{}%~Vývoj brankářů +{1} %
+Strength and stamina work.~Síla a vytrvalost.
+{}% chance per player and match to improve physical condition~{1} % šance na hráče a zápas zlepšit kondici
+Looks after recovery between matches.~Stará se o regeneraci mezi zápasy.
+{}% more lost fitness back each day~o {1} % víc ztracené kondice zpět za den
+Keeps legs fresh during games.~Během zápasů drží nohy svěží.
+Tiredness after a match −{}~Únava po zápase −{1}
+Studies your matches and opponents.~Rozebírá zápasy a soupeře.
+{}% chance per player and match to gain intelligence~{1} % šance na hráče a zápas zlepšit herní inteligenci
+Goes on scouting missions for the first team and the juniors.~Jezdí na skautské mise pro první tým i juniory.
+Reaches the strongest leagues~Dosáhne do nejsilnějších lig
+Reaches one league higher~Dosáhne o soutěž výš
+Looks at your league and lower~Sleduje vaši soutěž a nižší
+very small~velmi malé
+slightly smaller~mírně menší
+smaller~menší
+{}, potential range {}~{1}, rozpětí potenciálu {2}
+Takes charge of the under-19 team and its lineup.~Vede tým do 19 let a jeho sestavu.
+Picks the youth lineup · junior development +{}%~Staví sestavu mládeže · vývoj juniorů +{1} %
+Gives juniors more individual attention.~Věnuje se juniorům individuálně.
+Junior development +{}%~Vývoj juniorů +{1} %
+Works with junior goalkeepers.~Pracuje s juniorskými brankáři.
+Junior goalkeeper development +{}%~Vývoj juniorských brankářů +{1} %
+Builds up young players.~Buduje mladé hráče.
+{}% chance per junior and match to improve physical condition~{1} % šance na juniora a zápas zlepšit kondici
+Studies matches with the juniors.~Rozebírá zápasy s juniory.
+{}% chance per junior and match to gain intelligence~{1} % šance na juniora a zápas zlepšit herní inteligenci
+Takes charge of your B team and its lineup.~Vede B-tým a jeho sestavu.
+Picks the B team lineup · B team development +{}%~Staví sestavu B-týmu · vývoj B-týmu +{1} %
+Runs B team training.~Vede trénink B-týmu.
+B team development +{}%~Vývoj B-týmu +{1} %
+Works with the B team goalkeepers.~Pracuje s brankáři B-týmu.
+B team goalkeeper development +{}%~Vývoj brankářů B-týmu +{1} %
+{} staff contract{} ran out~Skončily smlouvy realizačního týmu: {1}
+{} left the club. You can sign staff in Transfers.~Z klubu odešli: {1}. Nové podepíšete v Přestupech.
+Open staff~Otevřít realizační tým
+{} of 99~{1} z 99
+· contract until season {}~· smlouva do sezóny {1}
+{} · {} per month{}~{1} · {2} měsíčně{3}
+Let go~Propustit
+Sign a {}~Podepsat: {1}
+A team staff~Realizační tým A
+Youth staff~Realizační tým mládeže
+B team staff~Realizační tým B
+{} has no B team in the leagues.~{1} nemá B-tým v soutěžích.
+{} of {} signed · all staff cost {} per month~podepsáno {1} z {2} · celý tým stojí {3} měsíčně
+the same scouts serve the A team, the youth team and the B team~stejní skauti slouží A-týmu, mládeži i B-týmu
+All staff~Všichni
+Signed~Podepsán
+Offer out~Nabídka odeslána
+Staff are made-up people. A signed one replaces whoever has the job now. The better he is, the bigger the club he wants. All staff cost {} per month.~Členové realizačního týmu jsou smyšlení. Nově podepsaný nahradí toho, kdo funkci zastává. Čím je lepší, tím větší klub chce. Celý tým stojí {1} měsíčně.
+Stats~Vlastnosti
+Your club is not big enough for him.~Váš klub je pro něj malý.
+He could get a job at a bigger club.~Mohl by získat práci ve větším klubu.
+He sees a good step for his career.~Vidí v tom dobrý krok v kariéře.
+He expects (signing fee)~Očekává (bonus)
+He expects (wage)~Očekává (plat)
+The answer takes a few days. Other clubs may bid too.~Odpověď trvá několik dní. Nabídnout mohou i jiné kluby.
+The finances cannot carry this. There is {} to spare for the fee and {} months of any extra wage.~Finanční prostředky na to nestačí. Na bonus a {2} měsíců platu navíc zbývá {1}.
+A staff deal falls through~Smlouva s členem týmu padla
+The finances can no longer carry {}.~Finance už neunesou: {1}.
+{} joins as {}~{1} nastupuje jako {2}
+{}age {} per month, contract until the end of season {}.~{1}věk {2} měsíčně, smlouva do konce sezóny {3}.
+{} chose the offer of {} over ours.~{1} dal přednost nabídce týmu {2}.
+{} is not interested in our club.~{1} o náš klub nemá zájem.
+a signing fee of {} and~bonus za podpis {1} a
+{} has thought it over. It would take {}{} per month.~{1} si to rozmyslel. Bylo by potřeba {2}{3} měsíčně.
+Our offer to {} is far below what he expects.~Naše nabídka pro {1} je hluboko pod očekáváním.
+Counter offer from {}~Protinávrh: {1}
+{} says no~{1} říká ne
+The finances cannot carry these terms.~Finance tyto podmínky neunesou.
+{} want {} too~{1} chce také hráče {2}
+They offer {} per month and a signing fee of {}. You can raise yours before he decides.~Nabízejí {1} měsíčně a bonus {2}. Můžete svou nabídku zvýšit, než se rozhodne.
+{}{} per month~{1}{2} měsíčně
+Staff offers waiting~Čekající nabídky realizačnímu týmu
+
+From the youth team to the first team: {}.~Z mládeže do prvního týmu: {1}.
+From the youth team to the B team: {}.~Z mládeže do B-týmu: {1}.
+{}/{} · average {}~{1}/{2} · průměr {3}
+Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.~Mládežníci neberou plat. Povyšte je, aby mohli hrát za první tým; jinak ve 20 letech odejdou.
+Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.~Mládežníci neberou plat. Povyšte je, aby mohli hrát; jinak ve 20 letech odejdou.
+Signing a player from another club puts him in your youth team.~Hráč podepsaný z jiného klubu půjde do mládeže.
+Current rating~Současné hodnocení
+Potential rating~Potenciál
+as a reserve: the men in the lineup at his position are at least as good~jako náhradník: hráči v sestavě na jeho pozici jsou alespoň stejně dobří
+and goes straight into the lineup ({})~a jde rovnou do sestavy ({1})
+{} is called up from {} {}.~{1} povolán z {2} {3}.
+{} now plays for {}.~{1} nyní hraje za {2}.
+good enough~dost dobrý
+Your squad is full ({}): send someone down or sell him first.~Soupiska je plná ({1}): nejprve někoho pošlete níž nebo prodejte.
+“Good enough” means he is better than someone in your starting lineup at his position, and calling him up puts him there.{}~„Dost dobrý“ znamená, že je lepší než někdo v základní sestavě na jeho pozici a po povolání tam nastoupí.{1}
+{}: first team~{1}: první tým
+Players you send down keep their contract and wage.~Hráčům poslaným níž zůstává smlouva i plat.
+({}) picks this lineup and keeps it up to date. A place you fill yourself (✔) stays as you set it.~({1}) staví tuto sestavu a udržuje ji. Místo, které obsadíte sami (✔), zůstane.
+No {} hired: the lineup stays as you set it. Hire one under Staff to have it picked for you.~Není najat {1}: sestava zůstane, jak ji nastavíte. Najměte ho v Realizačním týmu.
+
+Could not read the picture.~Obrázek se nepodařilo načíst.
+Choose a team and a picture first.~Nejprve vyberte tým a obrázek.
+Uploading…~Nahrávání…
+Logo saved for {}.~Logo uloženo: {1}.
+The logo was not saved:~Logo se neuložilo:
+Logo removed for {}.~Logo odstraněno: {1}.
+The logo was not removed.~Logo se neodstranilo.
+Picture~Obrázek
+Upload logo~Nahrát logo
+Uploading is not available in this view. Open the game from your claude.ai link while signed in.~Nahrávání tady nefunguje. Otevřete hru přes odkaz na claude.ai a přihlaste se.
+Remove~Odstranit
+Team logos~Loga týmů
+only you can upload~nahrávat můžete jen vy
+Everyone who opens the game signed in to Claude sees the logos you upload. Upload only logos you are allowed to use.~Vaše loga vidí každý, kdo hru otevře přihlášený do Claude. Nahrávejte jen ta, která smíte použít.
+{} of {}~{1} z {2}
+Save ratings~Uložit hodnocení
+Saving is not available in this view. Open the game from your claude.ai link while signed in.~Ukládání tady nefunguje. Otevřete hru přes odkaz na claude.ai a přihlaste se.
+Shared ratings~Sdílená hodnocení
+only you can change them~měnit je můžete jen vy
+Ratings you save here are used in every new career, also by other people who open the game signed in to Claude, and in your current one. Numbers from 30 to 95.~Uložená hodnocení platí v každé nové kariéře, i u ostatních přihlášených do Claude, a také ve vaší současné. Čísla od 30 do 95.
+{}: use whole numbers from 30 to 95.~{1}: použijte celá čísla od 30 do 95.
+Nothing changed.~Nic se nezměnilo.
+Saved {} player{} for {}.~Uložení hráči ({1}) týmu {3}.
+The ratings were not saved.~Hodnocení se neuložila.
+ID~ID
+Renamed~Přejmenovaný
+Real~Skutečný
+Made-up~Smyšlený
+Downloading is not available in this view. Open the game from your claude.ai link while signed in.~Stahování tady nefunguje. Otevřete hru přes odkaz na claude.ai a přihlaste se.
+The file was not saved.~Soubor se neuložil.
+This is not the player list from this page. Download it again, then type in the New name column.~Tohle není seznam hráčů z této stránky. Stáhněte ho znovu a pište do sloupce New name.
+{} player{} renamed.~Přejmenovaní hráči: {1}.
+{} skipped: under 18.~Přeskočeno (mladší 18 let): {1}.
+{} skipped: another player in that club has the name.~Přeskočeno (jméno už v klubu je): {1}.
+{} skipped: the row does not match a player in this career.~Přeskočeno (řádek neodpovídá hráči): {1}.
+Choose the Excel file first.~Nejprve vyberte soubor Excelu.
+The file could not be read. Save it as an Excel workbook (.xlsx) and try again.~Soubor se nepodařilo přečíst. Uložte ho jako sešit Excelu (.xlsx) a zkuste to znovu.
+Player list file~Soubor se seznamem hráčů
+Every player in this career as an Excel table with separate, filterable columns. Ratings are made up by the game, for real players too.~Všichni hráči kariéry v tabulce Excelu s filtrovatelnými sloupci. Hodnocení vymyslela hra, i u skutečných hráčů.
+Download player list~Stáhnout seznam hráčů
+Upload names~Nahrát jména
+Type new names in the~Nová jména pište do sloupce
+New name~New name
+column of that file, save it and upload it here. The names stay in this browser only. Use names of adults who agreed; players under 18 are skipped.~v tomto souboru, uložte ho a nahrajte sem. Jména zůstanou jen v tomto prohlížeči. Používejte jména dospělých, kteří souhlasili; hráči mladší 18 let se přeskočí.
+Excel file~Soubor Excelu
+Name of {}~Jméno: {1}
+Rename~Přejmenovat
+Rename players~Přejmenování hráčů
+only you see this page~tuto stránku vidíte jen vy
+Change a player's name and press Rename. New names are saved in this browser only.~Změňte jméno a stiskněte Přejmenovat. Nová jména se ukládají jen v tomto prohlížeči.
+Type a name first.~Nejprve napište jméno.
+Another player in your club already has that name.~Toto jméno už má jiný hráč v klubu.
+
+A new version of the game is available~Je k dispozici nová verze hry
+Refresh the page to get the new features. Your career is kept.~Obnovte stránku a získáte novinky. Kariéra zůstane zachována.
+Later~Později
+Refresh now~Obnovit
+The new-version notice waits until your match is over~Upozornění na novou verzi počká na konec zápasu
+Settings button on the home page: choose euro, koruna or dollar at current rates~Nastavení na domovské stránce: euro, koruna nebo dolar podle aktuálních kurzů
+The game can now be played in Czech: choose it in Settings~Hru lze nově hrát česky: zvolte jazyk v Nastavení
+free~zdarma
+youth~mládež
+empty~prázdné
+Middle left~Uprostřed vlevo
+Middle right~Uprostřed vpravo
+Club records~Klubové rekordy
+Player legends~Legendy klubu
+A player becomes a legend after {} games or {} goals for your club. Legends stay here after they leave.~Legendou se hráč stane po {1} zápasech nebo {2} gólech za váš klub. Legendy tu zůstávají i po odchodu.
+Forward (left wing)~Útočník (levé křídlo)
+Forward (right wing)~Útočník (pravé křídlo)
+Forward (center)~Útočník (centr)
+Defender (left defender)~Obránce (levý obránce)
+Defender (right defender)~Obránce (pravý obránce)
+Media scores are marked OT after overtime and SO after a shootout~Skóre v médiích má po prodloužení značku PR a po nájezdech SN
+{} beat {} {}:{} after overtime~{1} porazili {2} {3}:{4} po prodloužení
+{} lose to {} {}:{} after overtime~{1} prohráli s týmem {2} {3}:{4} po prodloužení
+{} beat {} {}:{}~{1} porazili {2} {3}:{4}
+{} lose to {} {}:{}~{1} prohráli s týmem {2} {3}:{4}
+Camera: {}~Kamera: {1}
+Finish in the top {} of the regular season in the {}. Do it and the club gets {} at the end of the season.~Dokončete základní část soutěže {2} do {1}. místa. Když to dokážete, klub dostane na konci sezóny {3}.
+Finish in the top two of the regular season in the {}. Do it and the club gets {} at the end of the season.~Dokončete základní část soutěže {1} do 2. místa. Když to dokážete, klub dostane na konci sezóny {2}.
+You finished {}. and did what I asked: finish in the top {} of the regular season. {} goes to the club account.~Skončili jste na {1}. místě a splnili, co jsem chtěl: skončit v základní části do {2}. místa. Na účet klubu jde {3}.
+You finished {}. and did what I asked: finish in the top two of the regular season. {} goes to the club account.~Skončili jste na {1}. místě a splnili, co jsem chtěl: skončit v základní části do 2. místa. Na účet klubu jde {2}.
+I asked you to finish in the top {} of the regular season, and we finished {}. There is no bonus this time.~Chtěl jsem, abyste v základní části skončili do {1}. místa, a skončili jsme na {2}. místě. Tentokrát bonus nebude.
+I asked you to finish in the top two of the regular season, and we finished {}. There is no bonus this time.~Chtěl jsem, abyste v základní části skončili do 2. místa, a skončili jsme na {1}. místě. Tentokrát bonus nebude.
+You are {}.~Jste na {1}. místě.
+You finished {}.~Skončili jste na {1}. místě.
+Old messages now show money in the currency you choose~Staré zprávy teď ukazují peníze ve vámi zvolené měně
+The season objective now reads correctly in Czech~Cíl na sezónu je teď v češtině napsaný správně
+After a run along the boards, the scorer goes to the centre and leads the claps~Po oslavě podél mantinelu jde střelec ke středu a začne plácání se spoluhráči
+PP~PH
+SH~OS
+Short-handed~V oslabení
+Goals scored on a power play or short-handed are now marked in the match statistics~Góly v přesilovce a v oslabení jsou teď ve statistikách zápasu označené
+OG~VG
+Own goal~Vlastní gól
+Own goal! {}~Vlastní gól! {1}
+Own goals are now marked, under the name of the defender who touched the ball last~Vlastní góly jsou teď označené a zapsané obránci, který se míčku dotkl jako poslední
+A deflected shot is an own goal only if it was not going in already~Tečovaná střela je vlastní gól, jen když by jinak do branky nešla
+When a goal is left empty, players shoot at it from anywhere, their own half included~Když je branka prázdná, hráči na ni střílejí odkudkoli, i z vlastní poloviny
+Training intensity~Intenzita tréninku
+Training focus~Zaměření tréninku
+Light~Lehká
+Hard~Tvrdá
+All skills~Všechny dovednosti
+Players recover faster but improve less often.~Hráči se zotavují rychleji, ale zlepšují se méně často.
+A steady week: normal recovery and development.~Vyrovnaný týden: normální regenerace i rozvoj.
+Players improve more often but stay tired for longer.~Hráči se zlepšují častěji, ale zůstávají déle unavení.
+Players improve in any of their skills.~Hráči se zlepšují v kterékoli ze svých dovedností.
+When an outfield player improves, it is mostly in the skill you chose.~Když se hráč v poli zlepší, je to hlavně ve vybrané dovednosti.
+Players improve after matches they play in, up to their potential. Goalkeepers always train goalkeeping.~Hráči se zlepšují po zápasech, ve kterých hrají, až po svůj potenciál. Brankáři vždy trénují chytání.
+Squad condition~Kondice týmu
+Average fitness~Průměrná kondice
+Players below 65%~Hráči pod 65 %
+There is a new Training page: choose how hard your squad trains and what it works on~Nová stránka Trénink: vyberte, jak tvrdě tým trénuje a na čem pracuje
+Light and hard training now change development by 20%~Lehký a tvrdý trénink teď mění rozvoj o 20 %
+Training plan~Tréninkový plán
+Main team~A tým
+No players in this team.~V tomto týmu nejsou žádní hráči.
+The Training page now lists every player in your main, B and youth teams~Stránka Trénink teď ukazuje všechny hráče A týmu, B týmu i mládeže
+The players on the Training page are now in one list~Hráči na stránce Trénink jsou teď v jednom seznamu
+The player list on the Training page can be sorted by position, rating, age and fitness~Seznam hráčů na stránce Trénink lze řadit podle pozice, hodnocení, věku a kondice
+Faceoff~Vhazování
+Centres now have their own faceoff skill, which decides who wins the draw~Centři mají nově vlastní dovednost vhazování, která rozhoduje o tom, kdo ho vyhraje
+The player card shows the skills web on the left and his details on the right~Karta hráče ukazuje pavučinu dovedností vlevo a údaje o hráči vpravo
+The player card shows age and date of birth together~Karta hráče ukazuje věk a datum narození pohromadě
+Teams~Týmy
+Only main team~Jen A tým
+Only youth team~Jen mládežnický tým
+Only B team~Jen B tým
+Main team and B team~A tým a B tým
+Youth team and main team~Mládežnický tým a A tým
+Youth team and B team~Mládežnický tým a B tým
+All teams~Všechny týmy
+Where can he play?~Za které týmy může hrát?
+He belongs to the highest team you choose, and the other teams can field him too. In the main team he is paid a wage.~Patří do nejvyššího z vybraných týmů a ostatní týmy ho můžou také postavit. V A týmu dostává plat.
+Too old for the youth team~Na mládežnický tým je moc starý
+You have no B team~Nemáte B tým
+He is here on loan~Je tu na hostování
+The main team is full~A tým je plný
+The B team is full~B tým je plný
+The youth team is full~Mládežnický tým je plný
+The main team needs him~A tým ho potřebuje
+On the player card you can now choose which of your teams a player may play for~Na kartě hráče si teď můžete vybrat, za které vaše týmy může hrát
+The Teams button on the player card sits a little lower~Tlačítko Týmy na kartě hráče je o něco níž
+The match statistics now pop up after a quick sim too~Statistiky zápasu teď vyskočí i po rychlé simulaci
+The player statistics of a match show each team's logo by its name~Statistiky hráčů v zápase ukazují u názvu týmu jeho logo
+Medical~Zdraví
+{} is injured~Zranění: {}
+{} is ill~Nemoc: {}
+{} is fit again~{} je zase fit
+{} has a bruised thigh.~{} má naražené stehno.
+{} has twisted an ankle.~{} si vyvrtl kotník.
+{} has strained his groin.~{} si natáhl tříslo.
+{} has pulled a hamstring.~{} si natrhl zadní stehenní sval.
+{} has sprained a wrist.~{} si vymkl zápěstí.
+{} has back pain.~{} má bolesti zad.
+{} has a concussion.~{} má otřes mozku.
+{} has damaged a knee ligament.~{} si poranil kolenní vaz.
+{} has caught a cold.~{} je nachlazený.
+{} has the flu.~{} má chřipku.
+{} has a stomach bug.~{} má žaludeční virózu.
+{} has tonsillitis.~{} má angínu.
+It happened in the last match.~Stalo se to v posledním zápase.
+Days out: {}.~Počet dní mimo hru: {}.
+He should be back on {}.~Zpět by měl být {}.
+{} takes his place in the lineup.~Jeho místo v sestavě přebírá {}.
+There is nobody to cover for him, so he stays in the lineup.~Nemá ho kdo zastoupit, takže zůstává v sestavě.
+{} is fit again and can play.~{} je zase fit a může hrát.
+He is back in his place in the lineup.~Je zpátky na svém místě v sestavě.
+Out until {}~Mimo hru do {}
+Players can now get injured or ill: the news comes to your inbox, and they are marked in red in the squad~Hráči se nyní mohou zranit nebo onemocnět: zpráva přijde do schránky a v kádru jsou označeni červeně
+Injuries~Zranění
+{} lose {} to injury~{} přijdou kvůli zranění o hráče: {}
+{} lose {} to illness~{} přijdou kvůli nemoci o hráče: {}
+{} will miss one of their best players.~Tým {} bude postrádat jednoho ze svých nejlepších hráčů.
+It is one of the worst injuries a player can get.~Je to jedno z nejhorších zranění, jaké může hráč utrpět.
+Doctors take no risks with a blow to the head.~S úderem do hlavy lékaři neriskují.
+Injuries and illnesses now hit other teams too, and the media report the big ones~Zranění a nemoci teď postihují i ostatní týmy a média píší o těch závažných
+The note on the player card about loaning, selling and releasing has no brackets in Czech~Poznámka na kartě hráče o hostování, prodeji a uvolnění je v češtině bez závorky
+Health~Zdraví
+Fine~V pořádku
+Ill~Nemocný
+Injured~Zraněný
+days left: {} · until {}~zbývá dní: {} · do {}
+The player card shows whether he is fine, ill or injured, and for how long~Karta hráče ukazuje, zda je v pořádku, nemocný nebo zraněný, a na jak dlouho
+The season objective is reworded in Czech~Cíl na sezónu je v češtině přeformulovaný
+Read more~Číst dál
+{} are {}. in the table with {} points from {} games.~Tým {1} je v tabulce na {2}. místě, body: {3}, zápasy: {4}.
+Goals by {}: {}.~Góly, {1}: {2}.
+The squad has {} players.~Počet hráčů v kádru: {}.
+{} clubs play in the {} this season.~Soutěž {2} letos hraje tolik klubů: {1}.
+Supporters are waiting to see the first lineup.~Fanoušci čekají na první sestavu.
+Competition: {}.~Soutěž: {}.
+The match was played on neutral ground.~Zápas se hrál na neutrální půdě.
+It was played at home in front of {} fans.~Hrálo se doma, počet diváků: {}.
+It was played away in front of {} fans.~Hrálo se venku, počet diváků: {}.
+Man of the match was {} with a rating of {}.~Hráčem zápasu byl {1} se známkou {2}.
+They have scored {} goals and conceded {}.~Vstřelené góly: {1}, obdržené: {2}.
+{} are second with {} points.~Druhý je tým {1}, body: {2}.
+{} played {} in the final.~Ve finále hrál tým {1} proti týmu {2}.
+The cup holders are the pride of their town tonight.~Vítězové poháru jsou dnes večer pýchou svého města.
+{} is {} years old and has a rating of {}.~{1}: věk {2}, hodnocení {3}.
+He joins them on loan.~Odchází k nim na hostování.
+He joins them on a transfer.~Odchází k nim na přestup.
+This season he has played {} matches, with {} goals and {} assists.~Tuto sezónu odehrané zápasy: {1}, góly: {2}, asistence: {3}.
+The media stories are bigger, say more, and open in full when clicked~Zprávy z médií jsou větší, obsahují víc informací a po kliknutí se otevřou celé
+Messages from the youth coach and the fan club come much less often~Zprávy od trenéra mládeže a fanklubu chodí mnohem méně často
+{}: results of round {}~{1}: výsledky {2}. kola
+The other matches of the round.~Ostatní zápasy kola.
+After every league round the media show the other results with club badges~Po každém ligovém kole ukazují média ostatní výsledky i se znaky klubů
+{} ran away with it against {}, winning {}.~{1} přejeli tým {2} {3}.
+{} needed overtime to get past {}, {}.~{1} porazili tým {2} až v prodloužení {3}.
+{} edged a close battle with {}, {}.~{1} zvládli těsnou bitvu s týmem {2} {3}.
+{} and {} put on a show with {} goals.~{1} a {2} předvedli přestřelku, gólů padlo {3}.
+A round without any big surprises.~Kolo bez větších překvapení.
+The round results story tells what happened; the scores show when you open it~Zpráva o kole popisuje dění v zápasech; výsledky se ukážou po otevření
+Line changes~Střídání lajn
+Line 1, 2, 3~Lajny 1, 2, 3
+Line 1, 2, 1, 2, 3~Lajny 1, 2, 1, 2, 3
+Lines 1 and 2 only~Jen lajny 1 a 2
+Lines in play~Nasazené lajny
+Forwards~Útok
+Defence~Obrana
+Forward lines~Útočné trojice
+Defence pairs~Obranné dvojice
+Forwards from lines {}.~Útok z lajn {}.
+Defence from lines {}.~Obrana z lajn {}.
+In the match you can choose how the lines change, and how many forward lines and defence pairs play~V zápase si můžete zvolit způsob střídání lajn a počet nasazených útočných trojic a obranných dvojic
+{} needed overtime to get past {}, {}~{1} porazili tým {2} až v prodloužení {3}
+{} needed a shootout to get past {}, {}~{1} porazili tým {2} až po samostatných nájezdech {3}
+The final in Prostějov finished {}:{}~Finále v Prostějově skončilo {1}:{2}
+The overtime and shootout marks in the media are white and sit against the score~Značky prodloužení a nájezdů v médiích jsou bílé a přímo u skóre
+Forward lines and defence pairs are listed under each other in the match window~Útočné trojice a obranné dvojice jsou v zápasovém okně pod sebou
+The shirts in Squad numbers are your home kit~Dresy v číslech hráčů jsou vaše domácí sada
+Squad numbers list the main, B and youth teams together~Čísla hráčů ukazují áčko, béčko i mládež dohromady
+Match start {}~Začátek zápasu {}
+travel {}~cesta {}
+leave at {}~odjezd v {}
+no travel~bez cestování
+Your first-team players cannot also play for the B team this time.~Hráči áčka tentokrát nemůžou hrát i za béčko.
+Your first-team players can play both matches.~Hráči áčka můžou odehrát oba zápasy.
+Matches start in the evening on Saturday or Sunday, with travel times to away games~Zápasy začínají večer v sobotu nebo v neděli a venkovní zápasy mají vypočtenou dobu cesty
+Players from your older teams cannot play for the juniors this time.~Hráči ze starších týmů tentokrát nemůžou hrát za juniory.
+Junior matches start in the evening on Saturday or Sunday too~Juniorské zápasy se hrají také večer, v sobotu nebo v neděli
+Main~A tým
+Your club has no B team.~Váš klub nemá B tým.
+Pick the main team, B team or youth team in the fixtures, all in the home calendar~V rozpisu si vyberte hlavní, B nebo juniorský tým, v kalendáři na domovské stránce jsou všechny
+The B team button shows only if your club has a B team~Tlačítko B tým se zobrazí jen tehdy, když má váš klub B tým
+if needed~bude-li potřeba
+Play-off games appear in the fixtures with match start times as soon as they are known~Zápasy play-off se objeví v rozpisu i s časem začátku, jakmile jsou známé
+No news in the last seven days.~Za posledních sedm dní žádné zprávy.
+Media shows only news from the last seven days~V médiích jsou jen zprávy za posledních sedm dní
+The team doctor examined him after the match.~Týmový lékař ho po zápase vyšetřil.
+{} is hurt and cannot continue.~{} je zraněný a nemůže pokračovat.
+Player cannot continue~Hráč nemůže pokračovat
+He is not feeling well and cannot continue.~Není mu dobře a nemůže pokračovat.
+He is injured and cannot continue.~Zranil se a nemůže pokračovat.
+What likely happened:~Co se mu nejspíš stalo:
+{} comes on in his place.~Místo něj nastupuje {}.
+His teammates cover for him.~Spoluhráči ho zastoupí.
+The team doctor will tell you the recovery time after the match.~Jak dlouho bude mimo, řekne týmový lékař po zápase.
+Continue the match~Pokračovat v zápase
+Players can be hurt during a match; the match pauses and the doctor reports afterwards~Hráči se můžou zranit během zápasu; zápas se zastaví a lékař podá zprávu po něm
+Messages on the home page fill their whole card~Zprávy na domovské stránce vyplňují celou kartu
+The arrows in negotiations now move fees and wages in bigger, round steps~Šipky při jednání teď mění částky a platy po větších, zaokrouhlených krocích
+compared with your previous offer~oproti vaší předchozí nabídce
+Same as your previous offer~Stejné jako v předchozí nabídce
+Previous fee~Předchozí částka
+Previous wage~Předchozí plat
+Previous contract~Předchozí délka smlouvy
+The negotiations window shows your previous offer and how much the new one changes it~Okno jednání ukazuje předchozí nabídku a o kolik ji nová mění
+
+Confirm the move: {}~Potvrďte přestup: {}
+Confirm move~Potvrdit přestup
+Call off~Zrušit
+Everyone has agreed. Waiting for your confirmation.~Všichni souhlasí. Čeká se na vaše potvrzení.
+Everyone has agreed on the deal for {}.~Na přestupu hráče {} se všichni shodli.
+Loan fee: {}.~Poplatek za hostování: {}.
+Signing fee: {}.~Částka za podpis: {}.
+Transfer fee: {}.~Přestupová částka: {}.
+Wage per month: {}.~Měsíční plat: {}.
+Press Confirm move to complete it. The deal holds for 14 days.~Přestup dokončíte tlačítkem Potvrdit přestup. Dohoda platí 14 dní.
+Press Confirm move to complete it.~Přestup dokončíte tlačítkem Potvrdit přestup.
+{} has agreed to join {}.~{1} souhlasí s přestupem do klubu {2}.
+You receive {}.~Získáte {}.
+The move waits for your confirmation.~Přestup čeká na vaše potvrzení.
+The deal for {} has lapsed~Dohoda o hráči {} propadla
+It was not confirmed in time.~Nebyla včas potvrzena.
+He is no longer available.~Už není k dispozici.
+Once a move is agreed, you confirm it with one last message~Dohodnutý přestup potvrdíte v poslední zprávě
+Send to youth team~Poslat do juniorky
+Send to B team:~Poslat do B týmu:
+Send to youth team:~Poslat do juniorky:
+Send to B team?~Poslat do B týmu?
+Send to youth team?~Poslat do juniorky?
+{} moves to the B team and plays only for it.~{} přechází do B týmu a bude hrát jen za něj.
+{} moves to the youth team and plays only for it. Youth players are not paid a wage.~{} přechází do juniorky a bude hrát jen za ni. Junioři neberou plat.
+The player card has buttons to send him to the B team or the youth team~Na kartě hráče jsou tlačítka pro poslání do B týmu nebo do juniorky
+{} are ready to take {} on loan until the end of the season.~Klub {1} je připraven vzít hráče {2} na hostování do konce sezóny.
+You pay no wage for him while he is away.~Po dobu hostování mu neplatíte plat.
+Loaning a player out now waits for your confirmation too~I hostování vašeho hráče teď čeká na vaše potvrzení
+3 lines (whole team)~3 formace (celý tým)
+Team rating now counts your three lines; the whole team is in brackets on the team card~Hodnocení týmu se počítá ze tří formací; celý tým je v závorce na kartě týmu
+3 lines + keeper (whole team)~3 formace + brankář (celý tým)
+Team rating now includes your starting keeper~Do hodnocení týmu se nově počítá i první brankář
+Other clubs now get injured and ill at the same rate as yours~Ostatní kluby teď mají stejnou míru zranění a nemocí jako váš
+Each team doctor now lowers injuries in his own team only; the medical centre helps all your teams~Každý týmový lékař teď snižuje zranění jen ve svém týmu; zdravotní zázemí pomáhá všem vašim týmům
+A higher price brings in more money, but fewer people show up and the fans like it less.~Vyšší cena vydělá víc, ale přijde méně lidí a fanoušci ji mají méně rádi.
+Effect on fans mood~Vliv na náladu fanoušků
+Fans mood~Nálada fanoušků
+Recent results~Poslední výsledky
+Past seasons~Minulé sezóny
+Ticket price~Cena vstupenek
+Thrilled~Nadšení
+Happy~Spokojení
+Content~Klidní
+Unhappy~Nespokojení
+Angry~Naštvaní
+Home crowd {} % because of the mood.~Domácí návštěva {1} % kvůli náladě.
+The mood does not change the home crowd now.~Nálada teď domácí návštěvu nemění.
+Fans now have a mood that depends on results, past seasons and ticket prices, and it changes your home crowd~Fanoušci mají nově náladu podle výsledků, minulých sezón a cen vstupenek a ta mění domácí návštěvu
+Past seasons on file: {} of 5.~Známé minulé sezóny: {1} z 5.
+The real results of earlier seasons now count in the fans mood from the start, where they were found~Skutečné výsledky minulých sezón se nově počítají do nálady fanoušků od začátku, pokud byly nalezeny
+Seasons before 2026/2027 are real results. Only those found are listed.~Sezóny před 2026/2027 jsou skutečné výsledky. Uvedeny jsou jen ty, které byly nalezeny.
+Seasons are named as in real life, from 2026/2027, and the Hall of fame lists your club's real earlier seasons~Sezóny se jmenují jako ve skutečnosti od 2026/2027 a síň slávy ukazuje skutečné předchozí sezóny vašeho klubu
+Timeout~Time-out
+Timeout at the next break~Time-out při příštím přerušení
+Timeout: {1}~Time-out: {1}
+Timeout: make your changes, then close the window to play on.~Time-out: udělejte změny a pak zavřete okno, hraje se dál.
+New: one timeout a match for each team, and about 3 penalties a match~Novinka: jeden time-out na zápas pro každý tým a zhruba 3 vyloučení na zápas
+During a timeout the goalkeepers come to the bench too~Při time-outu jdou brankáři také ke střídačce
+Dekes are made with the stick, one-handed for more reach~Kličky se dělají hokejkou, jednou rukou pro větší dosah
+Youth team match day~Den zápasu juniorů
+B team match day~Den zápasu béčka
+You can now watch B team and youth team matches on their own days~Zápasy béčka a juniorů se teď dají sledovat v jejich vlastní dny
+Penalty shots now have dekes and fake shots, and goalkeepers move more naturally~Trestná střílení mají kličky a naznačené střely a brankáři se hýbou přirozeněji
+2 minutes: high stick by {1}~2 minuty: vysoká hůl, {1}
+Free hit: high stick by {1}~Volný úder: vysoká hůl, {1}
+Disallowed: high stick~Neuznáno: vysoká hůl
+Disallowed: body and ball went back~Neuznáno: tělo i míček šly dozadu
+Penalty shot disallowed: {1}~Neuznané trestné střílení: {1}
+New: high sticking and penalty shot rules~Novinka: pravidla pro vysokou hůl a trestné střílení
+Advantage: foul by {1}~Výhoda: faul hráče {1}
+Advantage: high stick by {1}~Výhoda: vysoká hůl, {1}
+Advantage: {1} stepped into the goalie area~Výhoda: {1} vstoupil do brankoviště
+No advantage: free hit~Výhoda nevznikla: volný úder
+No advantage: free hit for {1}~Výhoda nevznikla: volný úder pro {1}
+New: the advantage rule~Novinka: pravidlo výhody
+Delayed penalty: {1}~Odložené vyloučení: {1}
+2 minutes: {1}. Ball out: free hit for {2}~2 minuty: {1}. Míč mimo hřiště: volný úder pro {2}
+2+2 minutes: {1}. Ball out: free hit for {2}~2+2 minuty: {1}. Míč mimo hřiště: volný úder pro {2}
+Penalty waved off: {1}~Vyloučení zrušeno: {1}
+New: delayed penalties~Novinka: odložená vyloučení
+New: a more realistic goal~Novinka: realističtější branka
+for sale~na prodej
+for loan~na hostování
+· for sale~· na prodej
+`;
+const LANG_KEY='floorball-manager-language';
+let LANG='en';
+try{if(localStorage.getItem(LANG_KEY)==='cs')LANG='cs';}catch(e){}
+const CS_EXACT=new Map(),CS_PATTERNS=[],CS_CACHE=new Map();
+for(const line of CS_TEXT.split('\n')){
+ const at=line.indexOf('~');if(at<1)continue;
+ const en=line.slice(0,at),cs=line.slice(at+1);
+ if(!en.includes('{}')){CS_EXACT.set(en,cs);continue;}
+ const parts=en.split('{}'),fixed=parts.join('').trim().length;
+ const re=new RegExp('^'+parts.map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.*?)')+'$','s');
+ // the longest fixed part is a quick test before the pattern is tried
+ CS_PATTERNS.push({re,cs,fixed,key:parts.reduce((a,b)=>b.length>a.length?b:a,'')});
+}
+CS_PATTERNS.sort((a,b)=>b.fixed-a.fixed);
+function czech(s,depth=0){
+ const t=s.replace(/[ \t\r\n]+/g,' ').trim();
+ if(!t||!/[A-Za-z✔]/.test(t))return s;
+ let out=CS_CACHE.get(t);
+ if(out===undefined){out=czechText(t,depth);if(!depth)CS_CACHE.set(t,out);}
+ return out===t?s:s.match(/^\s*/)[0]+out+s.match(/\s*$/)[0];
+}
+function czechText(t,depth){
+ if(CS_EXACT.has(t))return CS_EXACT.get(t);
+ if(depth>4)return t;
+ const inner=x=>x.trim()?czech(x,depth+1):x;
+ for(const p of CS_PATTERNS){
+  // patterns that are little but placeholders would match anything
+  if(p.fixed<2||!t.includes(p.key))continue;
+  const m=t.match(p.re);if(!m)continue;
+  if(p.fixed<5&&m.slice(1).some(x=>x.length>40))continue;
+  let i=0;
+  return p.cs.replace(/\{(\d*)\}/g,(x,n)=>inner(m[n?+n:++i]??''));
+ }
+ // lists and several sentences in one text are translated piece by piece
+ for(const sep of [' · ',', ']){
+  if(!t.includes(sep))continue;
+  const bits=t.split(sep),done=bits.map(inner);
+  if(sep===' · '||done.every((d,i)=>d!==bits[i]||!/[a-z]{3}/.test(d)))return done.join(sep);
+ }
+ const sentences=t.split(/(?<=[.!?]) (?=[^a-z])/);
+ if(sentences.length>1)for(let cut=sentences.length-1;cut>0;cut--){
+  const head=sentences.slice(0,cut).join(' '),h=inner(head);
+  if(h!==head)return h+' '+inner(sentences.slice(cut).join(' '));
+ }
+ if(sentences.length>1)return sentences[0]+' '+inner(sentences.slice(1).join(' '));
+ let m=t.match(/^([^A-Za-z]+ )(.+)$/);
+ if(m)return m[1]+inner(m[2]);
+ m=t.match(/^(.+?)( [^A-Za-z]+)$/);
+ if(m)return inner(m[1])+m[2];
+ return t;
+}
+const tr=s=>LANG==='cs'?czech(s):s;
+
+// what each text said before it was translated, so that English can come back
+const CS_SEEN=new WeakMap(),CS_ATTRS=['title','placeholder','aria-label'];
+function swapText(node){
+ const tag=node.parentNode?.nodeName;
+ if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA')return;
+ // an option without a value uses its text as the value, which must stay English
+ if(tag==='OPTION'&&!node.parentNode.hasAttribute('value'))node.parentNode.setAttribute('value',node.data);
+ let seen=CS_SEEN.get(node);
+ if(!seen||seen.out!==node.data)seen={src:node.data};
+ seen.out=tr(seen.src);CS_SEEN.set(node,seen);
+ if(node.data!==seen.out)node.data=seen.out;
+}
+function swapAttrs(el){
+ for(const a of CS_ATTRS){
+  const now=el.getAttribute(a);if(now===null)continue;
+  const all=CS_SEEN.get(el)||{},seen=all[a]&&all[a].out===now?all[a]:{src:now};
+  seen.out=tr(seen.src);all[a]=seen;CS_SEEN.set(el,all);
+  if(now!==seen.out)el.setAttribute(a,seen.out);
+ }
+}
+function swapTree(root){
+ if(root.nodeType===3)return swapText(root);
+ if(root.nodeType!==1)return;
+ swapAttrs(root);
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+ for(let n=walk.nextNode();n;n=walk.nextNode())n.nodeType===3?swapText(n):swapAttrs(n);
+}
+function setLanguage(l){
+ LANG=l==='cs'?'cs':'en';CS_CACHE.clear();
+ try{localStorage.setItem(LANG_KEY,LANG);}catch(e){}
+ document.documentElement.lang=LANG;
+ swapTree(document.body);
+}
+new MutationObserver(list=>{
+ for(const m of list){
+  if(m.type==='childList')m.addedNodes.forEach(swapTree);
+  else if(m.type==='characterData'){if(LANG==='cs')swapText(m.target);}
+  else if(LANG==='cs')swapAttrs(m.target);
+ }
+}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:CS_ATTRS});
+// the scoreboard and banners in the 3D match are painted, not written
+for(const name of ['fillText','strokeText','measureText']){
+ const real=window.CanvasRenderingContext2D?.prototype[name];
+ if(real)CanvasRenderingContext2D.prototype[name]=function(text,...rest){return real.call(this,tr(String(text)),...rest);};
+}
+setLanguage(LANG);

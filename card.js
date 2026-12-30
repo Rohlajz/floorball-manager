@@ -1,6 +1,7 @@
 // the player card, laid out like a federation profile: facts first, then the career season by season
 const FIRST_YEAR=2026;
-const seasonName=s=>`${FIRST_YEAR+s-1}/${FIRST_YEAR+s}`;
+// seasons are named as in real life: the first one of a career is 2026/2027
+const seasonName=(s=G.season)=>`${FIRST_YEAR+s-1}/${FIRST_YEAR+s}`;
 const between=(a,b)=>a+rnd(b-a+1);
 const forward=p=>['C','LW','RW'].includes(p.pos);
 function profile(p){
@@ -138,17 +139,24 @@ function canLeave(p){
  // the B team has the same minimum as the first team: 15 players and 2 goalkeepers
  return list.filter(q=>!q.gk===!p.gk).length>(team==='b'?(p.gk?2:LINES*5):(p.gk?1:5));
 }
+// moving him down from the card: the reason it cannot be done, '-' if he is there already
+const sendBlock=(p,to)=>homeTeam(p)===to?'-':teamsBlock(p,[to]);
+const SEND={tob:{to:'b',label:'Send to B team',text:p=>`${p.name} moves to the B team and plays only for it.`},
+ toyouth:{to:'youth',label:'Send to youth team',text:p=>`${p.name} moves to the youth team and plays only for it. Youth players are not paid a wage.`}};
 // the buttons at the bottom of every card; what cannot be done with him is greyed out, with the reason
 function cardButtons(p){
  const button=(label,attr,can=true,cls='')=>`<button class="${cls}" ${can?attr:'disabled'}>${label}</button>`;
- const bar=(renew,offers,loan,move,release,notes)=>`<div class="cfoot">${notes.filter(Boolean).map(n=>`<small>${n}</small>`).join('')}<div class="cbtns">${renew}${offers}${loan}${move}${release}</div></div>`;
+ const bar=(renew,offers,loan,move,release,notes,send='')=>`<div class="cfoot">${notes.filter(Boolean).map(n=>`<small>${n}</small>`).join('')}<div class="cbtns">${renew}${send}${offers}${loan}${move}${release}</div></div>`;
  const team=teamOf(p);
  if(team&&!p.loan){
   const can=canLeave(p),talks=brokenOff(p.id),youth=team==='youth';
   const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':''].filter(Boolean).join(' · ');
+  const sends=Object.entries(SEND).filter(([,s])=>s.to!=='b'||myReserve()>=0).map(([k,s])=>({...s,k,why:sendBlock(p,s.to)}));
   return bar(button(talks?'Talks broke off':'Contract renewal',`data-prenew="${p.id}"`,!youth&&!talks),button('Offers','data-pop="offers"'),
    button('Loan','data-pop="loan"',can),button('Transfer','data-pop="transfer"',can),button('Release','data-pop="release"',can,'release'),
-   [state,youth?'Youth players have no contract to renew.':'',can?'':`You can't loan, sell or release him: the team would not have enough ${p.gk?'goalkeepers':'players'}.`]);
+   [state,youth?'Youth players have no contract to renew.':'',can?'':`You can't loan, sell or release him: the team would not have enough ${p.gk?'goalkeepers':'players'}.`,
+    ...sends.filter(s=>s.why&&s.why!=='-').map(s=>`<span>${s.label}:</span> <span>${s.why}</span>`)],
+   sends.map(s=>button(s.label,`data-pop="${s.k}"`,!s.why)).join(''));
  }
  const none=[button('Contract renewal','',false),button('Offers','',false)],release=button('Release','',false,'release');
  if(p.loan)return bar(...none,button('Loan','',false),button('Transfer','',false),release,[`On loan from ${p.loan.from} until the end of the season, so there is nothing to sign or sell.`]);
@@ -223,18 +231,24 @@ function compareBody(p){
  const cp=careerList(p).total,cq=careerList(q).total;
  // the better figure of each pair is marked; lower is better only for penalty minutes
  const row=(label,a,b,x=a,y=b,low=false)=>{const win=x===y?0:(x>y)!==low?1:2;return`<tr><td class="${win===1?'best':''}">${a}</td><th>${label}</th><td class="${win===2?'best':''}">${b}</td></tr>`;};
- const keys=!!p.gk===!!q.gk?(p.gk?['gkp',...GK_SKILLS]:SKILLS):SKILLS.filter(k=>GK_SKILLS.includes(k)),label=k=>k==='gkp'?'Goalkeeping':NAMES[k];
+ const keys=!!p.gk===!!q.gk?(p.gk?['gkp',...GK_SKILLS]:[...SKILLS,...(p.pos==='C'&&q.pos==='C'?['fac']:[])]):SKILLS.filter(k=>GK_SKILLS.includes(k)),label=k=>k==='gkp'?'Goalkeeping':k==='fac'?'Faceoff':NAMES[k];
+ const val=(x,k)=>k==='fac'?faceoffSkill(x):x[k];
  return`<table class="cmp"><tr class="who">${[p,null,q].map(x=>x?`<td>${face(x,44)}<b>${x.name}</b><small>${teamBadge(x)}</small></td>`:'<th></th>').join('')}</tr>
  ${row('Rating',rating(p),rating(q))}${row('Potential',potText(p),potText(q),potRange(p)[0]+potRange(p)[1],potRange(q)[0]+potRange(q)[1])}${row('Age',p.age,q.age,0,0)}${row('Position',p.pos,q.pos,0,0)}${row('Value',eur(value(p)),eur(value(q)),value(p),value(q))}${row('Wage per month',eur(wage(p)),eur(wage(q)),0,0)}${row('Fitness',p.fit??100,q.fit??100)}
  ${row('Matches',cp.z,cq.z)}${row('Goals',cp.g,cq.g)}${row('Assists',cp.a,cq.a)}${row('Points',cp.g+cp.a,cq.g+cq.a)}${row('Penalty minutes',cp.tm,cq.tm,cp.tm,cq.tm,true)}</table>
- ${webOfTwo(keys.map(label),keys.map(k=>p[k]),keys.map(k=>q[k]))}
- <table class="cmp">${keys.map(k=>row(label(k),p[k],q[k])).join('')}</table>
+ ${webOfTwo(keys.map(label),keys.map(k=>val(p,k)),keys.map(k=>val(q,k)))}
+ <table class="cmp">${keys.map(k=>row(label(k),val(p,k),val(q,k))).join('')}</table>
  ${!!p.gk===!!q.gk?'':'<small>A goalkeeper and an outfield player: only the skills both have are compared.</small>'}
  <button data-cmpwith="0">Compare with somebody else</button>`;
 }
 function cardWindow(p){
  if(!cardPop)return'';
  if(cardPop==='compare')return`<div class="shade sub"><div class="player pop wide" role="dialog" aria-label="Compare ${p.name}"><div class="phead"><h2>Compare ${p.name}</h2><button data-pop="" aria-label="Close">✕</button></div>${compareBody(p)}</div></div>`;
+ if(cardPop==='teams'){
+  if(!homeTeam(p))return'';
+  const now=teamsOf(p).join(),choices=TEAM_CHOICES.map(t=>{const why=teamsBlock(p,t),on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}" ${why?'disabled':''}><b>${TEAM_TITLES[t.join()]}</b>${why?`<small>${why}</small>`:''}</button>`;}).join('');
+  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He belongs to the highest team you choose, and the other teams can field him too. In the main team he is paid a wage.</small>${choices}</div></div>`;
+ }
  const team=teamOf(p);
  let title,body;
  if(cardPop==='offers'){
@@ -247,6 +261,10 @@ function cardWindow(p){
   const loan=m.offer.kind==='loan';
   title=`Accept the offer from ${m.from}?`;
   body=`<p>${loan?`${p.name} joins ${m.from} on loan until the end of the season. You pay no wage for him while he is away.`:`${p.name} is sold to ${m.from} for ${eur(m.offer.price)}.`} He takes a day or two to decide and may turn it down.</p><div class="pacts"><button data-pop="offers">Cancel</button><button class="go" data-cardact="${cardPop}">Accept</button></div>`;
+ }else if(SEND[cardPop]){
+  const s=SEND[cardPop];if(!team||sendBlock(p,s.to))return'';
+  title=`${s.label}?`;
+  body=`<p>${s.text(p)}</p><div class="pacts"><button data-pop="">Cancel</button><button class="go" data-cardact="${cardPop}">${s.label}</button></div>`;
  }else{
   if(cardPop==='sign'?team:!canLeave(p))return'';
   const[ask,text,yes]={loan:['Loan out',`${p.name} joins another club until the end of the season. You pay no wage for him while he is away.`,'Loan him out'],
@@ -276,6 +294,13 @@ function cardAction(kind){
   const m=offersFor(p).find(m=>m.id===+kind.slice(6));if(!m||!canLeave(p))return;
   answerOffer(m.id,true);card=null;return;
  }
+ if(SEND[kind]){
+  const{to}=SEND[kind];if(sendBlock(p,to))return;
+  setTeams(p,[to]);
+  // a new contract under discussion does not follow him to the juniors
+  if(to==='youth'&&bidFor(p.id)?.kind==='renew')dropBid(bidFor(p.id));
+  save();return;
+ }
  if(kind==='sign'){
   const{youth,noSale}=signing(p);if(!youth||noSale)return;
   const c=G.clubs[youth];book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,youth);
@@ -285,7 +310,7 @@ function cardAction(kind){
  if(!canLeave(p))return;
  if(kind==='release'){leaveSquad(p);send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);}
  else if(kind==='transfer'){const price=salePrice(p);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
- else loanOut(p);
+ else return askLoan(p);
  card=null;
 }
 const CARD_TABS=[['overall','Overall'],['progress','Progress'],['career','Career']];
@@ -301,12 +326,13 @@ function playerCard(p){
  const post=p.gk?'Goalkeeper':`${forward(p)?'Forward':'Defender'}${p.real?'':` (${POSNAME[p.pos].toLowerCase()})`}`;
  // the game does not know where and when real people were born: made up, and marked so
  const made=p.real?' (game)':'';
- const overall=()=>`<button class="cmpbtn" data-pop="compare">⇄ Compare with another player</button><div class="facts">${fact('Contract',contractText(p,listed))}${fact('Player value',eur(value(p)))}${market?fact(listed.type==='loan'?'Wage if loaned (100%)':'Wage per month',eur(offerWage(listed))):''}${fact('Place of birth'+made,b.city)}${fact('Date of birth'+made,p.real?birthDate(p,born):`${birthDate(p,born)} (${p.age})`)}</div>
- ${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]])])}
- <div class="facts">${p.real?fact('Age',p.age):''}${fact('Post',post)}${fact('Fitness',`<span class="${grade(p.fit)}">${p.fit}</span>`)}${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${p.real?'':(p.gk?'':fact('Stick handling',HAND[p.hand]))+fact('Height',b.h+' cm')+fact('Weight',b.w+' kg')+fact('Nationality','Czech')+fact('Member since',born+b.joined)}</div>
+ // the skills web on the left, everything else beside it
+ const overall=()=>`<div class="covr"><div class="cleft">${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]]),...(p.pos==='C'&&!p.gk?[['Faceoff',faceoffSkill(p)]]:[])])}${homeTeam(p)?`<button class="cmpbtn" data-pop="teams">Teams · <span>${TEAM_TITLES[teamsOf(p).join()]}</span></button>`:''}</div>
+ <div class="cright"><button class="cmpbtn" data-pop="compare">⇄ Compare with another player</button><div class="facts">${fact('Contract',contractText(p,listed))}${fact('Player value',eur(value(p)))}${fact('Health',healthText(p))}${market?fact(listed.type==='loan'?'Wage if loaned (100%)':'Wage per month',eur(offerWage(listed))):''}${fact('Place of birth'+made,b.city)}${fact('Date of birth'+made,`${birthDate(p,born)} (${p.age})`)}</div>
+ <div class="facts">${fact('Post',post)}${fact('Fitness',`<span class="${grade(p.fit)}">${p.fit}</span>`)}${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${p.real?'':(p.gk?'':fact('Stick handling',HAND[p.hand]))+fact('Height',b.h+' cm')+fact('Weight',b.w+' kg')+fact('Nationality','Czech')+fact('Member since',born+b.joined)}</div>
  ${p.renamed?'<small>You renamed this player. Ratings, skills and results are game values.</small>':''}
  ${picksBlock(p,mine)}
- ${photoControls(p)}`;
+ ${photoControls(p)}</div></div>`;
  return`<div class="shade" data-close="1"><div class="player profile" role="dialog" aria-label="${p.name}">
  <div class="phead">${face(p,72)}<span class="jersey">${p.num?'#'+p.num:'–'}</span><div class="pname"><h2>${p.name}</h2><small>${mine?G.clubs[0].name:market?(listed.club===null?'Free for transfer':`${G.clubs[listed.club].name} · for ${listed.type}`):other?other.name:'Youth team'}</small></div>
  <div class="prate"><div><small>Rating</small><b class="${grade(rating(p))}">${rating(p)}</b></div><div><small>Potential</small><b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b></div></div><button data-close="1" aria-label="Close">✕</button></div>

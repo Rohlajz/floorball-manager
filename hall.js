@@ -45,7 +45,7 @@ let historyOpen=null,historyView='bracket';
 function historySeason(){
  const s=G.hall.seasons.find(s=>s.season===historyOpen?.season);
  if(!s)return'';
- if(!s.all)return`<div class="card"><h2>Season ${s.season}</h2><small>The league tables of this season were not saved.</small></div>`;
+ if(!s.all)return`<div class="card"><h2>Season ${seasonName(s.season)}</h2><small>The league tables of this season were not saved.</small></div>`;
  const id=historyOpen.div||DIVS.find(d=>d.name===s.league)?.id||'L1',d=divOf(id),you=G.clubs[0].name;
  const wanted=d.tier===4?['L4','B3']:d.tier===3?[id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
  const club=n=>`${crest(n)}${n===you?`<b class="mine">${n}</b>`:n}`;
@@ -60,20 +60,29 @@ function historySeason(){
   return historyView==='list'?drawList(part.title,cols,part.named,kind):drawBracket(part.title,cols,part.named,kind);
  }).join('');
  const views=`<div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-hview="${v}" class="${historyView===v?'on':''}">${t}</button>`).join('')}</div>`;
- return`<div class="card scroll"><h2>Season ${s.season}</h2><div class="row">${DIVS.map(v=>`<button data-hdiv="${v.id}" class="${v.id===id?'on':''}">${v.name}</button>`).join('')}</div>
+ return`<div class="card scroll"><h2>Season ${seasonName(s.season)}</h2><div class="row">${DIVS.map(v=>`<button data-hdiv="${v.id}" class="${v.id===id?'on':''}">${v.name}</button>`).join('')}</div>
  <h3>Regular season</h3><table><tr><th class="left">Team</th><th>P</th><th>W</th><th>OW</th><th>OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${s.all.tables[id].map(([n,p,w,ow,ol,l,gf,ga,pts],i)=>`<tr class="${n===you?'me':''}"><td class="left">${i+1}. ${club(n)}</td><td>${p}</td><td>${w}</td><td>${ow}</td><td>${ol}</td><td>${l}</td><td>${gf}:${ga}</td><td>${pts}</td></tr>`).join('')}</table></div>
- <div class="card scroll"><h2>${d.name}: play-offs, season ${s.season}</h2>${stages?views:''}${stages||'<small>No play-off series.</small>'}</div>`;
+ <div class="card scroll"><h2>${d.name}: play-offs, season ${seasonName(s.season)}</h2>${stages?views:''}${stages||'<small>No play-off series.</small>'}</div>`;
 }
 const RECORDS={win:'Biggest win',loss:'Heaviest defeat',streak:'Longest winning run',crowd:'Biggest home crowd',match:'Most goals by one player in a match',scorer:'Most goals by one player in a season',points:'Most points in a season',goals:'Most goals in a season'};
+// your real club's seasons before the career began, newest first
+const TIER_LEAGUE={1:'Superliga',2:'1. liga',3:'Národní liga'};
+function realSeasons(){
+ const c=G.clubs[0],past=c.own===false?PAST[c.name]||{}:{};
+ return Object.entries(past).map(([n,[tier,pos]])=>{
+  const[w,l,gf,ga,pts]=PAST_STATS[c.name]?.[n]||[],show=v=>v??'–';
+  return`<tr><td>${seasonName(-n)}</td><td class="left">${TIER_LEAGUE[tier]}</td><td>${pos}.</td><td>${show(w)}</td><td>${show(l)}</td><td>${gf===undefined?'–':`${gf}:${ga}`}</td><td>${show(pts)}</td><td></td></tr>`;
+ });
+}
 function hallPage(){
  addHall();
  const H=G.hall,legend=h=>h.games>=LEGEND_GAMES||h.goals>=LEGEND_GOALS;
  const players=Object.values(H.players).sort((a,b)=>legend(b)-legend(a)||b.goals-a.goals||b.games-a.games),legends=players.filter(legend).length;
  const table=(head,rows,empty)=>rows.length?`<table><tr>${head}</tr>${rows.join('')}</table>`:`<small>${empty}</small>`;
- return`<div class="card"><h2>Trophy cabinet <small>${G.clubs[0].name} · this career, since season ${H.since}</small></h2>
- ${H.trophies.length?`<div class="cups">${H.trophies.map(t=>`<div><span aria-hidden="true">🏆</span><b>${t.title}</b><small>Season ${t.season}</small></div>`).join('')}</div>`:'<small>The cabinet is empty. Win a league or a junior title to fill it.</small>'}</div>
- <div class="card scroll"><h2>Club records</h2><table>${Object.entries(RECORDS).map(([k,t])=>`<tr><td class="left">${t}</td><td class="left">${H.records[k]?`<b>${H.records[k].text}</b> <small>season ${H.records[k].season}</small>`:'–'}</td></tr>`).join('')}</table></div>
+ return`<div class="card"><h2>Trophy cabinet <small>${G.clubs[0].name} · this career, since season ${seasonName(H.since)}</small></h2>
+ ${H.trophies.length?`<div class="cups">${H.trophies.map(t=>`<div><span aria-hidden="true">🏆</span><b>${t.title}</b><small>Season ${seasonName(t.season)}</small></div>`).join('')}</div>`:'<small>The cabinet is empty. Win a league or a junior title to fill it.</small>'}</div>
+ <div class="card scroll"><h2>Club records</h2><table>${Object.entries(RECORDS).map(([k,t])=>`<tr><td class="left">${t}</td><td class="left">${H.records[k]?`<b>${H.records[k].text}</b> <small>season ${seasonName(H.records[k].season)}</small>`:'–'}</td></tr>`).join('')}</table></div>
  <div class="card scroll"><h2>Player legends <small>${legends}</small></h2><small>A player becomes a legend after ${LEGEND_GAMES} games or ${LEGEND_GOALS} goals for your club. Legends stay here after they leave.</small>
  ${table('<th class="left">Player</th><th>Position</th><th>Games</th><th>Goals</th><th>Assists</th><th></th>',players.slice(0,15).map(h=>`<tr><td class="left"><b>${h.name}</b></td><td>${h.pos}</td><td>${h.games}</td><td>${h.goals}</td><td>${h.assists}</td><td>${legend(h)?'<span class="stars">★ Legend</span>':''}</td></tr>`),'No matches recorded yet.')}</div>
- <div class="card scroll"><h2>Season history</h2>${table('<th>Season</th><th class="left">League</th><th>Finish</th><th>Won</th><th>Lost</th><th>Goals</th><th>Points</th><th></th>',[...H.seasons].reverse().map(s=>`<tr><td>${s.season}</td><td class="left">${s.league}</td><td>${s.pos}.</td><td>${s.w}</td><td>${s.l}</td><td>${s.gf}:${s.ga}</td><td>${s.pts}</td><td><button data-hseason="${s.season}">${historyOpen?.season===s.season?'Close':'Open'}</button></td></tr>`),'No season finished yet. Finished seasons appear here with every league table and play-off.')}</div>${historySeason()}`;
+ <div class="card scroll"><h2>Season history</h2>${realSeasons().length?'<small>Seasons before 2026/2027 are real results. Only those found are listed.</small>':''}${table('<th>Season</th><th class="left">League</th><th>Finish</th><th>Won</th><th>Lost</th><th>Goals</th><th>Points</th><th></th>',[...H.seasons].reverse().map(s=>`<tr><td>${seasonName(s.season)}</td><td class="left">${s.league}</td><td>${s.pos}.</td><td>${s.w}</td><td>${s.l}</td><td>${s.gf}:${s.ga}</td><td>${s.pts}</td><td><button data-hseason="${s.season}">${historyOpen?.season===s.season?'Close':'Open'}</button></td></tr>`).concat(realSeasons()),'No season finished yet. Finished seasons appear here with every league table and play-off.')}</div>${historySeason()}`;
 }

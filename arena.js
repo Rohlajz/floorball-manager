@@ -57,49 +57,91 @@ function boardsAndGoals(root){
  });
  for(let t=0;t<2;t++)goalCage(root,t);
 }
-// a floorball goal: red steel tube, deeper at the floor than at the crossbar, with a netting all round
+// a floorball goal as used in matches: 160 x 115 cm, 65 cm deep on the floor and 40 cm at the top. A red
+// tube frame, rounded at the front corners, with straight stays slanting down at the back, black netting,
+// and a loose white catching net inside whose foot lies on the floor
 function goalCage(root,t){
- const[x]=to3(GX[t],GY),away=t?1:-1,half=GW/U,tall=1.4,low=GD/U,high=low*.62,tube=.05;
- const red=new THREE.MeshStandardMaterial({color:0xd8221c,roughness:.35,metalness:.35});
+ const[x]=to3(GX[t],GY),away=t?1:-1,half=GW/U,tall=1.4,low=GD/U,high=low*.62,tube=.034,bend=.14,floor=.04;
+ const red=new THREE.MeshStandardMaterial({color:0xc00d12,roughness:.25,metalness:.35}),tab=paint(0xe3242b);
  const at=(back,y,z)=>new THREE.Vector3(x+away*back,y,z);
- const bar=(a,b,r=tube)=>{
-  const d=b.clone().sub(a),m=add(root,new THREE.CylinderGeometry(r,r,d.length(),10),red,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-  for(const p of[a,b])add(root,new THREE.SphereGeometry(r,8,6),red,p.x,p.y,p.z);
+ // one length of bent tube through these points, those marked being the turn of a bend
+ const pipe=(points,r)=>{
+  const path=new THREE.CurvePath();let from=points[0][0];
+  for(let i=1;i<points.length;i++){
+   const[p,turn]=points[i];
+   if(turn){const to=points[++i][0];path.add(new THREE.QuadraticBezierCurve3(from,p,to));from=to;}
+   else{path.add(new THREE.LineCurve3(from,p));from=p;}
+  }
+  add(root,new THREE.TubeGeometry(path,90,r,12),red,0,0,0);
  };
- // the back of the cage, seen from the side: out along the top, then bulging down to the floor
- const side=[[0,tall],[high,tall],[low*.93,tall*.82],[low,tall*.55],[low,.06]];
- for(const z of[-half,half]){
-  bar(at(0,0,z),at(0,tall,z),tube*1.3);
-  for(let i=1;i<side.length;i++)bar(at(...side[i-1],z),at(...side[i],z),tube*.75);
-  bar(at(low,.06,z),at(0,.06,z),tube*.75);
+ // the posts and the crossbar, bent from one piece
+ pipe([[at(0,0,-half)],[at(0,tall-bend,-half)],[at(0,tall,-half),1],[at(0,tall,-half+bend)],[at(0,tall,half-bend)],[at(0,tall,half),1],[at(0,tall-bend,half)],[at(0,0,half)]],tube*1.2);
+ // the frame on the floor
+ const b=bend*.8;
+ pipe([[at(0,floor,-half)],[at(low-b,floor,-half)],[at(low,floor,-half),1],[at(low,floor,-half+b)],[at(low,floor,half-b)],[at(low,floor,half),1],[at(low-b,floor,half)],[at(0,floor,half)]],tube);
+ // the bar at the back under the roof, the two running to it from the front, and the slanting stays
+ const top=tall-.07,side=half-.035;
+ pipe([[at(high,top,-side)],[at(high,top,side)]],tube*.9);
+ for(const s of[-1,1]){
+  pipe([[at(0,tall-.035,s*(half-.07))],[at(high,top,s*side)]],tube*.85);
+  pipe([[at(high,top,s*side)],[at(low-.02,floor,s*(half-.04))]],tube*.9);
+  // the little red flags that hold the inner net at the top corners
+  const flag=add(root,new THREE.ConeGeometry(.04,.085,3),tab,x+away*.05,tall-.11,s*(half-.11));flag.rotation.x=Math.PI;
  }
- bar(at(0,tall,-half),at(0,tall,half),tube*1.3);
- for(const[back,y]of[[high,tall],[low,.06]])bar(at(back,y,-half),at(back,y,half),tube*.75);
- // netting: square mesh drawn once and laid over the back, the roof and the two sides
- const mesh=(w,h)=>{
-  const map=texture(64,64,g=>{g.strokeStyle='#f4f7fb';g.lineWidth=5;g.strokeRect(0,0,64,64);});
-  map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(w/.13,h/.13);
-  return new THREE.MeshBasicMaterial({map,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false});
+ // netting: one square of the mesh with slightly crooked cords, repeated over the cloth
+ const cord=(colour,opacity,width)=>{
+  const map=texture(64,64,g=>{
+   g.strokeStyle=colour;g.lineWidth=width;g.lineCap='round';
+   for(const flat of[true,false])for(const edge of[0,64]){
+    g.beginPath();
+    if(flat){g.moveTo(0,edge);g.bezierCurveTo(20,edge+(edge?-6:6),44,edge+(edge?-6:6),64,edge);}
+    else{g.moveTo(edge,0);g.bezierCurveTo(edge+(edge?-5:5),20,edge+(edge?-5:5),44,edge,64);}
+    g.stroke();
+   }
+  });
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;
+  return new THREE.MeshBasicMaterial({map,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false});
  };
- const sheet=(points,uv,mat)=>{
+ const black=cord('#07090c',.9,7),white=cord('#f7f8f4',.82,6),cell=.08;
+ // a cloth stretched between rows of points
+ const cloth=(rows,mat)=>{
+  const n=rows[0].length,pos=[],uv=[],along=rows.map(r=>r.reduce((a,p,i)=>(a.push(i?a[i-1]+p.distanceTo(r[i-1]):0),a),[]));
+  const down=rows.map(()=>Array(n).fill(0));
+  for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++)down[j][i]=down[j-1][i]+rows[j][i].distanceTo(rows[j-1][i]);
+  for(let j=1;j<rows.length;j++)for(let i=1;i<n;i++)
+   for(const[a,c]of[[j-1,i-1],[j-1,i],[j,i],[j-1,i-1],[j,i],[j,i-1]]){const p=rows[a][c];pos.push(p.x,p.y,p.z);uv.push((along[a][c]-along[a][n-1]/2)/cell,down[a][c]/cell);}
   const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(points.flatMap(p=>[p.x,p.y,p.z]),3));
-  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flat(),2));
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   add(root,geo,mat,0,0,0).castShadow=false;
  };
- const quad=(a,b,c,d,w,h)=>sheet([a,b,c,a,c,d],[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]],mesh(w,h));
- for(let i=1;i<side.length;i++){
-  const a=side[i-1],b=side[i];
-  quad(at(...a,-half),at(...a,half),at(...b,half),at(...b,-half),half*2,Math.hypot(b[0]-a[0],b[1]-a[1]));
- }
- for(const z of[-half,half]){
-  const shape=[[0,.06],...side],points=[],uv=[];
-  for(let i=1;i<shape.length-1;i++)for(const p of[shape[0],shape[i],shape[i+1]]){points.push(at(...p,z));uv.push([p[0]/low,p[1]/tall]);}
-  sheet(points,uv,mesh(low,tall));
- }
- // the loose inner net that stops the ball dead
- quad(at(high,tall,-half*.96),at(high,tall,half*.96),at(low*.55,tall*.3,half*.96),at(low*.55,tall*.3,-half*.96),half*2,tall*.75);
+ // a flat panel between four corners, hanging a little slack
+ const panel=(a,b2,c,d,sag)=>{
+  const rows=[];
+  for(let j=0;j<=6;j++){
+   const l=a.clone().lerp(d,j/6),r=b2.clone().lerp(c,j/6),row=[];
+   for(let i=0;i<=10;i++){const p=l.clone().lerp(r,i/10);p.x-=away*sag*Math.sin(Math.PI*i/10)*Math.sin(Math.PI*j/6);row.push(p);}
+   rows.push(row);
+  }
+  cloth(rows,black);
+ };
+ // the back, the roof and the two sides
+ panel(at(high,top,-side),at(high,top,side),at(low,floor,half-.04),at(low,floor,-half+.04),.035);
+ panel(at(0,tall,-half+.03),at(0,tall,half-.03),at(high,top,side),at(high,top,-side),0);
+ for(const s of[-1,1])panel(at(0,tall-.02,s*half),at(high,top,s*side),at(low-.02,floor,s*(half-.02)),at(0,floor,s*half),0);
+ // the catching net: down from just behind the bar, and its foot spread forward on the floor
+ const inner=half*.9,drop=[];
+ // depth and height down the middle of the cloth
+ const fall=[[.09,tall-.07],[.17,tall-.2],[.23,tall*.66],[.28,tall*.44],[.32,tall*.24],[.36,.13],[.37,.035],[.27,.022],[.17,.03],[.08,.015]];
+ fall.forEach(([back,y],j)=>{
+  const k=j/(fall.length-1),row=[];
+  for(let i=0;i<=24;i++){
+   const u=i/24,wave=Math.sin(i*1.9+j*.7),edge=Math.abs(u-.5)*2;
+   row.push(at(back+wave*.022*k+(y>.1?edge*edge*.05*(1-k):0),y<.1?y+Math.max(0,wave)*.02:y,(u*2-1)*inner*(1+(y<.1?.04:0))+Math.sin(j*2.3+i)*.008));
+  }
+  drop.push(row);
+ });
+ cloth(drop,white);
+ for(const row of[drop[0],drop[drop.length-1]])add(root,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(row),48,.008,5),paint(0xe8ebe6),0,0,0);
 }
 // how many came to this match
 let gate=0;
@@ -315,7 +357,7 @@ function scoreboards(root,x,y){
 function updateScoreboard(){
  if(!board)return;
  // the same match clock as at the top of the screen
- const text=`${score[0]} - ${score[1]}|${gameClock()}`;
+ const text=`${score[0]} - ${score[1]}|${inTimeout()?'T '+timeoutClock():gameClock()}`;
  if(text===boardText)return;
  boardText=text;const g=board.ctx,[goals,left]=text.split('|');
  g.fillStyle='#05080d';g.fillRect(0,0,512,192);g.textAlign='center';g.textBaseline='middle';

@@ -89,7 +89,7 @@ function playoffSlots(target){
 const seriesDate=s=>playoffDate(playoffSlots(s)+s.wa+s.wb);
 // the day of your next league or play-off match
 function leagueNextDate(){
- if(!G.po)return leagueDates()[Math.min(G.round,roundsTotal()-1)];
+ if(!G.po){const r=Math.min(G.round,roundsTotal()-1);return roundSlot(0,r)?.date??leagueDates()[r];}
  const s=mySeries();
  return s?seriesDate(s):playoffDate(playoffSlots());
 }
@@ -106,25 +106,38 @@ const recoveryShare=level=>.08+(level-1)*.015;
 // everything that happens overnight
 function newDay(){
  // a share of the lost fitness comes back, so tired players recover fastest
- const share=recoveryShare(G.fac.medical)+staffPower('doctor')*.004;
+ const share=(recoveryShare(G.fac.medical)+staffPower('doctor')*.004)*trainingNow().recover;
  for(const p of G.squad)p.fit=Math.min(100,p.fit+Math.ceil((100-p.fit)*share));
  reserveDay();
+ healthDay();
  cupCatchUp();
+ // yesterday's B and youth matches that you did not watch are played
+ sidePass(G.date);
  dailyMail();
  bidsDay();
  staffBidsDay();
 }
 // stops early when a cup draw brings a match nearer
 function advanceTo(date){while(today()<date&&(!nextGame()||today()<nextDate())){G.date+=DAY;newDay();}}
-// the coming week, for the home page
+// the coming week, for the home page, with the matches of all three teams
+function weekMatches(){
+ const list=[],add=(date,i,home,tag,time,done,sure)=>list.push({date,i,home,tag,time,done,sure});
+ if(!G.po)for(let r=Math.max(0,G.round-2);r<roundsTotal();r++){
+  const s=roundSlot(0,r);if(!s)continue;
+  add(s.date,s.opp,s.home,'Main',s.time,r<G.round?G.results.find(x=>x.round===r):null);
+ }
+ else for(const m of seriesGames())add(m.date,m.opp,m.home,'Main',m.time,null,m.sure);
+ const c=cupMine();if(c)add(c.date,c.opp,c.home,'Cup',matchTime(c.date,c.home,c.opp));
+ // cup and play-off games already played
+ for(const r of G.results)if(r.round===null)add(r.date,r.opp,r.home,/Cup/.test(r.label)?'Cup':'Main','',r);
+ for(const[kind,tag]of[['b','B team'],['youth','Youth']])for(const m of sideMatches(kind))add(m.date,m.opp,m.home,tag,m.time,m.done,m.sure);
+ return list;
+}
 function weekStrip(){
- const from=today(),matches=new Map();
- if(!G.po)for(let r=G.round;r<roundsTotal();r++){const m=fixtures(r).find(f=>f.includes(0));matches.set(leagueDates()[r],{i:m[0]||m[1],home:m[0]===0});}
- else{const n=leagueNext();if(n)matches.set(leagueNextDate(),{i:n.opp,home:n.home});}
- const c=cupMine();if(c)matches.set(c.date,{i:c.opp,home:c.home});
+ const from=today(),list=weekMatches();
  return`<div class="week">${Array.from({length:7},(_,k)=>{
-  const t=from+k*DAY,m=matches.get(t);
-  return`<div class="${k?'':'now'} ${m?'match':''}"><small>${k?dayLong(t).slice(0,3):'Today'}</small><b>${dayShort(t)}</b>${m?`${crest(G.clubs[m.i].name,26)}<small>${m.home?'Home':'Away'}</small>`:`<small>${holiday(t)?'Holiday':'Free'}</small>`}</div>`;
+  const t=from+k*DAY,on=list.filter(m=>m.date===t);
+  return`<div class="${k?'':'now'} ${on.length?'match':''}"><small>${k?dayLong(t).slice(0,3):'Today'}</small><b>${dayShort(t)}</b>${on.map(m=>`<div class="wm" title="${G.clubs[m.i].name}"><small class="wt">${m.tag}</small>${crest(G.clubs[m.i].name,26)}<small>${m.done?fxScore(m.done):m.time||''}</small><small>${m.home?'Home':'Away'}</small>${m.sure===false?'<small>if needed</small>':''}</div>`).join('')||`<small>${holiday(t)?'Holiday':'Free'}</small>`}</div>`;
  }).join('')}</div>`;
 }
 const two=n=>String(n).padStart(2,'0');
@@ -154,7 +167,15 @@ function playElsewhere(done){
   const from=Math.round(done*roundsIn(d)/total),to=Math.round((done+1)*roundsIn(d)/total);
   for(let r=from;r<to;r++){
    const games=fixtures(r,d.id);
-   games.forEach(([a,b])=>simulate(a,b));
+   const me=myReserve();
+   for(const[a,b]of games){
+    if(a===me||b===me){
+     const opp=a===me?b:a,got=sideTake('b',r,opp,a===me,sideDate('b',r));
+     if(got==='wait')continue;
+     if(got){sideRecord('b',r,opp,a===me,got);continue;}
+    }
+    simulate(a,b);
+   }
   }
  }
 }
@@ -190,6 +211,7 @@ function simulate(a,b){
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
  record(a,b,x,y,ot);logGame(a,b,x,y,ot);creditGame(a,x);creditGame(b,y);
+ return ot?Math.random()<.35?'SO':'OT':'';
 }
 // moves clubs between divisions and returns what happened to yours
 // ---- where clubs are ----
