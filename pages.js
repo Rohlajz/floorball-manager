@@ -23,7 +23,7 @@ function playDays(date){
   const d=new Date(G.date),match=nextGame()&&G.date===nextDate(),mail=G.messages.filter(m=>m.id>=newest);
   box.innerHTML=`<div class="daybox"><div class="sky" style="--pace:${pace}ms"><i></i></div>
   <div class="page ${match?'match':''}" style="--pace:${pace}ms"><small>${d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})}</small><b>${d.getUTCDate()}</b><span>${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}</span></div>
-  <p>${match?'Match day':sideDue()?SIDE_NAMES[sideDue().kind]+' match day':holiday(G.date)?'National holiday':'Training day'}</p><p class="mail">${mail.length?`✉ ${mail.length} new · ${recur(mail[0].title)}`:'&nbsp;'}</p></div>`;
+  <p>${match?'Match day':sideDue()?SIDE_NAMES[sideDue().kind]+' match day':holiday(G.date)?'National holiday':'Training day'}</p>${match?'':`<p class="drill"><i aria-hidden="true">${SESSIONS[sessionKey(G.date)].icon}</i> <span>${SESSIONS[sessionKey(G.date)].name}</span></p><p class="mail">${G.lastSession?.date===G.date&&G.lastSession.better.length?`<span><span>Improved:</span> ${G.lastSession.better.slice(0,3).join(', ')}${G.lastSession.better.length>3?' +'+(G.lastSession.better.length-3):''}</span>`:'&nbsp;'}</p>`}<p class="mail">${mail.length?`✉ ${mail.length} new · ${recur(mail[0].title)}`:'&nbsp;'}</p></div>`;
  };
  const step=()=>{
   if(G.date>=date||nextGame()&&G.date>=nextDate()||stop()){box.remove();done();return;}

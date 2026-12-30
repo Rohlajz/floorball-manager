@@ -1176,7 +1176,7 @@ Start negotiations~Zahájit jednání
 Overall / Potential~Hodnocení / potenciál
 Nobody yet. Send a scout on a mission.~Zatím nikdo. Vyšlete skauta na misi.
 Scouts~Skauti
-Both scouts work for the first team and the youth team. A mission lasts {} matches and their recommendations arrive in Messages. Scouts with more stars reach stronger leagues, find better players and give a smaller potential range.~Oba skauti pracují pro první tým i mládež. Mise trvá {1} zápasů a doporučení přicházejí do Zpráv. Skauti s více hvězdami dosáhnou do silnějších lig, najdou lepší hráče a přesněji odhadnou potenciál.
+Both scouts work for the first team and the youth team. A mission lasts {} matches and their recommendations arrive in Messages. Scouts with more stars reach stronger leagues, find more and better players and give a smaller potential range.~Oba skauti pracují pro první tým i mládež. Mise trvá {1} zápasů a doporučení přicházejí do Zpráv. Skauti s více hvězdami dosáhnou do silnějších lig, najdou víc lepších hráčů a přesněji odhadnou potenciál.
 Recommended players~Doporučení hráči
 
 Main sponsor~Generální partner
@@ -1680,6 +1680,65 @@ Delayed penalty: {1}~Odložené vyloučení: {1}
 Penalty waved off: {1}~Vyloučení zrušeno: {1}
 New: delayed penalties~Novinka: odložená vyloučení
 New: a more realistic goal~Novinka: realističtější branka
+New: referees wear the striped shirts~Novinka: rozhodčí nosí pruhované dresy
+The youth team needs him~Mládežnický tým ho potřebuje
+New: up to 35 players in every team, at least 2 goalkeepers and 15 others~Novinka: až 35 hráčů v každém týmu, nejméně 2 brankáři a 15 dalších
+He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.~Místo zabírá jen v kádru svého týmu; ostatní zvolené týmy ho mohou také nasadit. Do jiného kádru přejde jen tehdy, když jeho vlastní tým nevyberete.
+New: a player allowed in another team keeps his squad place in his own team~Novinka: hráč, který smí hrát za jiný tým, dál zabírá místo jen ve svém týmu
+Big potential~Velký potenciál
+Ready-made~Hotoví hráči
+Old and declining~Starší, na ústupu
+Young players who can still get much better.~Mladí hráči, kteří se ještě mohou výrazně zlepšit.
+Players who will not progress much: what you see is what you get.~Hráči, kteří se už moc nezlepší: co vidíte, to dostanete.
+Experienced players aged 31 or more who are slowly getting weaker.~Zkušení hráči od 31 let, kteří pomalu slábnou.
+Length of mission~Délka mise
+1 week~1 týden
+{} weeks~Týdnů: {1}
+Kind of player~Typ hráče
+Kind~Typ
+Days left: {}~Zbývá dní: {1}
+back on~vrátí se
+Names sent so far: {}~Zatím poslal jmen: {1}
+juniors~juniory
+Both scouts work for the first team and the youth team. You choose how many weeks a mission lasts and what kind of player to look for; recommendations arrive in Messages while the scout is away. Scouts with more stars reach stronger leagues, find more and better players and give a smaller potential range.~Oba skauti pracují pro první tým i mládež. Sami volíte, kolik týdnů mise potrvá a jaké hráče má skaut hledat; doporučení přicházejí do Zpráv během jeho cesty. Skauti s více hvězdami dosáhnou do silnějších lig, najdou víc lepších hráčů a přesněji odhadnou potenciál.
+New scouting: choose how long a mission lasts and what kind of player to look for~Nový skauting: vyberte délku mise a typ hráčů, které má skaut hledat
+Expected players: {}~Očekávaný počet hráčů: {1}
+Potential range: {} points~Rozpětí potenciálu: {1} bodů
+Better scouts now find more players and give a smaller potential range~Lepší skauti teď najdou víc hráčů a udají užší rozpětí potenciálu
+Day off~Volno
+Recovery session~Regenerace
+Shooting session~Trénink střelby
+Passing session~Trénink přihrávek
+Ball control session~Trénink techniky s míčkem
+Defending session~Trénink obrany
+Tactics session~Taktická příprava
+Discipline session~Trénink disciplíny
+Fitness session~Kondiční trénink
+Practice match~Tréninkový zápas
+No training: the best recovery.~Bez tréninku: nejlepší regenerace.
+Light work: players recover fast and learn little.~Lehká zátěž: hráči rychle regenerují a málo se učí.
+Works on shooting.~Zlepšuje střelbu.
+Works on passing.~Zlepšuje přihrávky.
+Works on ball control.~Zlepšuje techniku s míčkem.
+Works on defending.~Zlepšuje obranu.
+Video and board work on intelligence.~Video a tabule: herní inteligence.
+Fewer fouls: works on discipline.~Méně faulů: zlepšuje disciplínu.
+Builds physical condition, but it is tiring.~Buduje kondici, ale unavuje.
+Improves any skill, and is tiring.~Zlepšuje libovolnou dovednost a unavuje.
+Sunday~Neděle
+Monday~Pondělí
+Tuesday~Úterý
+Wednesday~Středa
+Thursday~Čtvrtek
+Friday~Pátek
+Saturday~Sobota
+Session~Trénink
+Training week~Tréninkový týden
+Choose a session for every day. The week repeats until you change it, and it is for your first team.~Vyberte trénink na každý den. Týden se opakuje, dokud ho nezměníte, a platí pro první tým.
+Match day: this time there is no training.~Zápasový den: tentokrát se netrénuje.
+Improved:~Zlepšili se:
+New: plan training day by day, and see the sessions in the calendar~Novinka: naplánujte trénink den po dni a sledujte ho v kalendáři
+New: daily training sessions, and wider potential ranges from scouts~Novinka: trénink den po dni a širší rozpětí potenciálu od skautů
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej

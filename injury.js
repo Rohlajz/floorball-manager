@@ -23,7 +23,7 @@ function swapOpponent(h){
 }
 // your man goes off; returns the name of whoever takes his place
 function swapMine(h){
- const p=G.squad.find(x=>x.id===h.id),slot=G.lineup.indexOf(h.id);if(!p)return'';
+ const p=teamPool('main').find(x=>x.id===h.id),slot=G.lineup.indexOf(h.id);if(!p)return'';
  p.out={ill:h.ill,back:today()+DAY,inMatch:true};
  if(slot<0){dress();return'';}
  let q=null;
@@ -55,7 +55,7 @@ function hurtTick(quiet){
 // the whistle has gone: forget the passing marks and remember who was hurt
 function hurtTake(){
  const list=matchHurt.filter(h=>h.done);matchHurt=[];$('hurt').innerHTML='';
- for(const p of G.squad)if(p.out?.inMatch)delete p.out;
+ for(const p of ownPlayers())if(p.out?.inMatch)delete p.out;
  return list;
 }
 // the doctor's word once he has examined them
@@ -63,7 +63,7 @@ function hurtAfter(list){
  verdicts=[];
  roundHurt(opp);
  for(const h of list){
-  const i=h.t?opp:0,p=(h.t?G.clubs[opp].players||[]:G.squad).find(p=>p.id===h.id&&tagName(p)===h.name);
+  const i=h.t?opp:0,p=(h.t?G.clubs[opp].players||[]:teamPool('main')).find(p=>p.id===h.id&&tagName(p)===h.name);
   if(!p||p.out)continue;
   const days=fallOut(p,h.ill,true,i,h.what);
   if(!h.t)verdicts.push({ill:h.ill,name:h.name,what:h.what,days});

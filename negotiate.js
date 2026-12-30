@@ -4,11 +4,17 @@ const seasonYear=()=>FIRST_YEAR+G.season; // the summer this season ends
 // a player without a signed deal gets a made-up one that stays the same all season
 const contractEnd=p=>p.until||FIRST_YEAR+G.season+(p.id*7)%3;
 // potential is only known roughly; a better scout narrows the range
+// the range a scout reports: 10 points for a five-star scout, 22 for a one-star one.
+// Players nobody has looked at are less certain still, and your own you know a little better
+const scoutWidth=q=>Math.round(25-3*q),unseenWidth=q=>Math.round(28-3*q),ownWidth=q=>Math.round(14-1.2*q);
 function potRange(p){
  // the better the scout who looked at him, the smaller the range
- const top=Math.max(p.pot,rating(p)),known=p.scouted||G.squad.includes(p)||G.clubs[0].youth.includes(p),q=Math.max(p.scoutedBy||0,scoutStars()),width=Math.max(2,Math.round((known?8:16)-q*(known?1.2:2))),below=(p.id*13)%(width+1);
+ const top=Math.max(p.pot,rating(p)),q=Math.max(p.scoutedBy||0,scoutStars()),
+  mine=G.squad.includes(p)||G.clubs[0].youth.includes(p),width=mine?ownWidth(q):p.scouted?scoutWidth(q):unseenWidth(q),below=(p.id*13)%(width+1);
+ // an old player has nothing left to find out: he will not get better
+ if(p.age>30)return[top,top];
  const low=Math.max(rating(p),top-below);
- return[low,Math.min(99,Math.max(low+2,top+width-below))];
+ return[low,Math.min(99,low+width)];
 }
 const potText=p=>{const[a,b]=potRange(p);return a===b?String(a):a+'–'+b;};
 const nationality=p=>p.real?'Not listed':'Czech';

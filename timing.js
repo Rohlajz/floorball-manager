@@ -108,7 +108,7 @@ let jrBusy={};
 // one line for a junior match, with the note when older players have to miss it
 function jrLines(r){
  const list=jrMatches(r);if(!list.length)return'';
- const c=jrClash(r),guests=teamPool('youth').some(p=>c.main&&G.squad.includes(p)||c.b&&myBList().includes(p));
+ const c=jrClash(r),guests=teamPool('youth').some(p=>c.main&&withMain(p)||c.b&&myBList().includes(p));
  return list.map(m=>`<small class="kick"><span>Juniors</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span> · <span>${m.home?'home':'away'}</span>${m.min?` · <span>travel ${durationText(m.min)}</span>`:''}</small>`).join('')
   +(guests?'<small class="kick">Players from your older teams cannot play for the juniors this time.</small>':'');
 }

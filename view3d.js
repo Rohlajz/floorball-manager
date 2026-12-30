@@ -113,23 +113,34 @@ function figure(p){
  return{id:p.id,worn:kitVersion,root,label,body,up,upper:h.upper,legs:h.legs,knees:h.knees,limbs:h.limbs,stick:h.swing,hold:h.hold,poses:h.poses,side:p.hand==='R'?1:-1,neck:h.neck,turn:0,lean:0,dive:0,high:0,jump:0,angle:p.t?Math.PI:0,stride:0};
 }
 // two referees in one colour, the one that differs most from every shirt on the floor
-const REF_KITS={green:'#2fb457',yellow:'#ffd21f',purple:'#7b3fbf',black:'#22252b',blue:'#1f5fbf'};
+const REF_KITS={green:'#a6ca45',yellow:'#fbbf60',purple:'#75498f',black:'#222327',blue:'#a3dcf8'};
+// the colour of the other stripe on each of the shirts
+const REF_PALE={green:'#d8e288',yellow:'#e6e2de',purple:'#e4e1e9',black:'#f2f2f4',blue:'#d9dbdf'};
 const REF_PICS=new Map();
 function refColour(){
  const worn=matchKits.sides.flatMap(s=>[s.out.body,s.keeper.body]);
  // blue counts for a little less, as the floor is blue too
  return Object.keys(REF_KITS).map(n=>[n,Math.min(...worn.map(c=>kitGap(REF_KITS[n],c)))*(n==='blue'?.75:1)]).sort((x,y)=>y[1]-x[1])[0][0];
 }
-// website copy only: the shirt comes from kits/referees/<colour>.png, front on the left
+// the shirt as drawn here: upright stripes, with a band across the chest on the front
+function refStripes(name){
+ const c=document.createElement('canvas');c.width=512;c.height=256;
+ const g=c.getContext('2d');g.fillStyle=REF_KITS[name];g.fillRect(0,0,512,256);
+ g.fillStyle=REF_PALE[name];
+ for(let x=14;x<512;x+=48)g.fillRect(x,0,22,256);
+ g.fillRect(34,72,188,42);
+ return c;
+}
+// the website copy takes the shirt from kits/referees/<colour>.png, front on the left
 function refPicture(name){
  if(REF_PICS.has(name))return REF_PICS.get(name);
- REF_PICS.set(name,null);
+ REF_PICS.set(name,refStripes(name));
  if(!window.claude&&location.protocol.startsWith('http'))picture(`kits/referees/${name}.png`).then(img=>{
   if(!img)return;
   const w=img.naturalWidth,h=img.naturalHeight,view=w*100/206;
   REF_PICS.set(name,shirtCanvas([img,0,view,h],[img,w-view,view,h],REF_KITS[name]));kitVersion++;
  });
- return null;
+ return REF_PICS.get(name);
 }
 function referee(side){
  const name=refColour(),canvas=refPicture(name),root=new THREE.Group(),shirt=soft(REF_KITS[name]),black=soft(0x1c232c);

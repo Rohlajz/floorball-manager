@@ -137,7 +137,7 @@ function canLeave(p){
  if(team==='first')return canSell(p);
  const list=team==='b'?reservePlayers():G.clubs[0].youth;
  // the B team has the same minimum as the first team: 15 players and 2 goalkeepers
- return list.filter(q=>!q.gk===!p.gk).length>(team==='b'?(p.gk?2:LINES*5):(p.gk?1:5));
+ return list.filter(q=>!q.gk===!p.gk).length>(p.gk?2:LINES*5);
 }
 // moving him down from the card: the reason it cannot be done, '-' if he is there already
 const sendBlock=(p,to)=>homeTeam(p)===to?'-':teamsBlock(p,[to]);
@@ -247,7 +247,7 @@ function cardWindow(p){
  if(cardPop==='teams'){
   if(!homeTeam(p))return'';
   const now=teamsOf(p).join(),choices=TEAM_CHOICES.map(t=>{const why=teamsBlock(p,t),on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}" ${why?'disabled':''}><b>${TEAM_TITLES[t.join()]}</b>${why?`<small>${why}</small>`:''}</button>`;}).join('');
-  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He belongs to the highest team you choose, and the other teams can field him too. In the main team he is paid a wage.</small>${choices}</div></div>`;
+  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${choices}</div></div>`;
  }
  const team=teamOf(p);
  let title,body;

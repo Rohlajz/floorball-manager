@@ -43,17 +43,17 @@ function atPos(p,slot){
  const q={...p};for(const s of SKILLS)q[s]=Math.max(1,q[s]-cost);return q;
 }
 // gives older careers positions, sticks and full squads
-// the club carries MAX players: 3 goalkeepers and the rest skaters; extras are weaker reserves.
+// a new club carries START_SIZE players: 3 goalkeepers and the rest skaters; extras are weaker reserves.
 // Done once per career, so players sold later are not replaced for free.
 function fillReserves(){
  if(G.reserves)return;G.reserves=true;
  const level=Math.round(G.squad.reduce((s,p)=>s+rating(p),0)/G.squad.length)-6;
  let added=0;
- while(G.squad.length<MAX){
+ while(G.squad.length<START_SIZE){
   const gk=G.squad.filter(p=>p.gk).length<3;
   G.squad.push(gk?makePlayer(level,true):Object.assign(makePlayer(level),{pos:rarest(G.squad)}));added++;
  }
- if(added)G.news=`Your squad now has ${MAX} players: ${added} reserves have joined.`;
+ if(added)G.news=`Your squad now has ${START_SIZE} players: ${added} reserves have joined.`;
 }
 function fillSquads(){
  const give=list=>{for(const p of list)if(!p.pos)Object.assign(p,bio(p.gk,p.gk?'GK':rarest(list)));};
@@ -78,7 +78,7 @@ const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="
 // your lineup laid out as on the floor: attackers in front, defenders under them
 // team: {kind,list,ids,mine} for the youth team or the B team, nothing for your first team
 function lineCard(label,slot,team){
- const gk=slot>=GK1,now=(team?team.list:G.squad).find(p=>p.id===(team?team.ids:G.lineup)[slot]);
+ const gk=slot>=GK1,now=(team?team.list:teamPool('main')).find(p=>p.id===(team?team.ids:G.lineup)[slot]);
   // position top left (orange when he plays somewhere else), rating top right; drag by the top, the face or the name
   const out=now&&!gk&&now.pos!==POS[slot%5],drag=now?`data-drag="${now.id}"`:'';
   return`<div class="slot pcard${now?'':' vacant'}${isOut(now)?' hurt':''}" data-drop="${slot}"${team?` data-team="${team.kind}"`:''}${now?` data-card="${now.id}"`:''}><span class="ptop${now?' grip':''}" ${drag}><b class="ppos${out?' out':''}">${now?now.pos:label}</b><i aria-hidden="true">${now&&!out?'⠿':''}</i><b class="povr">${now?rating(now):'–'}${out?` <span class="pdown" title="Playing out of position">-${posCost(now,slot)}</span>`:''}</b></span><span class="pface" ${drag}>${now?face(now,56):''}</span>${out?`<small class="pout">plays ${label}</small>`:''}${team?.mine?.[slot]!==undefined?'<small class="ok">✔ your pick</small>':''}<span class="pick">${now?`<button class="name" data-card="${now.id}" ${drag}>${now.name}</button>`:'<span>empty</span>'}</span>${now?fitBar(now.fit):''}</div>`;
@@ -105,7 +105,7 @@ function setSlot(slot,id){
 let drag=null;
 const fits=(p,slot)=>p.gk===(slot>=GK1);
 // each lineup takes players of its own squad only
-const takes=(el,p)=>!isOut(p)&&fits(p,+el.dataset.drop)&&(el.dataset.team?teamPool(el.dataset.team):G.squad).includes(p);
+const takes=(el,p)=>!isOut(p)&&fits(p,+el.dataset.drop)&&(el.dataset.team?teamPool(el.dataset.team):teamPool('main')).includes(p);
 // While a player is held near the top or bottom of the screen (or of the match window) it scrolls,
 // faster the closer to the edge. On a phone the menu stays on top, so the upper zone starts under it.
 function edgeScroll(){

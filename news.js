@@ -3,6 +3,8 @@ let newsShown=null;
 // only the last seven days are news; older saves kept just the day and month
 function newsDay(n){
  if(n.on)return n.on;
+ // the oldest saves have stories with no date at all: they are long past
+ if(!n.date)return 0;
  const[d,m]=n.date.split('/').map(Number),y=new Date(today()).getUTCFullYear(),t=Date.UTC(y,m-1,d);
  return t>today()?Date.UTC(y-1,m-1,d):t;
 }

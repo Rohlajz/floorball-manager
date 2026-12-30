@@ -31,7 +31,7 @@ const healthText=p=>isOut(p)?`<span class="hurtmark">${p.out.ill?'🤒':'🤕'}<
 const ownPlayers=()=>[...G.squad,...(myReserve()<0?[]:G.clubs[myReserve()].players),...G.clubs[0].youth||[]];
 // the best healthy man left out who can stand in at this place, one of the same position first
 function coverFor(slot){
- return G.squad.filter(q=>!isOut(q)&&q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)).sort((a,b)=>(slot<GK1?(b.pos===POS[slot%5])-(a.pos===POS[slot%5]):0)||rating(b)-rating(a))[0]||null;
+ return teamPool('main').filter(q=>!isOut(q)&&q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)).sort((a,b)=>(slot<GK1?(b.pos===POS[slot%5])-(a.pos===POS[slot%5]):0)||rating(b)-rating(a))[0]||null;
 }
 // i is the club he plays for; only your own players are reported to your inbox
 function fallOut(p,ill,match,i=0,what0){
@@ -42,7 +42,7 @@ function fallOut(p,ill,match,i=0,what0){
  injuryNews(p,G.clubs[i],i,ill,what,days);
  if(i&&i!==myReserve())return days;
  const lines=[`${tagName(p)} ${what}.`,match?'The team doctor examined him after the match.':'',`Days out: ${days}.`,`He should be back on ${dayShort(p.out.back)}.`];
- const slot=G.squad.includes(p)?G.lineup.indexOf(p.id):-1;
+ const slot=teamPool('main').includes(p)?G.lineup.indexOf(p.id):-1;
  if(slot>=0){
   const q=coverFor(slot);
   if(q){G.lineup[slot]=q.id;p.out.slot=slot;p.out.cover=q.id;lines.push(`${tagName(q)} takes his place in the lineup.`);}
@@ -55,7 +55,7 @@ function fallOut(p,ill,match,i=0,what0){
 function comeBack(p){
  const{slot,cover}=p.out,lines=[`${tagName(p)} is fit again and can play.`];
  delete p.out;
- if(slot!==undefined&&G.squad.includes(p)&&G.lineup[slot]===cover&&!G.lineup.includes(p.id)){G.lineup[slot]=p.id;lines.push('He is back in his place in the lineup.');}
+ if(slot!==undefined&&teamPool('main').includes(p)&&G.lineup[slot]===cover&&!G.lineup.includes(p.id)){G.lineup[slot]=p.id;lines.push('He is back in his place in the lineup.');}
  send('medical','Team doctor',`${tagName(p)} is fit again`,lines.map(t=>`<p>${t}</p>`).join(''));
 }
 // the medical centre keeps every team of yours healthier; each team doctor only his own
@@ -69,13 +69,13 @@ function dayTrouble(p,i,care=1,hard=1){
  if(r<ill)fallOut(p,true,false,i);else if(r<ill+hurt)fallOut(p,false,false,i);
 }
 function healthDay(){
- const hard={Light:.6,Normal:1,Hard:1.6}[(G.training||{}).intensity]||1;
+ const strain=sessionOn(G.date)?.strain??1;
  const youth=G.clubs[0].youth||[],r2=myReserve();
  for(const p of new Set(ownPlayers())){
   if(p.out){if(!isOut(p))comeBack(p);continue;}
   // the news needs to know which of your teams he plays for
   const mine=r2>=0&&(G.clubs[r2].players.includes(p)||youth.includes(p));
-  dayTrouble(p,mine?r2:0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':'B'),hard);
+  dayTrouble(p,mine?r2:0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':'B'),G.squad.includes(p)?strain:1);
  }
  // every other club, juniors included
  G.clubs.forEach((c,i)=>{

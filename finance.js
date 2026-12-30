@@ -92,7 +92,7 @@ function matchMoney(home,result,playoff,opp,neutral,won){
 // yearly turnover of any club: stronger teams in a league draw more money
 function turnoverOf(i){
  const c=G.clubs[i],d=divOf(c.div),avg=l=>l.reduce((s,p)=>s+rating(p),0)/l.length;
- const squad=k=>k?G.clubs[k].players:G.squad.filter(p=>G.lineup.includes(p.id));
+ const squad=k=>k?G.clubs[k].players:teamPool('main').filter(p=>G.lineup.includes(p.id));
  const league=members(c.div).map(k=>squad(k)).filter(l=>l&&l.length).map(avg);
  const mine=squad(i);
  const diff=mine&&mine.length?avg(mine)-league.reduce((s,x)=>s+x,0)/league.length:0;
