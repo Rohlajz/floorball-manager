@@ -1,6 +1,6 @@
 {
- "version": "2026-12-30.0152",
+ "version": "2026-12-30.0159",
  "notes": [
-  "New: a more realistic goal"
+  "The page now says what is wrong if it cannot start"
  ]
 }
