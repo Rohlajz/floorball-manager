@@ -9,7 +9,6 @@ const SESSIONS={
  ctl:{name:'Ball control session',icon:'🏑',skill:'ctl',recover:1,develop:1.2,strain:1,about:'Works on ball control.'},
  def:{name:'Defending session',icon:'🛡️',skill:'def',recover:1,develop:1.2,strain:1,about:'Works on defending.'},
  int:{name:'Tactics session',icon:'📋',skill:'int',recover:1.1,develop:1.1,strain:.6,about:'Video and board work on intelligence.'},
- dis:{name:'Discipline session',icon:'⚖️',skill:'dis',recover:1.1,develop:1.1,strain:.6,about:'Fewer fouls: works on discipline.'},
  phy:{name:'Fitness session',icon:'💪',skill:'phy',recover:.7,develop:1.2,strain:1.6,about:'Builds physical condition, but it is tiring.'},
  game:{name:'Practice match',icon:'🆚',recover:.8,develop:1.4,strain:1.3,about:'Improves any skill, and is tiring.'}};
 // Sunday first, as the calendar counts
@@ -18,6 +17,7 @@ const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sa
 // careers saved with intensity and focus get the standard week
 function training(){
  if(!G.training?.week)G.training={week:[...DEFAULT_WEEK]};
+ G.training.week.forEach((k,day)=>{if(!SESSIONS[k])G.training.week[day]=DEFAULT_WEEK[day];});
  return G.training;
 }
 const sessionKey=date=>training().week[new Date(date).getUTCDay()];

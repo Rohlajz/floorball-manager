@@ -1739,6 +1739,9 @@ Match day: this time there is no training.~Zápasový den: tentokrát se netrén
 Improved:~Zlepšili se:
 New: plan training day by day, and see the sessions in the calendar~Novinka: naplánujte trénink den po dni a sledujte ho v kalendáři
 New: daily training sessions, and wider potential ranges from scouts~Novinka: trénink den po dni a širší rozpětí potenciálu od skautů
+The discipline session has been removed from training~Trénink disciplíny byl z tréninků odstraněn
+showing the first 100~zobrazeno prvních 100
+Transfers can now be sorted by overall, nationality and wage~Přestupy lze nyní řadit podle hodnocení, národnosti a mzdy
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej

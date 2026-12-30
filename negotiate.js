@@ -14,7 +14,7 @@ function potRange(p){
  // an old player has nothing left to find out: he will not get better
  if(p.age>30)return[top,top];
  const low=Math.max(rating(p),top-below);
- return[low,Math.min(99,low+width)];
+ return[low,Math.min(99,Math.max(low+2,top+width-below))];
 }
 const potText=p=>{const[a,b]=potRange(p);return a===b?String(a):a+'–'+b;};
 const nationality=p=>p.real?'Not listed':'Czech';

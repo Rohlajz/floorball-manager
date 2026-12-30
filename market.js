@@ -104,6 +104,14 @@ function budgetInput(el){
 }
 
 // ---- the transfer screen ----
+// the columns that sort the list; a click on the same one turns the order round
+let trSort={key:'rating',dir:-1};
+const TR_SORTS={rating:{of:o=>rating(o.p)*100+potRange(o.p)[1],first:-1},nat:{of:o=>nationality(o.p)==='Czech'?0:1,first:1},wage:{of:o=>offerWage(o),first:-1}};
+function sortTransfers(key){trSort={key,dir:trSort.key===key?-trSort.dir:TR_SORTS[key].first};}
+function trHead(key,text,title){
+ const on=trSort.key===key;
+ return`<th title="${title}" aria-sort="${on?(trSort.dir>0?'ascending':'descending'):'none'}"><button class="trainhead ${on?'on':''}" data-marketsort="${key}"><span>${text}</span><i aria-hidden="true">${on?(trSort.dir>0?'▲':'▼'):'↕'}</i></button></th>`;
+}
 // ignores capitals and accents: "kolar" finds "Kolář"
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 function transferResults(){
@@ -112,11 +120,11 @@ function transferResults(){
   &&(mf.type==='all'||o.type===mf.type)&&(mf.pos==='all'||o.p.pos===mf.pos)
   &&words.every(w=>plain(o.p.name+' '+(o.club===null?'free agent':G.clubs[o.club].name)).includes(w))
   &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(offerWage(o))<=+mf.maxWage))
-  .sort((a,b)=>rating(b.p)-rating(a.p));
+  .sort((a,b)=>(TR_SORTS[trSort.key].of(a)-TR_SORTS[trSort.key].of(b))*trSort.dir||rating(b.p)-rating(a.p));
  const TYPE={free:'Free agent',sale:'For sale',loan:'For loan'};
  return`<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
  ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
- <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the 100 best':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th><th title="Nationality">Nat.</th><th title="Current rating and scouted potential">OVR / POT</th><th>Age</th><th class="left">Club</th><th class="left">Until</th><th>Wage</th><th></th></tr>${found.slice(0,100).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
+ <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}<th>Age</th><th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;

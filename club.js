@@ -574,6 +574,7 @@ $('office').onclick=e=>{
  else if(d.bidoff)withdrawBid(+d.bidoff);
  else if(d.bidedit){const b=bidFor(+d.bidedit);if(b){if(b.kind!=='renew'){tab='Transfers';trTab='players';}else tab='Contracts';card=teamShown=null;editBid(+d.bidedit);}}
  else if(d.build)buildSeats();
+ else if(d.marketsort)sortTransfers(d.marketsort);
  else if(d.mfclear)mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
  else if(d.next){
   const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
