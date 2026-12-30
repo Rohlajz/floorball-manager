@@ -27,7 +27,7 @@ function scoutFind(role,job){
  const kind=SCOUT_TYPES[job.type],wanted=kind?.[youth?'youth':'senior'];
  G.clubs.forEach((c,i)=>{
   const tier=i&&divOf(c.div).tier;
-  if(!i||i===myReserve()&&!youth||(job.league!=='all'?String(tier)!==job.league:tier<mine-Math.floor(q/2)))return;
+  if(!i||i===myReserve()&&!youth||!youth&&tooHigh(i)||(job.league!=='all'?String(tier)!==job.league:tier<mine-Math.floor(q/2)))return;
   for(const p of(youth?c.youth:c.players)||[]){
    if(own.has(p.id)||seen.has(p.id)||(!youth&&(p.age<18||rating(p)>cap))||(job.pos!=='all'&&(job.pos==='GK'?!p.gk:p.pos!==job.pos))||(wanted&&!wanted(p)))continue;
    list.push({p,club:i,score:(kind?kind.score(p):rating(p)+p.pot)+Math.random()*(70-q*12)+(tier!==mine?q*2:0)});

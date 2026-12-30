@@ -174,7 +174,7 @@ function signing(p){
   return{youth:young,noSale:why,noLoan:'Youth players are not loaned.'};
  }
  const listed=offers().find(o=>o.p===p),club=G.clubs.findIndex((c,i)=>i&&(c.players||[]).includes(p)),entry=(G.listed||[]).find(l=>l.id===p.id);
- const common=G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
+ const common=tooHigh(club)?'He is not interested: his league is too far above yours.':G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
  if(!listed&&club<0)return{noSale:'He cannot be signed.',noLoan:'He cannot be loaned.'};
  // a man his club has not put up itself (or only a scout has found) can be asked for either way
  const free=listed?.type==='free',open=!entry||entry.asked||entry.scouted;

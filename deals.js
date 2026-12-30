@@ -125,6 +125,7 @@ function joinRival(o,offer){
 // why an agreed deal can no longer go through
 function cannot(b,o){
  if(b.kind==='renew'){const p=ownPlayer(b.id);return p&&G.squad.includes(p)&&b.pay>wage(p)&&wageBill()-wage(p)+b.pay>budget().wage?'His raise no longer fits the budget.':'';}
+ if(tooHigh(o?.club))return'He is not interested: his league is too far above yours.';
  if(G.squad.length>=MAX)return'Your squad is full.';
  if(b.kind==='loan'&&loans()>=MAX_LOANS)return'Your loan limit is reached.';
  if(b.fee>budget().transfer)return'The money for the fee is no longer there.';

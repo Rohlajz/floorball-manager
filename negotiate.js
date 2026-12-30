@@ -21,7 +21,7 @@ const nationality=p=>p.real?'Not listed':'Czech';
 const brokenKey=()=>[G.season,G.round,G.po?G.po.series?.length||0:0,G.day||0].join('-');
 const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){
- const o=offers().find(o=>o.p.id===id);if(!o||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
+ const o=offers().find(o=>o.p.id===id);if(!o||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
  // an offer already out is where the talks start from
  const b=bidFor(id),had=b&&(b.ask||b);
  // agreed already: all that is left is your confirmation

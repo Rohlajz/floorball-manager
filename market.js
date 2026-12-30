@@ -24,8 +24,11 @@ function offers(){
 }
 const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0)+sentDownWages();
 const loans=()=>G.squad.filter(p=>p.loan).length;
+// a man playing two or more leagues above you will not come down
+const tooHigh=club=>club>0&&divOf(G.clubs[club].div).tier<=myDiv().tier-2;
 // why talks cannot start; money is checked when you make an offer
 function blocked(o){
+ if(tooHigh(o.club))return'Not interested';
  // a player out on loan does not take up a place
  if(G.squad.length>=MAX)return'Squad full';
  if(o.type==='loan'&&loans()>=MAX_LOANS)return'Loan limit';

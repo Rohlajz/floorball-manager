@@ -1742,6 +1742,9 @@ New: daily training sessions, and wider potential ranges from scouts~Novinka: tr
 The discipline session has been removed from training~Trénink disciplíny byl z tréninků odstraněn
 showing the first 100~zobrazeno prvních 100
 Transfers can now be sorted by overall, nationality and wage~Přestupy lze nyní řadit podle hodnocení, národnosti a mzdy
+Not interested~Nemá zájem
+He is not interested: his league is too far above yours.~Nemá zájem: jeho soutěž je o moc výš než vaše.
+Players two or more leagues above you are not interested in joining~Hráči o dvě a více soutěží výš nemají o přestup zájem
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej
