@@ -1,6 +1,12 @@
 {
+<<<<<<< HEAD
  "version": "2026-12-30.0235",
  "notes": [
   "New: daily training sessions, and wider potential ranges from scouts"
+=======
+ "version": "2026-12-30.0159",
+ "notes": [
+  "The page now says what is wrong if it cannot start"
+>>>>>>> fb10fc9308a975025af05392541a04ca4629ba1c
  ]
 }
