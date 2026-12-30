@@ -136,7 +136,9 @@ const TATRAN_ART={
  Goalie:{shorts:'#151518',trim:(neck,back)=>(back?'':kitLine('M48 14v22M52 14v22M48 88v19M52 88v19','#9aa2b1',1.2))+kitLine(`M63 6${neck}`,'#33363d',3)+kitFill('M4 86l14 3-1 6-5 4-8-3-1-6ZM96 86l-14 3 1 6 5 4 8-3 1-6Z',back?'#2b2e35':'#d5d9e2')}
 };
 const KITS={'Tatran Střešovice':{home:['#cf1420','#111111'],away:['#fbfbfb','#cf1420'],art:TATRAN_ART,goalie:['#151518','#151518']},
- 'FAT PIPE Florbal Chodov':{home:['#1d5fb8','#ffffff'],away:['#ffffff','#1d5fb8']}};
+ 'FAT PIPE Florbal Chodov':{home:['#1d5fb8','#ffffff'],away:['#ffffff','#1d5fb8']},
+ '1. SC Vítkovice':{home:['#14248c','#ffffff'],away:['#dcf51e','#141a3c'],goalie:['#121318','#2a9be8'],
+  art:{Home:{shorts:'#0e1652',trim:()=>sidePanels('#ffffff')},Away:{shorts:'#dcf51e',trim:()=>sidePanels('#141a3c')}}}};
 function kitsOf(name){
  const known=KITS[name],[a,b]=hallColours(name);
  const home=known?known.home:[a,b],away=known?known.away:['#ffffff',a];
@@ -154,7 +156,7 @@ function kitSponsors(name){
  return SPONSOR_SLOTS.map((_,i)=>SPONSOR_NAMES[(h+i*7)%SPONSOR_NAMES.length]);
 }
 // text on a kit, squeezed when it would not fit
-const kitText=(t,x,y,size,width,colour,weight=800)=>t?`<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-weight="${weight}" font-size="${size}" fill="${colour}"${t.length*size*.62>width?` textLength="${width}" lengthAdjust="spacingAndGlyphs"`:''}>${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`:'';
+const kitText=(t,x,y,size,width,colour,weight=800,font,edge)=>t?`<text x="${x}" y="${y}" text-anchor="middle" font-family="${font?`'${font.family}',`:''}Inter,Segoe UI,sans-serif" font-weight="${font?.weight||weight}" font-size="${size*(font?.scale||1)}" fill="${colour}"${edge?` style="stroke:${edge};stroke-width:2"`:''}${t.length*size*(font?font.cw*font.scale:.62)>width?` textLength="${width}" lengthAdjust="spacingAndGlyphs"`:''}>${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`:'';
 function kitMark(t,x,y,size,width,colour,weight){
  folderLogo('sponsor:'+t);
  const url=LOGOS.get('sponsor:'+t);
@@ -192,11 +194,30 @@ function kitPrint(name,label,player){
  if(!player)return[];
  const surname=player.name.split(' ').pop().toUpperCase(),num=String(player.num||(label==='Goalie'?1:10));
  const own=name==='Tatran Střešovice'&&label==='Goalie';
- return[{back:false,t:num,x:37,y:32,size:8,width:11},
-  {back:true,t:surname,x:50,y:own?68:38,size:own?11:9,width:own?40:48},
-  {back:true,t:num,x:50,y:own?54:73,size:own?28:34,width:own?40:46}];
+ const wear=WEAR[name]?.[label]||{},ink=wear.ink;
+ const names=kitFont(name,'name'),digits=kitFont(name,label==='Goalie'&&KIT_TYPE[name]?.gnum?'gnum':'num'),edge=wear.edge;
+ const rows=[{back:false,t:num,x:37,y:32,size:8,width:11,ink,...wear.front,font:digits},
+  {back:true,t:surname,x:50,y:own?68:38,size:own?11:10.5,width:own?40:48,ink,font:names},
+  {back:true,t:num,x:50,y:own?54:74,size:own?28:36,width:own?40:46,ink,font:digits,edge}];
+ // Sparta puts the name under the number; Chodov has both inside the shield, the name on a band
+ if(name==='ACEMA Sparta Praha'){Object.assign(rows[2],{y:66,size:37});Object.assign(rows[1],{y:79,size:11.5});}
+ if(name==='FAT PIPE Florbal Chodov'&&label!=='Goalie'){
+  const home=label==='Home',blue='#0e2c96';
+  Object.assign(rows[2],{y:61,size:27,width:32,ink:home?blue:'#fff'});
+  Object.assign(rows[1],{y:73,size:7.5,width:32,ink:home?'#fff':blue,band:home?blue:'#fff'});
+ }
+ // keepers whose shirt has a maker's mark high on the back wear the name under it
+ if(label==='Goalie'&&(name==='Florbal Vary Bohemians'||name==='Kanonýři Kladno')){rows[1].y=46;rows[2].y=78;rows[2].size=30;}
+ // Tatran's shirts have the number above the name
+ if(name==='Tatran Střešovice'&&label!=='Goalie'){rows[2].y=62;rows[2].size=34;rows[1].y=75;rows[1].size=9.5;}
+ // Vítkovice has the name under the number, above the carrier's mark
+ if(name==='1. SC Vítkovice'&&label!=='Goalie'){rows[2].y=60;rows[1].y=73;}
+ if(name==='FBC Ostrava'&&label!=='Goalie')rows[1].y=41;// below the insurer's block, so accents show
+ return rows;
 }
-const kitPicture=(file,label,print)=>`<svg class="kitfile" viewBox="0 0 206 186" role="img" aria-label="${label} kit"><image href="${file}" width="206" height="186"/><g stroke="#111" stroke-width="1.2" paint-order="stroke">${print.map(r=>kitText(r.t,r.x+(r.back?106:0),r.y,r.size,r.width,'#fff',900)).join('')}</g></svg>`;
+// the lettering as it is printed: no dark rim, and a band behind the name where the shirt has one
+const kitRows=(rows,dx)=>rows.map(r=>(r.band&&r.t?`<rect x="${r.x+dx(r)-r.width/2-2}" y="${r.y-r.size*.9}" width="${r.width+4}" height="${r.size*1.15}" fill="${r.band}"/>`:'')+kitText(r.t,r.x+dx(r),r.y,r.size,r.width,r.ink||'#fff',900,r.font,r.edge)).join('');
+const kitPicture=(file,label,print)=>`<svg class="kitfile" viewBox="0 0 206 186" role="img" aria-label="${label} kit"><image href="${file}" width="206" height="186"/><g paint-order="stroke">${kitRows(print,r=>r.back?106:0)}</g></svg>`;
 // who is on the back: the club's best grown-up player for that position
 function kitPlayer(list,keeper,name){
  const fit=list.filter(p=>!!p.gk===keeper&&p.age>=18).sort((a,b)=>rating(b)-rating(a));
@@ -254,7 +275,8 @@ function kitBase(name,label){
 }
 // the address of a changed or added kit picture, or null when the game's own drawing applies
 function kitLoad(name,label){
- if(typeof Image==='undefined'||window.claude)return Promise.resolve(null);
+ if(window.claude)return Promise.resolve(kitAsset(name,label));
+ if(typeof Image==='undefined')return Promise.resolve(null);
  const base=kitBase(name,label);
  return new Promise(done=>{
   const attempt=([ext,...rest])=>{
@@ -269,7 +291,8 @@ function kitLoad(name,label){
  });
 }
 function kitFile(name,label){
- if(typeof Image==='undefined'||window.claude)return null;
+ if(window.claude)return kitAsset(name,label);
+ if(typeof Image==='undefined')return null;
  const base=kitBase(name,label);
  if(KIT_FILES.has(base))return KIT_FILES.get(base);
  KIT_FILES.set(base,null);
@@ -280,5 +303,5 @@ function kitFile(name,label){
 
 function kitRow(name,list){
  const k=kitsOf(name);
- return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?kitPicture(file,label,kitPrint(name,label,p)):[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div><small>${name==='Tatran Střešovice'?'Sponsor names from your photos':'Made-up sponsors'}${k.keeper?'':` · ${k.known?'goalie':'real kit'} colours not confirmed`}</small>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
+ return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?kitPicture(file,label,kitPrint(name,label,p)):[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div><small>${name==='Tatran Střešovice'||kitFile(name,'Home')?'Sponsor names from your photos':'Made-up sponsors'}${k.keeper?'':` · ${k.known?'goalie':'real kit'} colours not confirmed`}</small>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
 }

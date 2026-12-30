@@ -28,11 +28,11 @@ function seriesGames(){
  const played=s.wa+s.wb,sure=played+need(s)-Math.max(s.wa,s.wb),start=playoffSlots(s),higher=s.a===0,opp=higher?s.b:s.a;
  return PATTERN[s.type].slice(played).map((h,k)=>{const date=playoffDate(start+played+k),home=!!h===higher;return{date,time:matchTime(date,home,opp),home,opp,name:s.name,sure:played+k<sure};});
 }
-// the same for the juniors
+// the same for the juniors, on their own play-off weekends
 function jrSeriesGames(){
- const s=G.po&&G.jr&&G.jr.champion===null?G.jr.series.find(s=>(s.a===0||s.b===0)&&!jrOver(s)):null;if(!s)return[];
+ const s=G.jr&&G.jr.champion===null?G.jr.series.find(s=>(s.a===0||s.b===0)&&!jrOver(s)):null;if(!s)return[];
  const played=s.wa+s.wb,sure=played+s.need-Math.max(s.wa,s.wb),home=s.a===0,opp=s.a||s.b;
- return Array.from({length:2*s.need-1-played},(_,k)=>{const date=playoffDate((s.start||0)+played+k);return{date,time:jrTime(date,home,opp),home,opp,sure:played+k<sure};});
+ return Array.from({length:2*s.need-1-played},(_,k)=>{const date=jrPoDate((s.start||0)+played+k);return{date,time:jrTime(date,home,opp),home,opp,sure:played+k<sure};});
 }
 const jrTime=(date,home,opp)=>kickoffTime({tier:2},date,G.clubs[home?0:opp].name+' U19',G.clubs[home?opp:0].name+' U19');
 // by road: straight line plus a quarter, at an average 70 km/h
@@ -81,34 +81,36 @@ function kickLines(){
   +(b.length?`<small class="kick">${bClash(G.round)?'Your first-team players cannot also play for the B team this time.':'Your first-team players can play both matches.'}</small>`:'');
  return`<small class="kick"><span>Match start ${k.time}</span> · ${road}</small>${second}${!n.series&&!n.cup?jrLines(G.round):''}`;
 }
-// the junior competitions (CE liga and both 1. liga) keep the same hours, Saturday or Sunday,
-// on the weekends of your senior rounds
-function jrMatches(r){return!G.jr||G.po||G.jr.round>=JR_ROUNDS?[]:jrWeekend(r);}
-// the junior games that fall on the weekend of your round r, played or not
-function jrWeekend(r){
- if(!G.jr)return[];
- const k=jrGroupOf(0),total=roundsTotal(),list=[];if(!k)return list;
- for(let n=Math.round(r*JR_ROUNDS/total);n<Math.round((r+1)*JR_ROUNDS/total);n++){
-  const[h,a]=jrPairs(G.jr.groups[k],n).find(m=>m.includes(0))||[];if(h===undefined)continue;
-  const home=G.clubs[h].name+' U19',away=G.clubs[a].name+' U19',round=leagueDates()[r];
-  // two games on one weekend are played on the Saturday and the Sunday
-  const from=Math.round(r*JR_ROUNDS/total),two=Math.round((r+1)*JR_ROUNDS/total)-from>1,wd=new Date(round).getUTCDay();
-  const date=two?(wd===0?round-DAY:round)+(n-from)*DAY:matchDay(myDiv(),round,home,away),opp=h===0?a:h;
-  list.push({n,date,time:kickoffTime({tier:2},round,home,away),home:h===0,opp,...tripOf(0,opp,h===0)});
+// your juniors' matches so far known: the groups of a later stage are not drawn yet
+function jrCalendar(){
+ const list=[];if(!G.jr)return list;
+ for(let n=0;n<jrRounds();n++){
+  const[h,a]=jrPairsAt(n).find(m=>m.includes(0))||[];if(h===undefined)continue;
+  list.push({n,...jrMatchOn(h,a,jrDate(n))});
  }
  return list;
 }
+function jrMatchOn(h,a,date){
+ const home=h===0,opp=home?a:h;
+ return{date,time:jrTime(date,home,opp),home,opp,...tripOf(0,opp,home)};
+}
+// the junior matches of the same weekend as your round r
+function jrMatches(r){return!G.jr||G.po?[]:jrCalendar().filter(m=>m.n>=G.jr.round&&Math.abs(m.date-leagueDates()[r])<=2*DAY);}
 const overlap=(a,b)=>{if(a.date!==b.date)return false;const[c,d]=awaySpan(a.time,a.min),[e,f]=awaySpan(b.time,b.min);return c<f&&e<d;};
-// which of the older teams are busy while the juniors play
-function jrClash(r){
- const juniors=jrMatches(r),s=roundSlot(0,r),mine=s&&{...s,...tripOf(0,s.opp,s.home)};
- return{main:!!mine&&juniors.some(j=>overlap(j,mine)),b:bMatches(r).some(m=>juniors.some(j=>overlap(j,m)))};
+// which of the older teams are busy while the juniors play match m
+function jrClash(m){
+ const main=[],b=[];
+ if(!G.po)for(let r=0;r<roundsTotal();r++){
+  const s=roundSlot(0,r);if(s&&s.date===m.date)main.push({...s,...tripOf(0,s.opp,s.home)});
+  b.push(...bMatches(r).filter(x=>x.date===m.date));
+ }
+ return{main:main.some(x=>overlap(m,x)),b:b.some(x=>overlap(m,x))};
 }
 let jrBusy={};
 // one line for a junior match, with the note when older players have to miss it
-function jrLines(r){
- const list=jrMatches(r);if(!list.length)return'';
- const c=jrClash(r),guests=teamPool('youth').some(p=>c.main&&withMain(p)||c.b&&myBList().includes(p));
- return list.map(m=>`<small class="kick"><span>Juniors</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span> · <span>${m.home?'home':'away'}</span>${m.min?` · <span>travel ${durationText(m.min)}</span>`:''}</small>`).join('')
+function jrLine(m){
+ const c=jrClash(m),guests=teamPool('youth').some(p=>c.main&&withMain(p)||c.b&&myBList().includes(p));
+ return`<small class="kick"><span>Juniors</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span> · <span>${m.home?'home':'away'}</span>${m.min?` · <span>travel ${durationText(m.min)}</span>`:''}</small>`
   +(guests?'<small class="kick">Players from your older teams cannot play for the juniors this time.</small>':'');
 }
+const jrLines=r=>jrMatches(r).map(jrLine).join('');

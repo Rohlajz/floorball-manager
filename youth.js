@@ -95,26 +95,71 @@ function graduate(players){
  return(main.length?` From the youth team to the first team: ${main.join(', ')}.`:'')+(reserve.length?` From the youth team to the B team: ${reserve.join(', ')}.`:'');
 }
 function youthScreen(){
- const tabs=`<div class="row sub">${[['b','B team'],['youth','Youth Team']].map(([v,t])=>`<button data-yview="${v}" class="${youthView===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const tabs=`<div class="row sub">${[['b','B team'],['youth','Youth Team'],['comp','Youth competition']].map(([v,t])=>`<button data-yview="${v}" class="${youthView===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(youthView==='b')return tabs+(myReserve()<0?`<div class="card"><h2>B team</h2><p>${G.clubs[0].name} has no B team in the leagues.</p></div>`:reserveCards());
+ if(youthView==='comp')return tabs+jrCompetition();
  // a B team has no page of its own: it is shown with its main club
  const i=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,c=G.clubs[i];
  const action=p=>i===0
   ?`<td><button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)?'':'disabled'}>Release</button></td>`
-  :`<td><button data-scout="${p.id}" ${budget().transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button></td>`;
+  :`<td>${youthWord(youthInterest(p,i).m)}</td><td>${turnedDown(p)?'<small>Offer refused</small>':`<button data-scout="${p.id}" ${budget().transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button>`}</td>`;
  if(i===0){
   const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)?'':'disabled'}>Release</button>`;
-  return`${tabs}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamPage('youth',act)}${jrCompetition()}`;
+  return`${tabs}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection('youth',act)}`;
  }
  return`${tabs}${jrCompetition()}
  <div class="card scroll"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2>
- <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th><th></th></tr>${[...c.youth].sort((a,b)=>potRange(b)[1]-potRange(a)[1]).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td>${action(p)}</tr>`).join('')}</table></div>
+ <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th>${i===0?'':'<th>Interest</th>'}<th></th></tr>${[...c.youth].sort((a,b)=>potRange(b)[1]-potRange(a)[1]).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td>${action(p)}</tr>`).join('')}</table></div>
  <small>${i===0?'Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.':'Signing a player from another club puts him in your youth team.'} Click a team in the league to see its players.</small>`;
+}
+// ---- signing another club's junior: he has to want to come, and his club has to let him ----
+// how much his club needs him: 2 one of its best, 1 a regular, 0 on the fringe
+function youthRole(p,list){
+ const worth=q=>rating(q)+q.pot,rank=list.filter(q=>q!==p&&!q.gk===!p.gk&&worth(q)>worth(p)).length;
+ return p.gk?(rank?0:2):rank<5?2:rank<12?1:0;
+}
+// above 1 he is unsure, as with grown players; the same for the whole season, so asking again changes nothing
+function youthInterest(p,i){
+ const why=[],down=myDiv().tier-divOf(G.clubs[i].div).tier;
+ let m=1.05+((p.id*7+G.season*3)%9-4)*.05;
+ if(down>0){m+=down*.12;why.push('Our club plays in a lower league than his.');}
+ else if(down<0){m+=Math.max(-2,down)*.08;why.push('A move to a bigger club appeals to him.');}
+ const ours=G.jr&&jrGroupOf(0),theirs=G.jr&&jrGroupOf(i);
+ if(ours==='CE'&&theirs&&theirs!=='CE'){m-=.15;why.push('Our juniors play in a better competition.');}
+ else if(theirs==='CE'&&ours&&ours!=='CE'){m+=.25;why.push('His juniors play in a better competition.');}
+ const here=youthRole(p,G.clubs[0].youth),there=youthRole(p,G.clubs[i].youth);
+ if(there===2&&here<2){m+=.12;why.push('He is a leader where he is and would not be one here.');}
+ else if(here===2&&there<2){m-=.12;why.push('He would get a bigger part here.');}
+ if(G.fac.academy>1)m-=(G.fac.academy-1)*.04;
+ return{m,why,role:there};
+}
+const youthWord=m=>m<=1.1?interestWord(m):m<=1.35?'Hesitant':'Not interested';
+function youthInterestBox(p,i){
+ const{m,why,role}=youthInterest(p,i);
+ return`<div class="interest ${m<=1.1?'yes':m<=1.35?'maybe':'no'}"><small>His interest</small><b>${youthWord(m)}</b>${why.map(w=>`<small>${w}</small>`).join('')}<small>${['His club can do without him.','A regular in his club: they keep him unless he wants to go.','One of his club\'s best juniors: they are unlikely to let him go.'][role]}</small></div>`;
+}
+const turnedDown=p=>p.refused===G.season;
+// the offer: he says no if he is not interested, his club says no if it needs him more than he wants to leave
+function signYouth(p,i){
+ const c=G.clubs[i];
+ if(turnedDown(p)||G.clubs[0].youth.length>=YOUTH_MAX||value(p)>budget().transfer||!c.youth.includes(p))return false;
+ const{m,role}=youthInterest(p,i);
+ if(m>1.35||m>[1.35,1.1,.96][role]){
+  p.refused=G.season;
+  G.news=m>1.35?`${tagName(p)} does not want to join us.`:`${c.name} decline our offer for ${tagName(p)}.`;
+  send('transfer','Club secretary',`Offer for ${p.name} refused`,G.news);
+  return false;
+ }
+ book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,i);
+ G.news=`${tagName(p)} is now ours.`;
+ send('transfer','Club secretary',`${p.name} joins the youth team`,G.news);
+ return true;
 }
 function youthAction(d){
  const mine=G.clubs[0];
- if(d.yview){youthView=d.yview;youthClub=0;}
- else if(d.youth!==undefined){youthClub=+d.youth;youthView='youth';}
+ if(d.teamview){const[kind,view]=d.teamview.split('|');teamView[kind]=view;}
+ else if(d.yview){youthView=d.yview;youthClub=0;}
+ else if(d.youth!==undefined){if(tab==='Leagues')tab='Youth';youthClub=+d.youth;youthView='youth';}
  else if(d.best)pickBest(d.best);
  else if(d.callup)callUpReserve(+d.callup);
  else if(d.down)sendDown(+d.down);
@@ -123,9 +168,8 @@ function youthAction(d){
   mine.youth=mine.youth.filter(q=>q!==p);G.squad.push(p);p.fit=100;
  }else if(d.release){const p=mine.youth.find(q=>q.id==d.release);if(p&&youthSpare(p)){mine.youth=mine.youth.filter(q=>q!==p);tidyLineup();}}
  else if(d.scout){
-  const from=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,c=G.clubs[from],p=c.youth.find(q=>q.id==d.scout);
-  if(!p||G.money<value(p)||mine.youth.length>=YOUTH_MAX)return;
-  if(value(p)>budget().transfer)return;book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);mine.youth.push(p);fillYouth(c,from);
+  const from=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,p=G.clubs[from].youth.find(q=>q.id==d.scout);
+  if(p)signYouth(p,from);
  }
 }
 
@@ -177,8 +221,8 @@ function reserveCards(){
  const r=myReserve();
  const b=G.clubs[r];
  const call=p=>`${placeFor(p)>=0?'<small class="ok">good enough</small> ':''}<button data-callup="${p.id}" ${G.squad.length<MAX?'':'disabled'}>Call up</button>`;
- let h=`<div class="card"><h2>${crest(b.name,28)}${b.name} <small>${divOf(b.div).name}</small></h2><small>“Good enough” means he is better than someone in your starting lineup at his position, and calling him up puts him there.${G.squad.length>=MAX?` <b>Your squad is full (${MAX}): send someone down or sell him first.</b>`:''}</small></div>${teamPage('b',call)}`;
- h+=`<div class="card scroll"><h2>${G.clubs[0].name}: first team <small>${G.squad.length}/${MAX}</small></h2><small>Players you send down keep their contract and wage.</small><table><tr><th>Place in lineup</th><th class="left">Player</th><th>Age</th><th>Now</th><th>Pot</th><th></th></tr>${[...G.squad].sort((a,b)=>rating(a)-rating(b)).map(p=>`<tr><td>${placeName(p)}</td><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td><button data-down="${p.id}" ${canSell(p)&&b.players.length<MAX?'':'disabled'}>Send to B team</button></td></tr>`).join('')}</table></div>`;
+ let h=`<div class="card"><h2>${crest(b.name,28)}${b.name} <small>${divOf(b.div).name}</small></h2><small>“Good enough” means he is better than someone in your starting lineup at his position, and calling him up puts him there.${G.squad.length>=MAX?` <b>Your squad is full (${MAX}): send someone down or sell him first.</b>`:''}</small></div>${teamSection('b',call)}`;
+ if(teamView.b==='lineup')h+=`<div class="card scroll"><h2>${G.clubs[0].name}: first team <small>${G.squad.length}/${MAX}</small></h2><small>Players you send down keep their contract and wage.</small><table><tr><th>Place in lineup</th><th class="left">Player</th><th>Age</th><th>Now</th><th>Pot</th><th></th></tr>${[...G.squad].sort((a,b)=>rating(a)-rating(b)).map(p=>`<tr><td>${placeName(p)}</td><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td><button data-down="${p.id}" ${canSell(p)&&b.players.length<MAX?'':'disabled'}>Send to B team</button></td></tr>`).join('')}</table></div>`;
  return h;
 }
 
@@ -198,7 +242,20 @@ function teamsOf(p){
  return['main','b','youth'].filter(k=>k===home||(p.teams||[]).includes(k)&&(k!=='youth'||p.age<=YOUTH_AGE)&&(k!=='b'||myReserve()>=0));
 }
 // everyone a lineup may be picked from: its own players and those lent down by a higher team
-const teamPool=kind=>kind==='b'&&myReserve()<0?[]:[...teamList(kind),...['main','b','youth'].filter(k=>k!==kind).flatMap(k=>teamList(k).filter(p=>p.teams&&teamsOf(p).includes(kind)))];
+const teamPool=kind=>{
+ if(kind==='b'&&myReserve()<0)return[];
+ const pool=[...teamList(kind),...['main','b','youth'].filter(k=>k!==kind).flatMap(k=>teamList(k).filter(p=>p.teams&&teamsOf(p).includes(kind)))];
+ // for a cup match the first team may take anyone from the B team
+ if(kind==='main'&&myReserve()>=0){const cup=cupDay();for(const p of teamList('b'))if(!pool.includes(p)&&(cup||G.lineup.includes(p.id))){p.fit??=100;pool.push(p);}}
+ return pool;
+};
+// the next match of the first team is a cup match
+const cupDay=()=>{const c=cupMine();return!!c&&nextDate()===c.date;};
+// after the cup, those who only came up for it leave the first-team lineup
+function dropCupPlayers(){
+ if(myReserve()<0||cupDay())return;
+ G.lineup.forEach((id,slot)=>{const p=teamList('b').find(q=>q.id===id);if(p&&!teamsOf(p).includes('main')){G.lineup[slot]=null;G.lineup[slot]=coverFor(slot)?.id??null;}});
+}
 // takes out of the first-team lineup anyone who may no longer play there, and fills his place
 function tidyLineup(){
  const pool=teamPool('main');
@@ -287,6 +344,12 @@ function lineupNote(kind){
 }
 const pickBest=kind=>{(G.teamLines||(G.teamLines={}))[kind]=null;teamLineup(kind);};
 // laid out like your first team's Squad page: the lineup as on the floor, the squad beside it
+const teamView={youth:'lineup',b:'lineup'};
+// as on the Squad page: the lineup, and each line's tactics
+function teamSection(kind,action){
+ const view=teamView[kind];
+ return`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-teamview="${kind}|${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>${view==='tactics'?tacticsScreen(kind):teamPage(kind,action)}`;
+}
 function teamPage(kind,action){
  const list=teamPool(kind),own=teamList(kind);teamLineup(kind);
  const t=G.teamLines[kind],team={kind,list,ids:t.ids,mine:teamCoach(kind)?t.mine:null};

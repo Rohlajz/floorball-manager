@@ -171,7 +171,7 @@ function signing(p){
  if(out)return{noSale:'He is out on loan until the end of the season.',noLoan:'He is out on loan.'};
  const young=G.clubs.findIndex((c,i)=>i&&(c.youth||[]).includes(p));
  if(young>0){
-  const why=G.clubs[0].youth.length>=YOUTH_MAX?'Your youth team is full.':value(p)>budget().transfer?`You need ${eur(value(p))} for the fee.`:'';
+  const why=turnedDown(p)?'The offer was refused. Try again next season.':G.clubs[0].youth.length>=YOUTH_MAX?'Your youth team is full.':value(p)>budget().transfer?`You need ${eur(value(p))} for the fee.`:'';
   return{youth:young,noSale:why,noLoan:'Youth players are not loaned.'};
  }
  const listed=offers().find(o=>o.p===p),club=G.clubs.findIndex((c,i)=>i&&(c.players||[]).includes(p)),entry=(G.listed||[]).find(l=>l.id===p.id);
@@ -271,9 +271,9 @@ function cardWindow(p){
   const[ask,text,yes]={loan:['Loan out',`${p.name} joins another club until the end of the season. You pay no wage for him while he is away.`,'Loan him out'],
    transfer:['Transfer',`${p.name} is sold at once for ${eur(salePrice(p))}. For offers from other clubs, put him on the transfer list instead.`,`Sell for ${eur(salePrice(p))}`],
    release:['Release',`${p.name} leaves the club for good and you get no fee. This cannot be undone.`,'Release player'],
-   sign:['Sign',`${p.name} joins your youth team for a fee of ${eur(value(p))}.`,`Pay ${eur(value(p))}`]}[cardPop];
+   sign:['Sign',`${p.name} joins your youth team for a fee of ${eur(value(p))}, if he and his club agree.`,`Offer ${eur(value(p))}`]}[cardPop];
   title=`${ask} ${p.name}?`;
-  body=`<p>${text}</p><div class="pacts"><button data-pop="">Cancel</button><button class="${cardPop==='release'?'release':'go'}" data-cardact="${cardPop}">${yes}</button></div>`;
+  body=`<p>${text}</p>${cardPop==='sign'?youthInterestBox(p,signing(p).youth):''}<div class="pacts"><button data-pop="">Cancel</button><button class="${cardPop==='release'?'release':'go'}" data-cardact="${cardPop}">${yes}</button></div>`;
  }
  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="${title}"><div class="phead"><h2>${title}</h2><button data-pop="" aria-label="Close">✕</button></div>${body}</div></div>`;
 }
@@ -303,9 +303,7 @@ function cardAction(kind){
   save();return;
  }
  if(kind==='sign'){
-  const{youth,noSale}=signing(p);if(!youth||noSale)return;
-  const c=G.clubs[youth];book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,youth);
-  send('transfer','Club secretary',`${p.name} joins the youth team`,`${tagName(p)} is now ours.`);
+  const{youth,noSale}=signing(p);if(youth&&!noSale)signYouth(p,youth);
   return;
  }
  if(!canLeave(p))return;

@@ -1,7 +1,7 @@
 // 3D view of the match, drawn with three.js
 const CAMERAS=['TV','Behind goal','Overhead','Close-up'];
 // how sharp the picture is drawn, and how slow the last frames have been
-let sharp=1,slow=0,pace=16,lastDraw=0;
+let sharp=1,slow=0,pace=16,lastDraw=0,owed=0,paintedAt=0,halved=false;
 let camera=0,three=null,figures=[],referees=[],ballMesh,ballRing,focus=0,focusZ=0;
 // PLAYER: a figure as tall as 1.82 m on this rink
 const BALL=.045,PLAYER=.8,U=20,to3=(x,y)=>[(x-W/2)/U,(y-GY)/U];
@@ -27,21 +27,55 @@ function weld(parent,meshes,matrixOf){
   groups.has(k)?groups.get(k).push(m):groups.set(k,[m]);
  }
  for(const list of groups.values()){
-  const{map,side,color}=list[0].material,pos=[],nor=[],uv=[],col=[];
+  const{map,side,color,alphaTest,vertexColors}=list[0].material,tinted=!map||vertexColors;
+  let total=0;for(const m of list)total+=m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count;
+  const pos=new Float32Array(total*3),nor=new Float32Array(total*3),uv=map?new Float32Array(total*2):null,col=tinted?new Float32Array(total*3):null;
+  let v=0;const turn=new THREE.Matrix3();
   for(const m of list){
-   const own=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();own.applyMatrix4(matrixOf(m));
-   const n=own.attributes.position.count,c=m.material.color;
-   for(const v of own.attributes.position.array)pos.push(v);
-   for(const v of own.attributes.normal.array)nor.push(v);
-   if(map)for(const v of own.attributes.uv.array)uv.push(v);else for(let i=0;i<n;i++)col.push(c.r,c.g,c.b);
-   own.dispose();m.geometry.dispose();m.parent.remove(m);
+   const g=m.geometry,index=g.index?.array,P=g.attributes.position.array,N=g.attributes.normal.array,T=map&&g.attributes.uv.array,C=map&&vertexColors&&g.attributes.color.array,c=m.material.color,M=matrixOf(m),e=M.elements,q=turn.getNormalMatrix(M).elements,n=index?index.length:P.length/3;
+   for(let k=0;k<n;k++,v++){
+    const i=index?index[k]:k,x=P[i*3],y=P[i*3+1],z=P[i*3+2],a=N[i*3],b=N[i*3+1],d=N[i*3+2],o=v*3;
+    pos[o]=e[0]*x+e[4]*y+e[8]*z+e[12];pos[o+1]=e[1]*x+e[5]*y+e[9]*z+e[13];pos[o+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+    const nx=q[0]*a+q[3]*b+q[6]*d,ny=q[1]*a+q[4]*b+q[7]*d,nz=q[2]*a+q[5]*b+q[8]*d,l=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+    nor[o]=nx*l;nor[o+1]=ny*l;nor[o+2]=nz*l;
+    if(uv){uv[v*2]=T[i*2];uv[v*2+1]=T[i*2+1];}
+    if(C){col[o]=C[i*3];col[o+1]=C[i*3+1];col[o+2]=C[i*3+2];}else if(col){col[o]=c.r;col[o+1]=c.g;col[o+2]=c.b;}
+   }
+   g.dispose();m.parent.remove(m);
   }
-  const geo=new THREE.BufferGeometry(),attr=(name,data,size)=>geo.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+  const geo=new THREE.BufferGeometry(),attr=(name,data,size)=>geo.setAttribute(name,new THREE.BufferAttribute(data,size));
   attr('position',pos,3);attr('normal',nor,3);
   let mat;
-  if(map){attr('uv',uv,2);mat=new THREE.MeshLambertMaterial({map,color,side});}
+  if(map&&vertexColors){attr('uv',uv,2);attr('color',col,3);mat=list[0].material;}
+  else if(map){attr('uv',uv,2);mat=new THREE.MeshLambertMaterial({map,color,side,alphaTest});}
   else{attr('color',col,3);mat=side===THREE.FrontSide?plainPaint:new THREE.MeshLambertMaterial({vertexColors:true,side});}
   parent.add(new THREE.Mesh(geo,mat));
+ }
+}
+// All the pictures a figure wears (face, hair, shirt, shorts, stick) go side by side on one sheet, and
+// plain colours use a white corner of it. Then everything on a joint can be drawn in one go.
+function atlas(root,scale=1){
+ const meshes=[],maps=new Map();
+ root.traverse(o=>{if(!weldable(o))return;meshes.push(o);const m=o.material.map;if(m&&!maps.has(m))maps.set(m,null);});
+ const most=(LITE?512:768)*scale,W=LITE||scale<1?512:1024,tiles=[...maps.keys()].map(map=>{
+  const i=map.image,k=Math.min(scale,most/i.width);return{map,w:Math.max(8,Math.round(i.width*k)),h:Math.max(8,Math.round(i.height*k))};
+ }).sort((a,b)=>b.h-a.h);
+ // row by row, tallest first, with a gap between them; the white corner comes first
+ let x=16,y=0,row=16;
+ for(const t of tiles){if(x+t.w+4>W){x=0;y+=row+4;row=0;}t.x=x;t.y=y;x+=t.w+4;row=Math.max(row,t.h);maps.set(t.map,t);}
+ const H=y+row,c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,14,14);
+ for(const t of tiles)g.drawImage(t.map.image,t.x,t.y,t.w,t.h);
+ const map=new THREE.CanvasTexture(c);map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+ const mat=new THREE.MeshLambertMaterial({map,vertexColors:true,alphaTest:.4,side:THREE.DoubleSide});
+ for(const m of meshes){
+  const t=m.material.map&&maps.get(m.material.map),n=m.geometry.attributes.position.count,old=m.geometry.attributes.uv,uv=new Float32Array(n*2),col=new Float32Array(n*3),{r,g:gr,b}=m.material.color;
+  for(let i=0;i<n;i++){
+   if(t){uv[i*2]=(t.x+.5+Math.min(1,Math.max(0,old.getX(i)))*(t.w-1))/W;uv[i*2+1]=1-(t.y+.5+(1-Math.min(1,Math.max(0,old.getY(i))))*(t.h-1))/H;}
+   else{uv[i*2]=7/W;uv[i*2+1]=1-7/H;}
+   col[i*3]=r;col[i*3+1]=gr;col[i*3+2]=b;
+  }
+  m.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));m.material=mat;
  }
 }
 // joint by joint, so that legs, arms and heads still move
@@ -73,9 +107,9 @@ function initView(){
  if(typeof THREE==='undefined')return false;
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});}catch(e){return false;}
- renderer.setPixelRatio(sharp=Math.min(1.5,devicePixelRatio||1));
+ renderer.setPixelRatio(sharp=LITE?Math.min(2.5,devicePixelRatio||1):Math.min(2,Math.max(1.6,devicePixelRatio||1)));
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1018);
- scene.add(new THREE.HemisphereLight(0xffffff,0x304050,.75));
+ scene.add(new THREE.HemisphereLight(0xffffff,0x6b7683,.75));
  const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(8,30,14);scene.add(sun);
  ballMesh=add(scene,new THREE.SphereGeometry(BALL,14,10),new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xaaaaaa}),0,BALL,0);
  // a small ring on the floor makes the ball easy to find
@@ -85,6 +119,14 @@ function initView(){
  referees=[];
  return true;
 }
+// one texture for each painted cloth, shared by everyone who wears it
+const CLOTHS=new WeakMap();
+function clothTexture(c,back){
+ if(!CLOTHS.has(c)){const g=c.getContext('2d');g.globalCompositeOperation='destination-over';g.fillStyle=back;g.fillRect(0,0,c.width,c.height);const map=new THREE.CanvasTexture(c);map.anisotropy=4;CLOTHS.set(c,map);}
+ return CLOTHS.get(c);
+}
+// shoes: the upper and the sole
+const SHOES=[[0xf4f6f8,0xe0402f],[0x1fa3c9,0xf4f6f8],[0x1c232c,0xc8f03a],[0x23408f,0xf4f6f8],[0x2a2f3d,0xff6a2b],[0xf4f6f8,0x2a6fd0]];
 function figure(p){
  const root=new THREE.Group();
  const kit=kitFor(p),shirt=soft(kit.body);
@@ -92,12 +134,16 @@ function figure(p){
  let jersey=shirt;
  if(kit.canvas){const map=new THREE.CanvasTexture(kit.canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
  const look={side:p.hand==='R'?1:-1,seed:nameHash(p.name),jersey,sleeve:soft(kit.sleeve),shorts:soft(kit.shorts),
-  socks:soft(p.gk?kit.shorts:kit.body,.95),shoes:soft(0x1c232c,.45),helmet:soft(kit.body,.3),pad:soft(0x2b313c),glove:soft(0x1c232c,.6)};
- const h=human({pose:p.gk?'keeper':'stick',...look});
+  socks:soft(p.gk?kit.shorts:0xf4f6f8,.95),shoes:soft(SHOES[nameHash(p.name)%SHOES.length][0],.5),sole:soft(SHOES[nameHash(p.name)%SHOES.length][1],.6),helmet:soft([0xf4f6f8,0x1b1e24,kit.body][nameHash(p.name)%3],.3),pad:soft(0x2b313c),glove:soft(0x1c232c,.6)};
+ const side=matchKits.sides[p.t],wear=WEAR[side.name]?.[p.gk?'Goalie':side.label]||{};
+ for(const key of['shoulder','socks','helmet','glove','stripe'])if(wear[key])look[key]=soft(wear[key],.8);
+ if(wear.cuff)look.cuff=wear.cuff.map(c=>soft(c,.8));
+ if(!p.gk&&kit.legs)look.legCloth=kit.legs.map(c=>soft(0xffffff,.85,clothTexture(c,kit.shorts)));
+ const h=human({pose:p.sitting?'keepersit':p.gk?'keeper':'stick',...look});
  const body=h.body;root.add(body);body.scale.setScalar(PLAYER);
  // the goalkeeper also has a standing self, for when he has the ball in his hands
  let up=null;
- if(p.gk){const standing=human({pose:'keeperup',...look});up=standing;up.body.scale.setScalar(PLAYER);up.body.visible=false;root.add(up.body);}
+ if(p.gk&&!p.sitting){const standing=human({pose:'keeperup',...look});up=standing;up.body.scale.setScalar(PLAYER);up.body.visible=false;root.add(up.body);}
  const tag=texture(256,64,g=>{
   g.font='600 34px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.lineWidth=7;g.strokeStyle='#0b1420';const w=p.name.split(' '),n=w[0]+' '+w.pop();g.strokeText(n,128,32);g.fillStyle='#fff';g.fillText(n,128,32);
@@ -109,7 +155,7 @@ function figure(p){
  three.players.add(root);
  // turn first, then lean and dive in the player's own directions
  body.rotation.order='YXZ';
- weldModel(root);blob(root);
+ atlas(root);weldModel(root);blob(root);
  return{id:p.id,worn:kitVersion,root,label,body,up,upper:h.upper,legs:h.legs,knees:h.knees,limbs:h.limbs,stick:h.swing,hold:h.hold,poses:h.poses,side:p.hand==='R'?1:-1,neck:h.neck,turn:0,lean:0,dive:0,high:0,jump:0,angle:p.t?Math.PI:0,stride:0};
 }
 // two referees in one colour, the one that differs most from every shirt on the floor
@@ -148,7 +194,7 @@ function referee(side){
  if(canvas){const map=new THREE.CanvasTexture(canvas);map.anisotropy=4;jersey=soft(0xffffff,.82,map);}
  const h=human({pose:'stand',seed:side>0?913:5311,jersey,sleeve:shirt,shorts:black,socks:black,shoes:black,signals:true});
  h.body.scale.setScalar(PLAYER);root.add(h.body);h.upper.rotation.z=0;
- weldModel(root);blob(root);
+ atlas(root);weldModel(root);blob(root);
  three.scene.add(root);return{root,side,legs:h.legs,knees:h.knees,arms:h.limbs.arms,worn:kitVersion,x:side*7,z:side*10.6,stride:0,out:false,wait:0,hit:null};
 }
 // the two referees move with the play along the whole floor, always diagonally across from each other.
@@ -213,14 +259,37 @@ function moveReferees(dt,bx,bz){
  });
 }
 // every player's model is built once a match: building it anew at each line change made the picture stall
-const made=new Map(),figureKey=p=>[p.id,p.t,p.gk?1:0,p.num,kitVersion].join('|');
+const made=new Map(),manKey=p=>[p.t,p.gk?1:0,p.name,p.num,p.sitting?'sits':''].join('|'),figureKey=p=>manKey(p)+'|'+kitVersion+(shirtReady(p)?'|own':'');
+// a model nobody will need again
+const scrap=f=>{three.players.remove(f.root);disposeAll(f.root);made.delete(f.key);};
 function figureFor(p){
  const k=figureKey(p);
- if(!made.has(k))made.set(k,Object.assign(figure(p),{key:k}));
+ if(!made.has(k))made.set(k,Object.assign(figure(p),{key:k,man:manKey(p)}));
  return made.get(k);
+}
+// The rest of the two teams is made ready while the ball is not in play, or one man at a time every
+// now and then, so that nothing has to be built when a line comes over the boards.
+let toBuild=[],builtFor=-1;
+function buildAhead(){
+ const now=performance.now();
+ if(builtFor!==kitVersion){
+  builtFor=kitVersion;const on=players.find(p=>!p.gk);
+  toBuild=lineups.flatMap((l,t)=>l.slice(0,15).filter(Boolean).map(p=>({...on,...p,t,gk:0})));paintedAt=now+400;
+  for(const f of[...made.values()])if(!f.key.replace('|own','').endsWith('|'+kitVersion)&&!figures.includes(f))scrap(f);
+ }
+ if(!toBuild.length||now-paintedAt<(state==='play'?700:60))return;
+ // first his shirt is drawn, which takes a moment, and then he is built once, wearing it
+ let p,tries=toBuild.length;
+ while(tries--&&(p=toBuild.shift())){
+  if(made.has(figureKey(p)))continue;
+  if(shirtReady(p)){three.players.remove(figureFor(p).root);break;}
+  kitFor(p);toBuild.push(p);
+ }
+ paintedAt=performance.now();
 }
 function startView(level,club,venue){
  const ok=initView();
+ if(ok){tidyFaces();builtFor=-1;}
  $('stage').classList.toggle('flat',!ok);
  if(!ok){$('banner').textContent='3D graphics could not start. Use Skip to result.';$('banner').className='show';return;}
  buildArena(three.scene,level,club,venue,matchKits.sides.map(s=>s.out.body));
@@ -230,7 +299,7 @@ function startView(level,club,venue){
  figures=players.map(figureFor);for(const f of figures)three.players.add(f.root);focus=0;focusZ=0;
  for(const r of referees){disposeAll(r.root);three.scene.remove(r.root);}
  referees=[-1,1].map(referee);
- crewOut=[];benchShirts=0;
+ crewOut=[];benchShirts=0;keeperOut=[];
 }
 // the rest of the team comes off the bench for a goal, with models of its own on the floor
 let crewOut=[],benchShirts=0;
@@ -239,7 +308,7 @@ function benchParty(pose){
  // new shirts: the bench changes too
  if(rows.length&&benchShirts!==kitVersion){
   benchShirts=kitVersion;
-  rows.forEach((row,t)=>{row.userData.seat(matchKits.sides[t].out.body);weldScenery(row);});
+  rows.forEach((row,t)=>{row.userData.seat(matchKits.sides[t].out.body,kitFor({...lineups[t][15],t,gk:true}).body);});
   arena.userData.dress?.();
  }
  const up=!replay&&partying()&&!!party;
@@ -252,6 +321,23 @@ function benchParty(pose){
  }):[];
  for(const f of crewOut)if(!crew.includes(f)){f.label.visible=true;if(!figures.includes(f))three.players.remove(f.root);}
  crewOut=crew;
+}
+// a goalkeeper taken off for an extra skater sits on his team's bench until he goes back
+let keeperOut=[];
+function pulledKeepers(){
+ const rows=arena.userData.benches||[];
+ for(let t=0;t<2;t++){
+  const man=!players.some(p=>p.t===t&&p.gk)&&rows[t]&&lineups[t]?.[15];
+  const f=man?figureFor({...man,t,i:5,gk:true,sitting:true}):null,old=keeperOut[t];
+  if(old&&old!==f)three.players.remove(old.root);
+  if(f){
+   // at the outer end of the bench, in line with the others
+   const{z}=rows[t].userData;
+   f.root.position.set(rows[t].userData.pulled,0,z);f.body.rotation.y=-Math.PI/2;f.label.position.y=2.3;
+   if(!f.root.parent)three.players.add(f.root);
+  }
+  keeperOut[t]=f;
+ }
 }
 // the hall gets to its feet when the home side scores
 function cheerCrowd(dt){
@@ -268,11 +354,18 @@ function cheerCrowd(dt){
 function keepSmooth(){
  const now=performance.now(),gap=now-lastDraw;lastDraw=now;
  if(gap>200)return;
- pace+=(gap-pace)*.05;slow=pace>24?slow+1:0;
- if(slow>90&&sharp>.6){sharp=Math.max(.6,sharp-.2);three.renderer.setPixelRatio(sharp);three.renderer.setSize($('c').clientWidth,$('c').clientHeight,false);slow=0;pace=16;}
+ pace+=(gap-pace)*.05;slow=pace>(halved?44:LITE?21:24)?slow+1:0;
+ if(LITE&&!halved&&slow>75){halved=true;slow=0;pace=33;return;}
+ const least=LITE?1.5:Math.min(1,devicePixelRatio||1);
+ if(slow>90&&sharp>least){sharp=Math.max(least,sharp-.2);three.renderer.setPixelRatio(sharp);three.renderer.setSize($('c').clientWidth,$('c').clientHeight,false);slow=0;pace=16;}
 }
 function drawView(dt){
  if(!three)return;
+ buildAhead();
+ // a phone that cannot keep up sixty frames a second draws thirty even ones instead
+ owed+=dt;
+ if(halved&&performance.now()-lastDraw<30)return;
+ dt=owed;owed=0;
  const moving=state==='play'||state==='shot'||state==='timeout'||partying();
  const pose=(p,f)=>{
   const[x,z]=to3(p.x,p.y),v=moving?Math.hypot(p.vx,p.vy):0;
@@ -292,6 +385,8 @@ function drawView(dt){
   if(p.kick>0){f.legs[0].rotation.z=1.05;f.knees[0].rotation.z=-.25;}
   // lean into a sprint, bob with each stride
   f.lean+=((p.gk?0:-Math.min(.26,v/900))-f.lean)*Math.min(1,dt*8);f.body.rotation.z=f.lean;
+  // he leans into the curve he is running
+  if(!p.gk){const into=v>70?clamp(-diff*Math.min(1,dt*12)/Math.max(dt,.004)*v/1500,-.3,.3):0;f.bank=(f.bank||0)+(into-(f.bank||0))*Math.min(1,dt*6);f.body.rotation.order='YXZ';f.body.rotation.x=f.bank;}
   f.body.position.y=PLAYER*Math.abs(Math.cos(f.stride))*Math.min(.09,v/2500);
   // with the ball he lifts his head and looks from one side to the other
   if(f.neck){
@@ -300,7 +395,7 @@ function drawView(dt){
    // past the stands he looks up at them
    if(p.pump&&partying()){const d=Math.PI/2-f.angle;turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.2,1.2);}
    f.neck.rotation.y+=(turn-f.neck.rotation.y)*Math.min(1,dt*9*Math.max(1,speed));
-   f.neck.rotation.z=p.sad&&partying()?-.55:0;
+   f.neck.rotation.z=p.sad&&partying()?-.55:f.neck.userData.tilt||0;
   }
   // the stick sweeps through a pass or a shot
   if(f.stick){
@@ -323,7 +418,7 @@ function drawView(dt){
   if(!p.gk){
    const dk=p.deke&&ball.owner===p?p.deke.lean*(p.t?-1:1):0;
    f.sway=(f.sway||0)+(dk-(f.sway||0))*Math.min(1,dt*11*Math.max(1,speed));
-   f.body.rotation.x=f.sway*.09;
+   f.body.rotation.x=(f.bank||0)+f.sway*.09;
    if(dk)f.knees.forEach((k,n)=>{if((n?-1:1)*f.sway>0)k.rotation.z-=Math.abs(f.sway)*.15;});
   }
   // the goalkeeper throws himself towards a shot coming his way
@@ -371,7 +466,7 @@ function drawView(dt){
    f.up.legs.forEach((leg,k)=>{const s=k?-1:1,go=running?lift:0;leg.rotation.z=.35+swing*s*go;f.up.knees[k].rotation.z=-.7-Math.max(0,Math.cos(f.stride)*s)*.9*go;
     // standing tall in the line after a goal
     if(upright&&!running){leg.rotation.z=.04;f.up.knees[k].rotation.z=-.08;}});
-   if(partying()&&p.sad){if(f.upper)f.upper.rotation.z=-.34;if(f.neck)f.neck.rotation.z=-.5;}else if(f.neck)f.neck.rotation.z=0;
+   if(partying()&&p.sad){if(f.upper)f.upper.rotation.z=-.34;if(f.neck)f.neck.rotation.z=-.5;}else if(f.neck)f.neck.rotation.z=f.neck.userData.tilt||0;
    if(running){f.body.position.set(0,0,0);f.up.body.position.y=PLAYER*Math.abs(Math.cos(f.stride))*Math.min(.09,v/2500);}else f.up.body.position.y=0;
    f.body.visible=!stands;f.up.body.visible=stands;f.label.position.y=stands?2.9:2.3;f.up.body.rotation.y=f.angle;
    const offer=!!p.pose&&!running;
@@ -379,18 +474,21 @@ function drawView(dt){
    f.up.poses.throw.visible=!running&&!offer&&p.swing>0;f.up.poses.run.visible=!!running||upright&&!offer;f.up.poses.hold.visible=!running&&!upright&&!offer&&!(p.swing>0);
   }
  };
+ let rebuilt=0;
  players.forEach((p,i)=>{
-  // a line change brings a new player to this place
-  if(figures[i].key!==figureKey(p)){
+  // a line change brings a new player to this place; when only the shirt is new, one man a frame changes
+  if(figures[i].key!==figureKey(p)&&(figures[i].man!==manKey(p)||!rebuilt++)){
    const old=figures[i];
    // the model may already be in use in another place
    if(!figures.some((f,j)=>j!==i&&f===old))three.players.remove(old.root);
    const next=figures[i]=Object.assign(figureFor(p),{angle:old.angle,stride:old.stride,lean:old.lean,dive:old.dive,high:old.high,jump:old.jump});
    three.players.add(next.root);
+   if(old.man===next.man&&old!==next&&!figures.includes(old))scrap(old);
   }
   pose(p,figures[i]);
  });
  benchParty(pose);
+ pulledKeepers();
  const[bx,bz]=to3(ball.x,ball.y);ballMesh.position.set(bx,BALL+(ball.h||0),bz);
  // a ball being carried lies on the blade of the stick
  const carrier=figures[players.indexOf(ball.owner)];
@@ -424,16 +522,19 @@ function drawView(dt){
  // narrow screens need a wider angle to keep the play in frame
  const fov=Math.max(38,2*Math.atan(.62/cam.aspect)*180/Math.PI);
  if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix();}
- if(atFans){const k=Math.max(1,1.6/cam.aspect);cam.position.set(focus*.82,7.5*k,focusZ+13*k);cam.lookAt(focus,1.3,focusZ-1);}
- else if(lined){const k=Math.max(1,1.7/cam.aspect);cam.position.set(focus*.96,10.5*k,focusZ+15.5*k);cam.lookAt(focus,.6,focusZ+.6);}
+ // in a hall seen from the bench side everything is mirrored from one side of the floor to the other
+ const flip=arena.userData.flip?-1:1,fz=focusZ*flip,bb=bz*flip,aim=(from,to)=>{cam.position.set(from[0],from[1],from[2]*flip);cam.lookAt(to[0],to[1],to[2]*flip);};
+ if(atFans){const k=Math.max(1,1.6/cam.aspect);aim([focus*.82,7.5*k,fz+13*k],[focus,1.3,fz-1]);}
+ else if(lined){const k=Math.max(1,1.7/cam.aspect);aim([focus*.96,10.5*k,fz+15.5*k],[focus,.6,fz+.6]);}
  else if(star){
   // a low camera that closes in and drifts round the huddle
   const near=Math.min(1,party.t/2.4);
-  cam.position.set(focus*.92-party.side*(1-near)*3,6.2-near*1.8,focusZ+11.5-near*3);cam.lookAt(focus,1.2,focusZ);
+  aim([focus*.92-party.side*(1-near)*3,6.2-near*1.8,fz+11.5-near*3],[focus,1.2,fz]);
  }
- else if(camera===0){cam.position.set(focus*.75,14.5,22.8+focusZ*.25);cam.lookAt(focus*.85,0,.6+focusZ*.35);}
- else if(camera===1){cam.position.set(-38+focus*.35,13,0);cam.lookAt(focus*.5+4,0,bz*.2);}
- else if(camera===3){cam.position.set(focus,5.2,bz*.5+10.5);cam.lookAt(focus,1.3,bz*.6);}
- else{const k=Math.max(1,1.75/cam.aspect);cam.position.set(0,44*k,6);cam.lookAt(0,0,.5);}
+ else if(camera===0){aim([focus*.75,14.5,22.8+fz*.25],[focus*.85,0,.6+fz*.35]);}
+ else if(camera===1){aim([-38+focus*.35,13,0],[focus*.5+4,0,bb*.2]);}
+ else if(camera===3){aim([focus,5.2,bb*.5+10.5],[focus,1.3,bb*.6]);}
+ else{const k=Math.max(1,1.75/cam.aspect);aim([0,44*k,6],[0,0,.5]);}
+ for(const r of arena.userData.roofs||[])r.roof.visible=camera!==0&&cam.position.y<r.low;
  renderer.render(scene,cam);
 }

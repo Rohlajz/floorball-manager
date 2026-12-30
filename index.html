@@ -32,9 +32,10 @@ small{opacity:.7}
 .name{background:none;color:inherit;padding:0;text-decoration:underline;font-weight:inherit}
 .shade{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px;z-index:5}
 .player{background:#1f3044;border-radius:12px;padding:16px 20px;width:min(360px,100%);max-height:100%;overflow:auto}
-.bubbles{width:min(694px,100%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-height:100%;overflow:auto}
+.bubbles{width:min(930px,100%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-height:100%;overflow:auto}
 .bubble{box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 16px;width:min(280px,100%);box-shadow:0 18px 50px #000a}
-.bubble+.bubble{width:min(400px,100%)}
+.bubble+.bubble{width:min(400px,100%)}.bubble+.bubble.ages{width:min(220px,100%)}
+@media(max-width:600px){.bubbles.deep>.bubble:first-child{display:none}.bubble+.bubble.ages{width:100%}.bubble+.bubble{width:100%}}
 .bhead{display:flex;justify-content:space-between;align-items:center;min-height:34px}.bhead h2{margin:0;font-size:17px}
 .bubble>button{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.bubble>button small{display:block;font-weight:400}
 .bubble .tier{margin-top:8px}.bubble .tier>div{padding:0!important}
@@ -108,6 +109,8 @@ summary{cursor:pointer;padding:7px 0;font-weight:700}
 #match{display:none;user-select:none;-webkit-user-select:none}
 #stage{position:relative;aspect-ratio:16/9;max-height:72vh;width:100%;border-radius:14px;overflow:hidden;background:#0a1018}
 #c{display:block;width:100%;height:100%}
+#loading{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0a1018;color:#fff;font-weight:800}
+#loading[hidden]{display:none}
 .glass{background:#0b1420d9;border:1px solid #ffffff1f;border-radius:10px}
 #board{position:absolute;top:8px;left:8px;display:flex;align-items:flex-start;gap:4px;max-width:calc(100% - 16px);pointer-events:none}
 #board .score{flex:none;overflow:hidden}
@@ -135,6 +138,7 @@ i.t1{background:var(--t1,#e5342b)}
 #ctrl button.on{background:#ffc400;color:#14202e}
 #ctrl button:disabled{opacity:.4;cursor:not-allowed}
 #speed{display:inline-flex;gap:2px}
+#sideask{position:fixed;width:min(420px,calc(100% - 28px));box-sizing:border-box;padding:18px 20px;background:#101b29;border:1px solid #ffffff33;border-radius:14px;color:#eef3f8;text-align:center}#sideask::backdrop{background:#050a10b3}#sideask [data-take]{display:block;width:100%;margin-top:10px;padding:12px}#sideask [data-take] small{display:block;font-weight:400;opacity:.8}#sideask .close{float:right}
 #plans:empty{display:none}
 #hurt:empty{display:none}#hurt{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#050a10b3}#hurt .window{width:min(460px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:18px 20px;background:#101b29;border:1px solid #e64a4a;border-radius:14px;text-align:center;color:#eef3f8}#hurt .row{justify-content:center}.card.doctor p{margin:4px 0}
 .asks.lastoffer{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-top:8px}.asks.lastoffer>div{background:none;border:1px solid var(--line);padding:6px 10px}.asks.lastoffer b{font-size:14px}.asks.lastoffer b small{display:inline;font-weight:400}.tfield .change{display:block;margin-top:2px}.change b.up{color:var(--accent)}.change b.down{color:#6fd39a}
@@ -495,6 +499,7 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="match">
  <div id="stage">
   <canvas id="c"></canvas>
+  <div id="loading" hidden>Loading logos and kits…</div>
   <div id="board"><div class="score glass"><div class="row" id="row0"></div><div class="row" id="row1"></div><div id="clock"></div></div><div class="sides"><div class="side" id="side0"></div><div class="side" id="side1"></div></div></div>
   <div id="banner"></div>
   <div id="rtag">REPLAY</div>
@@ -510,32 +515,32 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="report"></div>
 <script>(()=>{let box,n=0;const say=m=>{if(n++>7)return;if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7a1620;color:#fff;font:14px/1.5 monospace;padding:12px 14px;border-radius:10px;white-space:pre-wrap';box.textContent='The game hit a problem:';(document.body||document.documentElement).appendChild(box);}box.textContent+='\n'+m;};const file=u=>String(u||'').split('/').pop().split('?')[0];addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')say('File did not load: '+file(t.src));else if(t===window)say(e.message+'  ('+file(e.filename)+', line '+e.lineno+')');},true);})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-30.0355"></script>
-<script src="celebrate.js?v=2026-12-30.0355"></script>
-<script src="view3d.js?v=2026-12-30.0355"></script>
-<script src="figures.js?v=2026-12-30.0355"></script>
-<script src="arena.js?v=2026-12-30.0355"></script>
-<script src="crest.js?v=2026-12-30.0355"></script><script src="teams.js?v=2026-12-30.0355"></script><script src="halls.js?v=2026-12-30.0355"></script><script src="hall3d.js?v=2026-12-30.0355"></script>
-<script src="squad.js?v=2026-12-30.0355"></script>
-<script src="tactics.js?v=2026-12-30.0355"></script>
-<script src="special.js?v=2026-12-30.0355"></script>
-<script src="matchkit.js?v=2026-12-30.0355"></script>
-<script src="numbers.js?v=2026-12-30.0355"></script>
-<script src="youth.js?v=2026-12-30.0355"></script>
-<script src="juniors.js?v=2026-12-30.0355"></script>
-<script src="league.js?v=2026-12-30.0355"></script>
-<script src="playoffs.js?v=2026-12-30.0355"></script>
-<script src="cup.js?v=2026-12-30.0355"></script>
-<script src="bracket.js?v=2026-12-30.0355"></script>
-<script src="finance.js?v=2026-12-30.0355"></script><script src="market.js?v=2026-12-30.0355"></script><script src="negotiate.js?v=2026-12-30.0355"></script><script src="facilities.js?v=2026-12-30.0355"></script><script src="rosters.js?v=2026-12-30.0355"></script><script src="card.js?v=2026-12-30.0355"></script><script src="inbox.js?v=2026-12-30.0355"></script><script src="pages.js?v=2026-12-30.0355"></script><script src="xlsx.js?v=2026-12-30.0355"></script><script src="faces.js?v=2026-12-30.0355"></script><script src="settings.js?v=2026-12-30.0355"></script><script src="ratings.js?v=2026-12-30.0355"></script><script src="results.js?v=2026-12-30.0355"></script><script src="setup.js?v=2026-12-30.0355"></script><script src="staff.js?v=2026-12-30.0355"></script><script src="sponsors.js?v=2026-12-30.0355"></script><script src="overview.js?v=2026-12-30.0355"></script><script src="scouting.js?v=2026-12-30.0355"></script><script src="hall.js?v=2026-12-30.0355"></script><script src="contracts.js?v=2026-12-30.0355"></script><script src="deals.js?v=2026-12-30.0355"></script><script src="goals.js?v=2026-12-30.0355"></script><script src="staffdeals.js?v=2026-12-30.0355"></script><script src="replay.js?v=2026-12-30.0355"></script><script src="training.js?v=2026-12-30.0355"></script>
-<script src="health.js?v=2026-12-30.0355"></script>
-<script src="news.js?v=2026-12-30.0355"></script>
-<script src="timing.js?v=2026-12-30.0355"></script>
-<script src="sidematch.js?v=2026-12-30.0355"></script>
-<script src="injury.js?v=2026-12-30.0355"></script>
-<script src="precontract.js?v=2026-12-30.0355"></script>
-<script src="club.js?v=2026-12-30.0355"></script>
-<script src="i18n.js?v=2026-12-30.0355"></script>
-<script src="update.js?v=2026-12-30.0355"></script>
+<script src="engine.js?v=2026-12-31.0035"></script>
+<script src="celebrate.js?v=2026-12-31.0035"></script>
+<script src="view3d.js?v=2026-12-31.0035"></script>
+<script src="figures.js?v=2026-12-31.0035"></script>
+<script src="arena.js?v=2026-12-31.0035"></script>
+<script src="crest.js?v=2026-12-31.0035"></script><script src="teams.js?v=2026-12-31.0035"></script><script src="halls.js?v=2026-12-31.0035"></script><script src="hall3d.js?v=2026-12-31.0035"></script>
+<script src="squad.js?v=2026-12-31.0035"></script>
+<script src="tactics.js?v=2026-12-31.0035"></script>
+<script src="special.js?v=2026-12-31.0035"></script>
+<script src="kitfonts.js?v=2026-12-31.0035"></script><script src="matchkit.js?v=2026-12-31.0035"></script>
+<script src="numbers.js?v=2026-12-31.0035"></script>
+<script src="youth.js?v=2026-12-31.0035"></script>
+<script src="juniors.js?v=2026-12-31.0035"></script>
+<script src="league.js?v=2026-12-31.0035"></script>
+<script src="playoffs.js?v=2026-12-31.0035"></script>
+<script src="cup.js?v=2026-12-31.0035"></script>
+<script src="bracket.js?v=2026-12-31.0035"></script>
+<script src="finance.js?v=2026-12-31.0035"></script><script src="market.js?v=2026-12-31.0035"></script><script src="negotiate.js?v=2026-12-31.0035"></script><script src="facilities.js?v=2026-12-31.0035"></script><script src="rosters.js?v=2026-12-31.0035"></script><script src="card.js?v=2026-12-31.0035"></script><script src="inbox.js?v=2026-12-31.0035"></script><script src="pages.js?v=2026-12-31.0035"></script><script src="xlsx.js?v=2026-12-31.0035"></script><script src="faces.js?v=2026-12-31.0035"></script><script src="settings.js?v=2026-12-31.0035"></script><script src="ratings.js?v=2026-12-31.0035"></script><script src="results.js?v=2026-12-31.0035"></script><script src="setup.js?v=2026-12-31.0035"></script><script src="staff.js?v=2026-12-31.0035"></script><script src="sponsors.js?v=2026-12-31.0035"></script><script src="overview.js?v=2026-12-31.0035"></script><script src="scouting.js?v=2026-12-31.0035"></script><script src="hall.js?v=2026-12-31.0035"></script><script src="contracts.js?v=2026-12-31.0035"></script><script src="deals.js?v=2026-12-31.0035"></script><script src="goals.js?v=2026-12-31.0035"></script><script src="staffdeals.js?v=2026-12-31.0035"></script><script src="replay.js?v=2026-12-31.0035"></script><script src="training.js?v=2026-12-31.0035"></script>
+<script src="health.js?v=2026-12-31.0035"></script>
+<script src="news.js?v=2026-12-31.0035"></script>
+<script src="timing.js?v=2026-12-31.0035"></script>
+<script src="sidematch.js?v=2026-12-31.0035"></script>
+<script src="injury.js?v=2026-12-31.0035"></script>
+<script src="precontract.js?v=2026-12-31.0035"></script>
+<script src="club.js?v=2026-12-31.0035"></script>
+<script src="i18n.js?v=2026-12-31.0035"></script>
+<script src="update.js?v=2026-12-31.0035"></script>
 </body>
 </html>

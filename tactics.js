@@ -30,14 +30,16 @@ function addLineTactics(){if(!Array.isArray(G.tactics))G.tactics=[0,1,2].map(()=
  // a formation that is no longer in the game becomes the balanced one
  for(const t of G.tactics)if(!FORMATIONS[t.formation])t.formation='2-1-2';}
 const planText=l=>Object.keys(TACTIC).map(k=>G.tactics[l][k]).join(' · ');
-const pickList=(l,k)=>`<select data-line="${l}" data-k="${k}">${Object.keys(TACTIC[k][1]).map(v=>`<option${G.tactics[l][k]===v?' selected':''}>${v}</option>`).join('')}</select>`;
+// the plan being edited: your first team's, or that of the older team you are managing just now
+const planSheet=()=>sideNow?.manage?G.sideTactics[sideNow.kind]:G.tactics;
+const pickList=(l,k,kind)=>`<select data-line="${l}" data-k="${k}"${kind?` data-team="${kind}"`:''}>${Object.keys(TACTIC[k][1]).map(v=>`<option${(kind?sidePlans(kind):planSheet())[l][k]===v?' selected':''}>${v}</option>`).join('')}</select>`;
 // where the five stand with the ball at the middle, attacking to the right
 function planBoard(t){
  const dots=FORMATIONS[t.formation].map((s,i)=>{const x=GX[0]+s[0]+MENTALITY[t.mentality],y=GY+s[1];
   return`<circle cx="${x}" cy="${y}" r="34"/><text x="${x}" y="${y+11}">${POS[i]}</text>`;}).join('');
  return`<svg class="board" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t.formation}, ${t.mentality}"><rect class="rink" x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" rx="${RC}"/><path d="M${W/2} ${M}V${H-M}"/>${GX.map((x,i)=>`<rect class="goal" x="${i?x:x-GD}" y="${GY-GW}" width="${GD}" height="${2*GW}"/>`).join('')}${dots}</svg>`;
 }
-const tacticsScreen=()=>`<small>Each line plays its own way while it is on the floor. The board shows where it stands, attacking to the right.</small><div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(G.tactics[l])}${Object.entries(TACTIC).map(([k,[label,how]])=>`<label class="plan"><span>${label}</span>${pickList(l,k)}</label><small>${how[G.tactics[l][k]]}</small>${sidesText(k,G.tactics[l][k])}`).join('')}</div>`).join('')}</div>`;
+const tacticsScreen=(kind,sheet=kind?sidePlans(kind):G.tactics)=>`<small>Each line plays its own way while it is on the floor. The board shows where it stands, attacking to the right.</small><div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(sheet[l])}${Object.entries(TACTIC).map(([k,[label,how]])=>`<label class="plan"><span>${label}</span>${pickList(l,k,kind)}</label><small>${how[sheet[l][k]]}</small>${sidesText(k,sheet[l][k])}`).join('')}</div>`).join('')}</div>`;
 function bindPlans(root,after){
- root.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{G.tactics[+s.dataset.line][s.dataset.k]=s.value;save();after(s);});
+ root.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{(s.dataset.team?sidePlans(s.dataset.team):planSheet())[+s.dataset.line][s.dataset.k]=s.value;save();after(s);});
 }

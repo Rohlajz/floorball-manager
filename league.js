@@ -121,6 +121,7 @@ function newDay(){
  cupCatchUp();
  // yesterday's B and youth matches that you did not watch are played
  sidePass(G.date);
+ if(G.jr)jrAdvance();
  playoffDay();
  dailyMail();
  preDay();
@@ -211,7 +212,7 @@ function nextGames(i){
  const s=G.po&&!G.po.done&&G.po.stages.length?currentStage().find(s=>!over(s)&&(s.a===i||s.b===i)):null;
  if(s&&rows.length<5){const higher=s.a===i;rows.push({opp:higher?s.b:s.a,home:!!PATTERN[s.type][s.wa+s.wb]===higher,label:s.name,date:seriesDate(s)});}
   const cup=G.cup;
- if(cup&&cup.season===G.season&&cup.slot<=CUP_FINAL){const m=cup.games[cup.slot].find(m=>(m.a===i||m.b===i)&&m.x===undefined);
+ if(cup&&cup.season===G.season&&cup.slot<=CUP_FINAL){const m=cup.games[cup.slot]?.find(m=>(m.a===i||m.b===i)&&m.x===undefined);
   if(m)rows.push({opp:m.a===i?m.b:m.a,home:m.a===i,label:'Czech Cup · '+CUP_ROUNDS[cup.slot][0],date:cupDate(cup.slot)});}
  return rows.sort((a,b)=>a.date-b.date).slice(0,5);
 }

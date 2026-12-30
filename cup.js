@@ -18,7 +18,9 @@ const cupRank=list=>{const r=new Map(list.map(i=>[i,clubRating(i)]));return[...l
 const cupTie=(a,b)=>{const swap=tierOf(a)===tierOf(b)?clubRating(a)>clubRating(b):tierOf(a)<tierOf(b);return{a:swap?b:a,b:swap?a:b};};
 const pairUp=list=>{const s=shuffled(list);return Array.from({length:s.length/2},(_,i)=>cupTie(s[2*i],s[2*i+1]));};
 function cupStart(){
- const all=cupRank(G.clubs.map((_,i)=>i).filter(i=>G.clubs[i].div!=='REG'));
+ // B teams may not enter; their places go to the best regional clubs
+ const ids=G.clubs.map((_,i)=>i),senior=ids.filter(i=>G.clubs[i].div!=='REG'),entered=senior.filter(i=>!isB(G.clubs[i]));
+ const all=cupRank([...entered,...cupRank(ids.filter(i=>G.clubs[i].div==='REG'&&!isB(G.clubs[i]))).slice(0,senior.length-entered.length)]);
  // six of the best enter late; the other eight of the Superliga play in the top part with eight drawn clubs
  const late=all.slice(0,6),elite=all.slice(6,14),drawn=shuffled(all.filter(i=>tierOf(i)===2||tierOf(i)===3)).slice(0,8);
  const top=shuffled([...elite,...drawn]),open=all.filter(i=>!late.includes(i)&&!top.includes(i));
@@ -41,8 +43,8 @@ const cupWinner=m=>m.x>m.y?m.a:m.b;
 function cupDraw(slot){
  const c=G.cup,won=()=>c.games[slot-1].map(cupWinner),places=(top,...ranks)=>c.groups.flatMap((g,n)=>!!g.top===top?ranks.map(r=>cupTable(n)[r].i):[]);
  if(slot===3){
-  // 32 from the open groups join the seeded clubs; the strongest get a free round so that 40 remain
-  const field=cupRank([...places(false,0,1),...c.seeded]);return pairUp(field.slice(field.length-36));
+  // 32 from the open groups join the seeded clubs; the strongest get a free round so that 40 remain, however many clubs entered
+  const field=cupRank([...places(false,0,1),...c.seeded]);return pairUp(field.slice(field.length-2*Math.max(0,field.length-40)));
  }
  if(slot===4){
   const played=c.games[3].flatMap(m=>[m.a,m.b]),byes=[...places(false,0,1),...c.seeded].filter(i=>!played.includes(i));
@@ -89,18 +91,20 @@ function cupResolve(){
 // rounds whose day has gone by are played
 function cupCatchUp(){const c=G.cup;while(c&&c.season===G.season&&c.slot<=CUP_FINAL&&cupDate(c.slot)<today())cupResolve();}
 function cupEnsure(){
- if(G.cup&&G.cup.season===G.season)return;
+ // a cup not yet started that still has B teams in it is drawn again
+ const redraw=c=>c.slot===0&&c.games[0].every(m=>m.x===undefined)&&[...c.groups.flatMap(g=>g.ids),...c.seeded,...c.late].some(i=>isB(G.clubs[i]));
+ if(G.cup&&G.cup.season===G.season&&!redraw(G.cup))return;
  initInbox();cupStart();
  // a career already under way has its earlier rounds played at once
  cupCatchUp();
  const late=G.cup.late.includes(0);
- send('match','Český florbal','The Czech Cup is drawn',`${late?'As one of the leading clubs we enter in the 5th round.':G.cup.groups.some(g=>g.ids.includes(0))?'We start in the group stage.':'We enter in the 2nd round.'} You find the cup under Leagues, above the Superliga.${G.cup.slot?' The rounds before today have already been played.':''}`,{tab:'Leagues',action:'Open leagues'});
+ send('match','Český florbal','The Czech Cup is drawn',`${isB(G.clubs[0])?'B teams may not play in the Czech Cup.':late?'As one of the leading clubs we enter in the 5th round.':G.cup.groups.some(g=>g.ids.includes(0))?'We start in the group stage.':'We enter in the 2nd round.'} You find the cup under Leagues, above the Superliga.${G.cup.slot?' The rounds before today have already been played.':''}`,{tab:'Leagues',action:'Open leagues'});
  save();
 }
 // your next cup match, if it is already known
 function cupMine(){
  const c=G.cup;if(!c||c.season!==G.season||c.slot>CUP_FINAL)return null;
- const m=c.games[c.slot].find(m=>(m.a===0||m.b===0)&&m.x===undefined);
+ const m=c.games[c.slot]?.find(m=>(m.a===0||m.b===0)&&m.x===undefined);
  return m?{m,slot:c.slot,date:cupDate(c.slot),label:CUP_ROUNDS[c.slot][0],opp:m.a||m.b,home:m.neutral?true:m.a===0,neutral:!!m.neutral}:null;
 }
 function cupSettle(next,x,y,ot){

@@ -34,7 +34,7 @@ function setNumber(id,n){
 function shirt(n,keeper){
  const name=G.clubs[0].name,label=keeper?'Goalie':'Home',k=kitsOf(name),file=kitFile(name,label);
  // a kit picture from the kits folder: its right half is the back
- if(file)return`<svg class="kitshirt" viewBox="106 0 100 112" aria-hidden="true"><image href="${file}" width="206" height="186"/>${kitPrint(name,label,{name:'',num:n}).filter(r=>r.back&&r.t).map(r=>kitText(r.t,r.x+106,r.y,r.size,r.width,'#fff',900)).join('')}</svg>`;
+ if(file)return`<svg class="kitshirt" viewBox="106 0 100 112" aria-hidden="true"><image href="${file}" width="206" height="186"/>${kitRows(kitPrint(name,label,{name:'',num:n}).filter(r=>r.back&&r.t),()=>106)}</svg>`;
  return kitSvg(name,label,k.list.find(x=>x[0]===label)[1],k.art[label],{name:'',num:n},true).replace('class="kit" viewBox="0 0 100 186"','class="kitshirt" viewBox="0 8 100 104"');
 }
 // all 99 numbers in order; a number changes only by dragging its shirt elsewhere

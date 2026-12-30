@@ -8,6 +8,11 @@ function leaverNote(){
 // by end of contract (soonest first) or by wage (highest first); a second press turns it round
 let contractSort={key:'ends',turn:1};
 const CONTRACT_ORDER={ends:(a,b)=>contractEnd(a)-contractEnd(b),wage:(a,b)=>wage(b)-wage(a)};
+// players and staff who leave after this season unless renewed
+function expiringMark(){
+ const n=G.squad.filter(playerEnds).length+Object.values(G.staff).filter(m=>m.until<=G.season).length;
+ return n?`<em title="Contracts expiring after the season">${n}</em>`:'';
+}
 function sortContracts(key){contractSort={key,turn:contractSort.key===key?-contractSort.turn:1};}
 function contractHead(key,label){
  const on=contractSort.key===key,up=(key==='ends')===(contractSort.turn>0);

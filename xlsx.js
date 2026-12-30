@@ -31,15 +31,19 @@ function xlsxBlob(sheet,rows,widths){
  ]);
 }
 // reads the first sheet of an .xlsx file back as rows of text, also after Excel has saved it
-async function xlsxRows(file){
+async function zipEntries(file){
  const u=new Uint8Array(await file.arrayBuffer()),v=new DataView(u.buffer),files={},dec=new TextDecoder();
  let end=u.length-22;while(end>=0&&v.getUint32(end,true)!==0x06054b50)end--;
- if(end<0)throw new Error('not xlsx');
+ if(end<0)throw new Error('not a zip file');
  for(let n=v.getUint16(end+10,true),o=v.getUint32(end+16,true);n>0;n--){
   const nlen=v.getUint16(o+28,true),at=v.getUint32(o+42,true),start=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true);
   files[dec.decode(u.subarray(o+46,o+46+nlen))]={method:v.getUint16(o+10,true),data:u.subarray(start,start+v.getUint32(o+20,true))};
   o+=46+nlen+v.getUint16(o+30,true)+v.getUint16(o+32,true);
  }
+ return files;
+}
+async function xlsxRows(file){
+ const files=await zipEntries(file),dec=new TextDecoder();
  const xml=async name=>{const f=files[name];if(!f)return null;
   const text=f.method?await new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():dec.decode(f.data);
   return new DOMParser().parseFromString(text,'application/xml');};

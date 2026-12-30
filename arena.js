@@ -3,6 +3,8 @@ const ADS=['NORDIC SPORT','POLAR ENERGY','KVIK BANK','HALLA WATER','FJORD AIR','
 // rows of seats on each side: [far, near, left end, right end]
 const STANDS=[[2,0,0,0],[4,3,0,0],[6,4,4,4],[9,6,6,6],[12,8,9,9]];
 let arena=null,board=null,boardText='';
+// floors of the halls built from photos
+const PHOTO_FLOORS={dvur:'#95989c',dubina:'#8fc4d8',unyp:'#2673c9',amix:'#2b86d0'};
 
 function disposeAll(root){
  root.traverse(o=>{
@@ -10,22 +12,23 @@ function disposeAll(root){
   for(const m of[].concat(o.material||[])){if(m.map)m.map.dispose();m.dispose();}
  });
 }
-function rinkTexture(club,floor='#2b73b5'){
+function rinkTexture(floor='#2b73b5',box='#fff',field){
  return texture(W*2,H*2,g=>{
   g.scale(2,2);
   g.beginPath();outline().forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=floor;g.fill();
   g.save();g.clip();
-  // club name painted on the floor
-  g.fillStyle='#ffffff30';g.font='800 46px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillText(club.toUpperCase(),W*.27,GY,370);g.fillText('FLOORBALL LEAGUE',W*.73,GY,370);
+  // the coloured field of the hall's floor
+  if(field){g.fillStyle=field;g.fillRect(W*.22,H*.24,W*.56,H*.52);}
   g.restore();
   g.strokeStyle='#fff';g.lineWidth=3;
   g.beginPath();g.moveTo(W/2,M);g.lineTo(W/2,H-M);g.stroke();
   g.beginPath();g.arc(W/2,GY,66,0,7);g.stroke();
   for(let t=0;t<2;t++){
    const d=t?-1:1,x=GX[t];
+   g.strokeStyle=box;
    g.strokeRect(Math.min(x-d*16,x+d*81),GY-61,97,122);   // goal area, 4 by 5 m
    g.strokeRect(Math.min(x,x+d*24),GY-30,24,60);          // goalkeeper area, 1 by 2.5 m
+   g.strokeStyle='#fff';
   }
   // face-off dots
   g.fillStyle='#fff';
@@ -33,25 +36,25 @@ function rinkTexture(club,floor='#2b73b5'){
   g.beginPath();g.arc(W/2,GY,5,0,7);g.fill();
  });
 }
-function adTexture(i){
- const colours=[['#ffffff','#123a6b'],['#ffffff','#b5221b'],['#10233f','#ffd21f'],['#ffffff','#14633a']][i%4];
+function adTexture(i,black){
+ const colours=black?['#15171c','#ffffff']:[['#ffffff','#123a6b'],['#ffffff','#b5221b'],['#10233f','#ffd21f'],['#ffffff','#14633a']][i%4];
  return texture(256,48,g=>{
   g.fillStyle=colours[0];g.fillRect(0,0,256,48);g.fillStyle=colours[1];
   g.font='800 26px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ADS[i%ADS.length],128,25,236);
  });
 }
-function boardsAndGoals(root){
- const pts=outline(),white=paint(0xf4f6f8),rail=paint(0x1b2a3d);
- const ads=ADS.map((_,i)=>new THREE.MeshLambertMaterial({map:adTexture(i)}));
+function boardsAndGoals(root,black){
+ const pts=outline(),white=paint(black?0x15171c:0xf4f6f8),rail=paint(black?0x0b0c0f:0x1b2a3d);
+ const ads=ADS.map((_,i)=>new THREE.MeshLambertMaterial({map:adTexture(i,black)}));
  pts.forEach((a,i)=>{
   const b=pts[(i+1)%pts.length],[x1,z1]=to3(...a),[x2,z2]=to3(...b),len=Math.hypot(x2-x1,z2-z1),angle=-Math.atan2(z2-z1,x2-x1);
   // long straight boards are split into panels, each with its own advert
   const n=Math.max(1,Math.round(len/4.5));
   for(let k=0;k<n;k++){
    const f=(k+.5)/n,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;
-   const face=len>3?ads[(i+k)%ads.length]:white;
+   const panel=add(root,new THREE.BoxGeometry(len/n+.04,.55,.14),white,x,.3,z);panel.rotation.y=angle;
    // both faces of a panel can be seen, depending on the side of the rink
-   const panel=add(root,new THREE.BoxGeometry(len/n+.04,.55,.14),[white,white,white,white,face,face],x,.3,z);panel.rotation.y=angle;
+   if(len>3)for(const s of[-1,1]){const face=add(root,new THREE.PlaneGeometry(len/n,.55),ads[(i+k)%ads.length],x+Math.sin(angle)*.074*s,.3,z+Math.cos(angle)*.074*s);face.rotation.y=angle+(s<0?Math.PI:0);}
    const top=add(root,new THREE.BoxGeometry(len/n+.1,.08,.2),rail,x,.6,z);top.rotation.y=angle;
   }
  });
@@ -147,7 +150,7 @@ function goalCage(root,t){
 let gate=0;
 function stands(root,level){
  const rows=STANDS[level-1],concrete=paint(0x6b7787),seat=[paint(0x1f4f8f),paint(0xc99a10)],rail=paint(0xd7dde5);
- const sides=[[0,-18,56,true,-1],[0,18,56,true,1],[-30,0,30,false,-1],[30,0,30,false,1]],people=[];
+ const sides=[[0,-15.6,56,true,-1],[0,15.6,56,true,1],[-28,0,30,false,-1],[28,0,30,false,1]],people=[];
  sides.forEach(([x,z,length,alongX,out],s)=>{
   const n=rows[s];if(!n)return;
   for(let row=0;row<n;row++){
@@ -170,29 +173,42 @@ function stands(root,level){
 }
 // several shapes drawn as one, so that a whole crowd costs a few draw calls
 function joined(parts){
- const position=[],normal=[];
- for(const g of parts){const flat=g.index?g.toNonIndexed():g;position.push(...flat.attributes.position.array);normal.push(...flat.attributes.normal.array);}
+ const position=[],normal=[],uv=[];
+ for(const g of parts){const flat=g.index?g.toNonIndexed():g;position.push(...flat.attributes.position.array);normal.push(...flat.attributes.normal.array);uv.push(...flat.attributes.uv.array);}
  const out=new THREE.BufferGeometry();
- out.setAttribute('position',new THREE.Float32BufferAttribute(position,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+ out.setAttribute('position',new THREE.Float32BufferAttribute(position,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));out.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  return out;
 }
-// one spectator, facing +x, with his hips at the height 0: shirt, skin, hair and trousers
+// one spectator, facing +x, with his hips at the height 0, built like the players: shirt, skin, hair,
+// trousers, and the dark things (shoes, eyes and mouth)
 function fanShape(stand,raised){
- const tube=(r0,r1,a,b)=>{
-  const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),g=new THREE.CylinderGeometry(r1,r0,d.length(),6);
+ const V=(a)=>new THREE.Vector3(...a);
+ const tube=(r0,r1,a,b,open=true)=>{
+  const d=V(b).sub(V(a)),g=new THREE.CylinderGeometry(r1,r0,d.length(),seg(7,5),1,open);
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())));
   g.translate(a[0]+d.x/2,a[1]+d.y/2,a[2]+d.z/2);return g;
  };
- const ball=(r,x,y,z,sx=1,sy=1,sz=1,top=Math.PI)=>{const g=new THREE.SphereGeometry(r,8,6,0,Math.PI*2,0,top);g.scale(sx,sy,sz);g.translate(x,y,z);return g;};
- const shirt=[tube(.13,.17,[0,0,0],[0,.34,0]),ball(.175,0,.34,0,.8,.75,1.2)],skin=[tube(.055,.05,[0,.4,0],[.01,.52,0]),ball(.12,.015,.6,0,.95,1.12,.92)];
- const hair=[ball(.128,0,.615,0,1,1.12,.98,Math.PI*.46)],legs=[ball(.15,0,0,0,.85,.7,1.1)];
+ const ball=(r,x,y,z,sx=1,sy=1,sz=1,top=Math.PI,w=seg(8,6),h=seg(6,4))=>{const g=new THREE.SphereGeometry(r,w,h,0,Math.PI*2,0,top);g.scale(sx,sy,sz);g.translate(x,y,z);return g;};
+ // the trunk: waist, chest and wide shoulders sloping into the neck, flatter from front to back
+ const trunk=new THREE.LatheGeometry([[.118,0],[.112,.08],[.132,.17],[.162,.27],[.17,.34],[.14,.4],[.06,.435]].map(([r,y])=>new THREE.Vector2(r,y)),seg(10,7));
+ trunk.scale(.72,1,1.12);
+ const shirt=[trunk],skin=[tube(.052,.046,[0,.41,0],[.008,.52,0]),ball(.094,.014,.6,0,.95,1.14,.9),
+  ball(.062,.04,.562,0,.95,.8,1.05,Math.PI,6,4),ball(.022,.108,.592,0,.9,1.2,.75,Math.PI,5,3)];
+ const hair=[ball(.104,-.004,.622,0,1.02,1.08,.98,Math.PI*.47),ball(.09,-.028,.6,0,.85,1,1.02,Math.PI,seg(8,6),4)];
+ const legs=[ball(.125,0,0,0,.82,.72,1.08)],dark=[];
  for(const s of[-1,1]){
-  const hand=raised?[.07,.9,s*.34]:stand?[.07,-.02,s*.24]:[.2,.08,s*.09],elbow=raised?[.04,.62,s*.36]:[.02,.16,s*.25];
-  shirt.push(tube(.065,.052,[0,.36,s*.2],elbow));skin.push(tube(.045,.035,elbow,hand),ball(.04,...hand));
-  if(stand)legs.push(tube(.09,.06,[0,0,s*.09],[0,-.62,s*.11]),ball(.07,.04,-.63,s*.11,1.5,.7,1));
-  else legs.push(tube(.09,.072,[0,0,s*.09],[.3,.02,s*.11]),tube(.07,.052,[.3,.02,s*.11],[.34,-.34,s*.11]),ball(.065,.37,-.35,s*.11,1.5,.7,1));
+  skin.push(ball(.024,0,.598,s*.088,.7,1.2,.6,Math.PI,5,3));
+  dark.push(ball(.011,.099,.618,s*.033,.6,1,1,Math.PI,5,3),ball(.01,.097,.548,s*.014,.5,.6,1.6,Math.PI,5,3));
+  const at=[0,.36,s*.185],hand=raised?[.07,.9,s*.34]:stand?[.05,-.03,s*.245]:[.23,.075,s*.085],elbow=raised?[.04,.62,s*.34]:stand?[-.01,.17,s*.245]:[.02,.14,s*.235];
+  // a short sleeve, then the bare arm to a hand
+  const cuff=at.map((v,i)=>v+(elbow[i]-v)*.7);
+  shirt.push(ball(.06,...at),tube(.059,.05,at,cuff));
+  skin.push(tube(.044,.038,cuff,elbow),ball(.038,...elbow,1,1,1,Math.PI,5,3),tube(.038,.024,elbow,hand),ball(.033,...hand,1,1.15,.75,Math.PI,6,4));
+  const hip=[0,-.01,s*.078],knee=stand?[.012,-.31,s*.095]:[.29,.005,s*.105],foot=stand?[0,-.6,s*.105]:[.32,-.33,s*.11];
+  legs.push(tube(.082,.056,hip,knee),ball(.056,...knee,1,1,1,Math.PI,6,4),tube(.058,.036,knee,foot));
+  dark.push(ball(.052,foot[0]+.04,foot[1]-.025,foot[2],1.65,.68,.95,Math.PI,6,4));
  }
- return[shirt,skin,hair,legs].map(joined);
+ return[shirt,skin,hair,legs,dark].map(joined);
 }
 // the crowd: each with his own build, clothes, skin and hair; many in the club colours
 // every supporter jumps in his own time; the graphics card does the work
@@ -219,7 +235,8 @@ function supporters(parent,seats,count,size,scale){
   if(!block.length)continue;
   // where players come to celebrate with them: in front of the block
   const mid=block.reduce((n,p)=>n+p.x*scale.x,0)/block.length,front=Math.max(...block.map(p=>p.z*scale.z));
-  (arena.userData.fanSpot??=[])[t]={x:Math.max(-19,Math.min(19,mid)),z:Math.max(-16,Math.min(-13.6,front+1.6))};
+  const turn=arena.userData.flip?-1:1;
+  (arena.userData.fanSpot??=[])[t]={x:turn*Math.max(-19,Math.min(19,mid)),z:turn*Math.max(-16,Math.min(-13.6,front+1.6))};
  }
  const kit=new THREE.Group();parent.add(kit);
  arena.userData.dress=()=>{
@@ -230,29 +247,75 @@ function supporters(parent,seats,count,size,scale){
    if(!trim||trim.toLowerCase()===body.toLowerCase())trim=body.toLowerCase()==='#ffffff'?'#1b1e24':'#ffffff';
    // some hold their scarves over their heads, others wear them round the neck
    const held=block.filter((p,i)=>i%5<(t===home?3:2));
-   kitFans(kit,held,true,body,trim,size,crowdCheer.kit[t]);
-   kitFans(kit,block.filter(p=>!held.includes(p)),false,body,trim,size,crowdCheer.kit[t]);
+   kitFans(kit,held,true,body,trim,size,crowdCheer.kit[t],matchKits.sides[t].name);
+   kitFans(kit,block.filter(p=>!held.includes(p)),false,body,trim,size,crowdCheer.kit[t],matchKits.sides[t].name);
   });
  };
  arena.userData.dress();
  return taken;
 }
-function kitFans(parent,list,raised,body,trim,size,amp){
+// clubs whose supporters have a scarf of their own: woven in blocks, with fringes at the ends
+const SCARVES={'1. SC Vítkovice':{colour:'#1b2fb4',pale:'#eeeeea',text:'1992',file:'kits/superliga/1-sc-vitkovice/scarf.png'}};
+const scarfCloths=new Map();
+function scarfCloth(name){
+ if(scarfCloths.has(name))return scarfCloths.get(name);
+ const s=SCARVES[name],c=document.createElement('canvas');c.width=768;c.height=128;
+ const x=c.getContext('2d');x.font='900 56px Inter,"Segoe UI",sans-serif';x.textAlign='center';x.textBaseline='middle';
+ for(let i=0;i<5;i++){
+  const w=c.width/5,left=i*w;x.fillStyle=i%2?s.colour:s.pale;x.fillRect(left,0,w+1,c.height);
+  if(i%2)continue;
+  x.save();x.translate(left+w/2,c.height/2);x.rotate(Math.PI/2);x.fillStyle=s.colour;x.fillText(s.text,0,0,c.height-14);x.restore();
+ }
+ const map=new THREE.CanvasTexture(c);scarfCloths.set(name,map);
+ // the website has a picture of the real scarf
+ if(!window.claude&&location.protocol.startsWith('http')){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,c.width,c.height);map.needsUpdate=true;};img.src=s.file;}
+ return map;
+}
+// a flat piece of the scarf, showing the part of it from "from" to "to"
+function scarfPiece(long,wide,from,to,upright,at){
+ const g=new THREE.PlaneGeometry(long,wide),uv=g.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setX(i,from+uv.getX(i)*(to-from));
+ if(upright)g.rotateZ(Math.PI/2);
+ g.rotateY(Math.PI/2);g.translate(...at);return g;
+}
+function kitFans(parent,list,raised,body,trim,size,amp,own){
+ const scarf=SCARVES[own];
  if(!list.length)return;
- const[shirt,skin,hair,legs]=fanShape(true,raised);
+ const[shirt,skin,hair,legs,dark]=fanShape(true,raised);
  const box=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g;};
  const band=new THREE.CylinderGeometry(.162,.156,.09,8,1,true);band.translate(0,.22,0);
  const a=[],b=[];
  // a scarf in stripes of both colours
- if(raised)for(let i=0;i<6;i++)(i%2?a:b).push(box(.035,.13,.13,.07,.92,-.325+i*.13));
+ const cloth=[],fringe=[];
+ if(raised&&scarf){
+  cloth.push(scarfPiece(.86,.17,0,1,false,[.09,.92,0]));
+  for(const s of[-1,1])for(let i=0;i<4;i++)fringe.push(box(.012,.024,.07,.09,.862+i*.038,s*.462));
+ }
+ else if(raised)for(let i=0;i<6;i++)(i%2?a:b).push(box(.035,.13,.13,.07,.92,-.325+i*.13));
+ else if(scarf){
+  const ring=new THREE.TorusGeometry(.085,.032,6,10);ring.rotateX(Math.PI/2);ring.translate(.01,.43,0);fringe.push(ring);
+  for(const s of[-1,1]){
+   cloth.push(scarfPiece(.34,.095,s<0?0:.6,s<0?.4:1,true,[.18,.24,s*.07]));
+   for(let i=0;i<4;i++)fringe.push(box(.012,.06,.014,.18,.045,s*.07-.036+i*.024));
+  }
+ }
  else{
   const ring=new THREE.TorusGeometry(.085,.032,6,10);ring.rotateX(Math.PI/2);ring.translate(.01,.43,0);b.push(ring);
   for(const s of[-1,1])for(let i=0;i<3;i++)(i%2?b:a).push(box(.03,.09,.075,.165,.37-i*.09,s*.065));
  }
- const parts=[[shirt,body],[skin,'#e0ac89'],[hair,'#4a3020'],[legs,'#22252b'],[joined([band,...a]),trim],[joined(b),body]];
+ const parts=[[shirt,body],[skin,'#e0ac89'],[hair,'#4a3020'],[legs,'#22252b'],[dark,'#15171b'],[joined([band,...a]),trim]];
+ if(b.length)parts.push([joined(b),body]);
+ if(fringe.length)parts.push([joined(fringe),scarf.colour]);
+ if(cloth.length)parts.push([joined(cloth),scarf]);
+ // everything in a plain colour becomes one shape with its colours in the corners
+ const plain=parts.filter(([,c])=>c!==scarf),all=joined(plain.map(([g])=>g)),tints=[];
+ for(const[g,c]of plain){const t=new THREE.Color(c),n=(g.index?g.index.count:g.attributes.position.count);for(let k=0;k<n;k++)tints.push(t.r,t.g,t.b);}
+ all.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+ parts.splice(0,parts.length,[all,null],...parts.filter(([,c])=>c===scarf&&scarf));
  const o=new THREE.Object3D();
  for(const[geo,colour]of parts){
-  const mesh=new THREE.InstancedMesh(geo,jumpy(paint(colour),amp),list.length);
+  const look=colour===scarf?new THREE.MeshLambertMaterial({map:scarfCloth(own),side:THREE.DoubleSide}):colour===null?new THREE.MeshLambertMaterial({vertexColors:true}):paint(colour);
+  const mesh=new THREE.InstancedMesh(geo,jumpy(look,amp),list.length);
   list.forEach((p,i)=>{
    const k=size*(.95+(i*37%10)/80);
    o.position.set(p.x,p.y+(p.stand?.64:.6)*size,p.z);o.rotation.set(0,p.yaw,0);o.scale.set(k,k,k);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
@@ -264,7 +327,7 @@ function fans(parent,spots,club,size){
  const tint=list=>list.map(c=>new THREE.Color(c));
  const other=tint(['#e6ebf2','#3f7fc1','#2e3744','#3c8c5a','#8a2f3c','#6d5b8f','#d0742f','#1b1e24','#9aa4b0']);
  const skins=tint(['#f0c3a4','#e0ac89','#d9a98a','#b97f5c','#8a5b3f']),hairs=tint(['#1d1612','#4a3020','#7a5230','#c9a45c','#8d8f94','#5a2a18']),trousers=tint(['#1f2937','#31445e','#22252b','#5a5348','#3a4f7a']);
- const o=new THREE.Object3D(),one=l=>l[Math.random()*l.length|0];
+ const o=new THREE.Object3D(),one=l=>l[Math.random()*l.length|0],shoeTint=new THREE.Color('#1a1d22');
  for(const stand of[false,true]){
   const list=spots.filter(p=>!!p.stand===stand);if(!list.length)continue;
   const meshes=fanShape(stand).map(g=>new THREE.InstancedMesh(g,jumpy(paint(0xffffff)),list.length));
@@ -272,30 +335,67 @@ function fans(parent,spots,club,size){
    const k=size*(.9+Math.random()*.18);
    o.position.set(p.x,p.y+(stand?.64:.2)*size,p.z);o.rotation.set(0,p.yaw+(Math.random()-.5)*.7,0);o.scale.set(k,k*(.95+Math.random()*.1),k);o.updateMatrix();
    meshes.forEach(m=>m.setMatrixAt(i,o.matrix));
-   meshes[0].setColorAt(i,one(other));meshes[1].setColorAt(i,one(skins));meshes[2].setColorAt(i,one(hairs));meshes[3].setColorAt(i,one(trousers));
+   meshes[0].setColorAt(i,one(other));meshes[1].setColorAt(i,one(skins));meshes[2].setColorAt(i,one(hairs));meshes[3].setColorAt(i,one(trousers));meshes[4].setColorAt(i,shoeTint);
   });
   meshes.forEach(m=>parent.add(m));
  }
 }
+// the coach stands behind his bench in the club's tracksuit, his tactics board in hand
+function coach(root,x,z,colour,seed){
+ const top=paint(0x1d222b),trim=paint(colour),white=paint(0xf4f6f8);
+ const coachFigure=human({pose:'stand',long:true,seed:nameHash('coach'+seed),jersey:top,sleeve:top,shorts:top,socks:top,shoes:white,cuff:[trim]}),man=coachFigure.body;
+ // standing upright
+ coachFigure.legs.forEach(l=>l.rotation.z=.04);coachFigure.knees.forEach(k=>k.rotation.z=-.06);
+ // a stripe across the chest in the club colour, and the board
+ add(man,new THREE.BoxGeometry(.04,.12,.34),trim,.17,1.92,0);
+ add(man,new THREE.BoxGeometry(.05,.34,.46),white,.34,1.56,.22).rotation.z=-.5;
+ man.scale.setScalar(PLAYER);man.position.set(x,0,z);man.rotation.y=-Math.PI/2;root.add(man);
+ atlas(man,.25);weldScenery(man);
+}
 // team benches with substitutes, and the officials' table, along the far boards
 function benches(root,colours,z){
- const wood=paint(0x8a5a2b),black=paint(0x1c232c);
- const sit=(x,at,shirt,seed,into=root)=>{const p=human({pose:'sit',seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
+ const wood=paint(0xb4763c),steel=paint(0x9aa3ad),black=paint(0x1c232c);
+ const sit=(x,at,shirt,seed,into=root,stick=false)=>{rough=!stick;const p=human({pose:'sit',bench:stick,side:seed%2?1:-1,seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;rough=false;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
+ const part=(w,h,d,mat,x,y,at)=>add(root,new THREE.BoxGeometry(w,h,d),mat,x,y,at);
  root.userData.benches=[];
  for(const[x,c]of[[-11,colours[0]],[11,colours[1]]]){
+  const out=Math.sign(x);
   // the players sit in a group of their own, so that they can get up for a goal
   const row=new THREE.Group();row.userData={keep:true,x,z};root.add(row);root.userData.benches.push(row);
-  add(root,new THREE.BoxGeometry(9,.45,.9),wood,x,.55,z);
+  // a real bench: wooden slats and a back rail on a steel frame, long enough at the outer end
+  // for a goalkeeper who has been taken off
+  const mid=x+out*1.2,long=9.4,seat=i=>mid-out*4.3+out*i*.73;
+  for(const dz of[-.2,0,.2])part(long,.07,.17,wood,mid,.7,z-.06+dz);
+  for(const y of[1.12,1.32])part(long,.13,.05,wood,mid,y,z-.43);
+  for(const k of[-.485,-.243,0,.243,.485]){
+   const px=mid+k*long;
+   part(.08,.66,.08,steel,px,.33,z+.17);part(.08,1.38,.08,steel,px,.69,z-.39);
+   part(.08,.07,.6,steel,px,.63,z-.11);part(.16,.04,.7,steel,px,.02,z-.11);
+  }
+  // a drink bottle behind every player
+  for(let i=0;i<11;i++){
+   const px=seat(i)+out*.12,tint=paint(['#1fa3c9','#f4f6f8',c,'#c8f03a'][(i+(x<0?0:2))%4]);
+   add(root,new THREE.CylinderGeometry(.1,.11,.4,10),tint,px,.2,z-.75);
+   add(root,new THREE.CylinderGeometry(.045,.06,.09,8),black,px,.445,z-.75);
+   add(root,new THREE.CylinderGeometry(.018,.018,.11,6),paint(0xf4f6f8),px,.54,z-.75);
+  }
   // called again when the shirts of the match arrive
-  row.userData.seat=colour=>{
+  row.userData.pulled=seat(11);
+  row.userData.seat=(colour,keeper=x<0?'#35a35c':'#e8702a')=>{
    for(const o of[...row.children]){disposeAll(o);row.remove(o);}
    const shirt=paint(colour);
-   for(let i=0;i<6;i++)sit(x-3.7+i*1.45,z,shirt,(i+1)*7919+(x<0?0:331),row);
+   for(let i=0;i<10;i++)sit(seat(i),z,shirt,(i+1)*7919+(x<0?0:331),row,true);
+   // and the second goalkeeper at the outer end, in his pads
+   const top=paint(keeper),gear=paint(0x14171c);
+   const man=human({pose:'keepersit',seed:nameHash('reserve'+x),jersey:top,sleeve:top,shorts:gear,socks:gear,shoes:gear,glove:gear,pad:gear,helmet:paint(0xf4f6f8)}).body;
+   man.scale.setScalar(PLAYER);man.position.set(seat(10),0,z);man.rotation.y=-Math.PI/2;row.add(man);
+   atlas(row,.25);weldScenery(row);
   };
   row.userData.seat(c);
+  coach(root,mid-out*5.5,z-.15,c,x<0?5:12);
  }
  add(root,new THREE.BoxGeometry(4,1,1),paint(0xe8ecf1),0,.5,z);
- for(const x of[-1.2,1.2])sit(x,z-.85,paint(0x222a35),x<0?4111:9973);
+ const crew=new THREE.Group();root.add(crew);for(const x of[-1.2,1.2])sit(x,z-.85,paint(0x222a35),x<0?4111:9973,crew);atlas(crew,.25);
 }
 // people on most of the seats of a hall model
 // fill as much of the hall as the gate of this match
@@ -322,30 +422,36 @@ function homeHall(root,venue,colours){
  const c=G.clubs[venue],facts={...HALL_FACTS[hallName(venue)],match:true};
  const model=buildHall(clubCapacity(venue),hallColours(c.name),facts).children[0];
  model.position.set(0,0,0);model.scale.set(W/U/40,1.2,H/U/20);
+ if(PHOTO_HALLS[facts.model]?.flip){model.rotation.y=Math.PI;arena.userData.flip=true;}
  seatCrowd(model,gate/clubCapacity(venue),hallColours(c.name));root.add(model);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,160),paint(0x262b36));
  ground.rotation.x=-Math.PI/2;ground.position.y=-.8;root.add(ground);
- benches(root,colours,-14.5);
+ benches(root,colours,-13.5);
  const end=Math.max(29,new THREE.Box3().setFromObject(model).max.x);
  scoreboards(root,end-.6,9.5);
- return facts.model==='dvur'?'#95989c':facts.floor==='wood'?'#c4915a':'#2f6fb3';
+ return PHOTO_FLOORS[facts.model]||PHOTO_HALLS[facts.model]?.floor||(facts.floor==='wood'?'#c4915a':'#2f6fb3');
 }
 function hall(root,level,colours){
- const rows=STANDS[level-1],wall=paint(level>3?0x2b3648:0x8d8578),glow=new THREE.MeshBasicMaterial({color:0xfff6d8});
- const back=18+rows[0]*1.4+1.5,end=30+Math.max(rows[2],3)*1.4+2.5;
+ const rows=STANDS[level-1],glow=new THREE.MeshBasicMaterial({color:0xfff6d8});
+ const back=15.6+rows[0]*1.4+1.5,end=28+Math.max(rows[2],3)*1.4+2.5;
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,140),paint(level>2?0x3a2f36:0x9a7748));
  ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;root.add(ground);
- add(root,new THREE.BoxGeometry(end*2,16,.6),wall,0,8,-back).castShadow=false;
- for(const x of[-end,end]){
-  // end walls stay low so that they never hide the play
-  add(root,new THREE.BoxGeometry(.6,9,back+20),wall,x,4.5,(20-back)/2).castShadow=false;
+ const front=15.6+rows[1]*1.4+1.5,walls=level>3?'#2b3648':'#8d8578';
+ walling(root,-end,end,-back,Math.max(front,24),0,16,walls);
+ // the roof on its beams, far above the floor
+ const cut=root.children.length;
+ ceiling(root,-end,end,-back,Math.max(front,24),16,'#3b4252');
+ for(let x=-end+5;x<end-3;x+=8){
+  add(root,new THREE.BoxGeometry(.5,.6,back+Math.max(front,24)),paint(0x39465a),x+4,15.6,(Math.max(front,24)-back)/2).castShadow=false;
+  for(const z of[-8,8])add(root,new THREE.BoxGeometry(1.6,.15,.8),glow,x,15.5,z).castShadow=false;
  }
+ roofed(root,cut,true,15);
  // windows or floodlights high on the far wall, and pillars up to the roof
  for(let x=-end+5;x<end-3;x+=8){
   add(root,new THREE.BoxGeometry(3.4,1.1,.2),glow,x,rows[0]*.75+4,-back+.4).castShadow=false;
   add(root,new THREE.BoxGeometry(.5,16,.5),paint(0x39465a),x+4,8,-back+.5).castShadow=false;
  }
- benches(root,colours,-16);
+ benches(root,colours,-13.5);
 }
 // a scoreboard on the wall behind each goal
 function scoreboards(root,x,y){
@@ -371,11 +477,15 @@ function buildArena(scene,level,club,venue,colours){
  if(arena){scene.remove(arena);disposeAll(arena);}
  arena=new THREE.Group();scene.add(arena);
  let floor;
+ const model=venue===undefined?'':HALL_FACTS[hallName(venue)]?.model||'';
  if(venue===undefined){
   hall(arena,level,colours);stands(arena,level);
-  const rows=STANDS[level-1];scoreboards(arena,30+Math.max(rows[2],3)*1.4+1.6,Math.max(6,rows[2]*.75+3.5));
+  const rows=STANDS[level-1];scoreboards(arena,28+Math.max(rows[2],3)*1.4+1.6,Math.max(6,rows[2]*.75+3.5));
  }else floor=homeHall(arena,venue,colours);
- const rink=new THREE.Mesh(new THREE.PlaneGeometry(W/U,H/U),new THREE.MeshLambertMaterial({map:rinkTexture(club,floor),transparent:true}));
+ // the roofs of this hall and the height each may be seen from
+ arena.userData.roofs=[];arena.traverse(m=>{if(m.name==='roof')arena.userData.roofs.push({roof:m,low:m.userData.low*(venue===undefined?1:1.2)});});
+ const rink=new THREE.Mesh(new THREE.PlaneGeometry(W/U,H/U),new THREE.MeshLambertMaterial({map:rinkTexture(floor,model==='dubina'?'#f2c531':'#fff',PHOTO_HALLS[model]?.field),transparent:true}));
  rink.rotation.x=-Math.PI/2;rink.receiveShadow=true;arena.add(rink);
- boardsAndGoals(arena);
+ rink.material.map.anisotropy=8;
+ boardsAndGoals(arena,['dubina','unyp','amix'].includes(model)||!!PHOTO_HALLS[model]?.black);
 }

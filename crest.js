@@ -16,7 +16,7 @@ function crestInitials(name){
 }
 // Website copy only: a picture in the logos folder, named after the club, replaces its crest.
 const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const TRIED=new Set();
+const TRIED=new Set(),SEARCH=new Map();
 let logoTimer=0;
 // a B team and a youth team wear the main team's logo
 const mainName=name=>name.replace(/ (B|U19)$/,'');
@@ -34,14 +34,22 @@ function folderLogo(name){
  TRIED.add(name);
  const file=logoFile(name);if(!file)return;
  const urls=['png','jpg','svg'].flatMap(ext=>logoFolders(name).map(folder=>`logos/${folder}${file}.${ext}`));
+ let found;SEARCH.set(name,new Promise(done=>found=done));
  const next=([url,...rest])=>{
-  if(!url)return;
+  if(!url)return found();
   const img=new Image();
-  img.onload=()=>{LOGOS.set(name,url);clearTimeout(logoTimer);logoTimer=setTimeout(()=>{redraw();const mark=document.querySelector('.brand .logo.own');if(mark&&typeof G!=='undefined')mark.innerHTML=crest(G.clubs[0].name,36);},150);};
+  img.onload=()=>{LOGOS.set(name,url);found();clearTimeout(logoTimer);logoTimer=setTimeout(()=>{redraw();const mark=document.querySelector('.brand .logo.own');if(mark&&typeof G!=='undefined')mark.innerHTML=crest(G.clubs[0].name,36);},150);};
   img.onerror=()=>next(rest);
   img.src=url;
  };
  next(urls);
+}
+// resolves once a club's logo has been found and fetched, or is known not to exist
+async function logoReady(name){
+ name=mainName(name);folderLogo(name);
+ await SEARCH.get(name);
+ const url=LOGOS.get(name);
+ if(url)await new Promise(done=>{const img=new Image();img.onload=img.onerror=done;img.src=url;});
 }
 // every logo is drawn half as big again as the size asked for
 function crest(name,size=20){

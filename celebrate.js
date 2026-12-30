@@ -24,11 +24,11 @@ function startParty(t,name,final){
   // own half: to the left for your side, to the right for the other
   side:t?1:-1,crew:[],
   // towards the corner he scored in, on the side the cameras are
-  spot:{x:GX[1-t]+(t?35:-35),y:H-105}};
+  spot:{x:GX[1-t]+(t?35:-35),y:arena?.userData.flip?105:H-105}};
  // everyone who is not on the floor, waiting at the bench
  const on=new Set(players.filter(p=>p.t===t&&!p.idle&&!p.out).map(p=>p.name));
  const rest=[...lineups[t].slice(0,16),reserves[t]].filter(q=>q&&!on.has(q.name));
- const atBench=(q,side,k,n)=>({...q,t:side,beat:Math.random(),x:benchX(side)+(k-(n-1)/2)*24,y:-30,vx:0,vy:0,fx:0,fy:1,hop:null,pose:null,cheer:0});
+ const atBench=(q,side,k,n)=>({...q,t:side,beat:Math.random(),x:benchX(side)+(k-(n-1)/2)*24,y:-14,vx:0,vy:0,fx:0,fy:1,hop:null,pose:null,cheer:0});
  party.crew=rest.map((q,k)=>atBench(q,t,k,rest.length));
  // a goal is also a change of lines, unless it has just ended the match
  let next=[];
@@ -193,6 +193,6 @@ function sulk(dt){
 function startFanParty(t){
  startParty(t,null,true);
  const at=arena?.userData.fanSpot?.[t];
- Object.assign(party,{type:'fans',end:12,shown:true,spot:at?{x:W/2+at.x*20,y:GY+at.z*20}:{x:W/2+(t?-370:370),y:-25}});
+ Object.assign(party,{type:'fans',end:12,shown:true,spot:at?{x:W/2+at.x*20,y:GY+at.z*20}:{x:W/2+(t?-370:370),y:arena?.userData.flip?H+25:-25}});
  state='party';msg=names[t]+' win!';
 }

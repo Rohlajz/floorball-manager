@@ -3,7 +3,7 @@ let openMsg=null,msgFilter='all',clubTab='finances';
 // what a page is called where it differs from its short name
 const PAGE_NAMES={Leagues:'Leagues and cups',Youth:'Youth and reserve teams'};
 const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Training','◎'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
-const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
+const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:t==='Contracts'?expiringMark():''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
 function clubPage(){
  return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+clauseCard()+financeCard()+overviewCards():facilityCards());
 }
@@ -88,7 +88,7 @@ function sideMatches(kind){
    list.push({k,date:s.date,time:s.time,home:s.home,opp:s.opp,label:'R'+(k+1),done:k<c.p?(c.games||[]).find(m=>m.round===k):got,played:k<c.p||!!got});}
  }else if(G.jr){
   const log=G.jr.log||[];
-  for(let r=0;r<roundsTotal();r++)for(const m of jrWeekend(r)){const s=sideState(),done=log.find(x=>!x.po&&x.round===m.n)||s.res['youth'+m.n];list.push({...m,k:m.n,label:'R'+(m.n+1),done,played:!!done||m.n<G.jr.round&&!s.wait['youth'+m.n]});}
+  for(const m of jrCalendar()){const s=sideState(),done=log.find(x=>!x.po&&x.round===m.n)||s.res['youth'+m.n];list.push({...m,k:m.n,label:jrLabel(m.n),done,played:!!done||m.n<G.jr.round&&!s.wait['youth'+m.n]});}
   for(const m of log)if(m.po)list.push({po:true,date:m.date,time:jrTime(m.date,m.home,m.opp),home:m.home,opp:m.opp,done:m,played:true});
   for(const m of jrSeriesGames())list.push({...m,po:true});
  }
@@ -98,7 +98,7 @@ function sideFixtures(kind,all){
  const list=sideMatches(kind);
  const at=list.findIndex(m=>!m.played),from=Math.max(0,Math.min((at<0?list.length:at)-6,list.length-12));
  const rows=(all?list:list.slice(from,from+12)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${m.time?` <small>${m.time}</small>`:''}${m.sure===false?' <small>if needed</small>':''}</td><td class="left">${teamLink(m.opp)} <small>${m.home?'home':'away'}</small></td><td>${m.done?fxScore(m.done):m.played?'–':''}</td></tr>`);
- const comp=kind==='b'?divOf(G.clubs[myReserve()].div).name:JR_GROUPS[jrGroupOf(0)].name;
+ const comp=kind==='b'?divOf(G.clubs[myReserve()].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
  return`<p><small>${comp}</small></p><table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
 }
 function mainFixtures(all){
@@ -129,7 +129,7 @@ function mainFixtures(all){
 }
 function homePage(){
  const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
- return`${sideCard()}${heroCard()}${goalCard()}
+ return`${careerButtons()}${sideCard()}${heroCard()}${goalCard()}
  <div class="dash">
   <section class="card">${cardHead('Messages','Messages','Open inbox')}<div class="msgfill"><div>${G.messages.slice(0,12).map(msgRow).join('')}</div></div></section>
   <section class="card">${cardHead('Media')}${freshNews().slice(0,4).map(newsArticle).join('')||'<small>No news in the last seven days.</small>'}</section>
@@ -169,15 +169,27 @@ function seasonFixtures(){
 function leaguePicker(){
  const d=divOf(shownDiv)||myDiv();
  const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
-  <button class="${leaguePick==='league'?'on':''}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
- const leagues=leaguePick==='league'?`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2></div><div class="tier"><em>♛</em><div><button data-cup="1" class="cupbtn ${leagueView==='cup'?'on':''}">Czech Cup<small>All clubs</small></button></div></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`:'';
- return`<div class="shade" data-close="1"><div class="bubbles">${countries}${leagues}</div></div>`;
+  <button class="${leaguePick==='country'?'':'on'}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
+ const ages=leaguePick!=='country'?`<div class="bubble ages" role="dialog" aria-label="Age groups in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2><button data-close="1" aria-label="Close">✕</button></div>${[['men','Men'],['u19','Youth (U19)']].map(([v,t])=>`<button class="${leaguePick==='league'&&leagueAge===v?'on':''}" data-age="${v}">${t}</button>`).join('')}<button disabled>Youth (U17)<small>Not in the game yet</small></button></div>`:'';
+ const men=()=>`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>Men</h2></div><div class="tier"><em>♛</em><div><button data-cup="1" class="cupbtn ${leagueView==='cup'?'on':''}">Czech Cup<small>All clubs</small></button></div></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`;
+ const juniors=()=>{
+  const items=[...(G.jr.quali?[['q','Qualification']]:[]),['CE','CE liga'],['A','1. liga A'],['B','1. liga B'],['po','Play-off']],mine=jrGroupOf(0);
+  return`<div class="bubble" role="dialog" aria-label="Youth (U19)"><div class="bhead"><h2>Youth (U19)</h2></div>${items.map(([v,t])=>`<button class="${leagueView==='u19'&&juniorPage()===v?'on':''}" data-u19="${v}">${t}${v===mine?'<small>Your league</small>':''}</button>`).join('')}</div>`;
+ };
+ const leagues=leaguePick!=='league'?'':leagueAge==='u19'&&G.jr?juniors():men();
+ return`<div class="shade" data-close="1"><div class="bubbles${leaguePick==='league'?' deep':''}">${countries}${ages}${leagues}</div></div>`;
+}
+// which of the junior pages is being read
+function juniorPage(){
+ const mode=jrMode||(G.jr.stage?'po':jrDrawn()?'table':'q');
+ return mode==='table'?(jrView==='mine'?jrGroupOf(0):jrView):mode;
 }
 function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
  // the table, or the play-off bracket; during the play-offs the bracket comes first
  const view=leagueView||(G.po?'bracket':'table');
  if(view==='cup')return cupPage();
+ if(view==='u19'&&G.jr)return jrCompetition();
  const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket'],['stats','Statistics']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(view==='stats')return bar+statsTable(d);
  if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
@@ -185,4 +197,67 @@ function leaguePage(){
  const pick=G.po&&G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`:'';
  return bar+pick+`<div class="card scroll"><h2>${d.name}</h2>
   <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table><div class="row"><small>${zone.keys.map(([k,t])=>`<i class="key ${k}"></i>${t}`).join(' · ')}</small></div></div>`;
+}
+
+// ---- taking a career with you: saved to a file, and read back from one ----
+let careerFile=null,careerNote='';
+const careerButtons=()=>`<div class="row careerrow">${noCareer?'':'<button data-career="save">Download career</button>'}<button data-career="open">Upload career</button></div>
+ ${careerFile?`<div class="card"><h2>${careerFile.career.clubs[0].name}</h2><p>Loading this career erases the one you have now.</p><div class="row"><button class="go" data-career="load">Erase and load</button><button data-career="cancel">Cancel</button></div></div>`:''}
+ ${careerNote?`<small role="status">${careerNote}</small>`:''}`;
+// a career file is only data: nothing in it may work as part of the page
+// (messages carry a little plain formatting; any other tag, or anything that could run, is refused)
+const safeTag=/<\/?(b|i|u|em|strong|small|br|p|span|div|table|tbody|thead|tr|td|th|ul|ol|li|h[1-6])(\s+(class|title|colspan)="[^"<>=]*")*\s*\/?>/gi;
+const unsafeText=v=>/\bon[a-z]+\s*=|javascript:/i.test(v)||/<[a-z!\/?]/i.test(v.replace(safeTag,''));
+function readCareer(text){
+ let bad=false;
+ const data=JSON.parse(text,(k,v)=>{if(typeof v==='string'&&unsafeText(v)||unsafeText(k))bad=true;return v;});
+ const c=data?.career;
+ return!bad&&data.game==='floorball-manager'&&Array.isArray(c?.squad)&&Array.isArray(c.clubs)&&typeof c.clubs[0]?.name==='string'&&c.season?data:null;
+}
+async function downloadCareer(){
+ save();careerNote='';
+ const filename=`Floorball career ${G.clubs[0].name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()}.json`,data=new Blob([JSON.stringify({game:'floorball-manager',career:G,photos:PHOTOS})],{type:'application/json'});
+ try{
+  if(window.claude?.use){
+   const downloads=await window.claude.use('downloads');
+   if(downloads)await downloads.save({filename,data});else careerNote='Downloading is not available in this view.';
+  }else{
+   const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+ }catch(e){careerNote='The career was not saved.';}
+ render();
+}
+function openCareer(){
+ const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  try{careerFile=file.size<3e7?readCareer(await file.text()):null;}catch(e){careerFile=null;}
+  careerNote=careerFile?'':'This file is not a Floorball Manager career.';render();
+ };
+ input.click();
+}
+function loadCareer(){
+ const data=careerFile;careerFile=null;if(!data)return;
+ const before=localStorage.getItem(KEY),wasNew=noCareer;
+ const open=()=>{
+  noCareer=choosing=false;sponsorPick={};historyOpen=null;shownDiv=null;card=teamShown=talk=null;squadShown=null;youthClub=0;msgFilter='all';openMsg=null;newsShown=null;fixturesAll=false;leaguePick=null;tab='Home';
+  load();
+ };
+ try{
+  delete data.career.live;
+  localStorage.setItem(KEY,JSON.stringify(data.career));localStorage.removeItem(LIVE);
+  open();
+  if(data.photos&&typeof data.photos==='object'){PHOTOS=data.photos;savePhotos();}
+  careerNote='Career loaded.';
+ }catch(e){
+  // the file could not be used: back to what was there
+  if(before){localStorage.setItem(KEY,before);open();}else{localStorage.removeItem(KEY);noCareer=choosing=true;newGame();}
+  noCareer=wasNew;choosing=wasNew;careerNote='This file is not a Floorball Manager career.';
+ }
+}
+function careerAction(what){
+ if(what==='save')downloadCareer();
+ else if(what==='open')openCareer();
+ else if(what==='load')loadCareer();
+ else careerFile=null;
 }

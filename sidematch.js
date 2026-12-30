@@ -24,19 +24,27 @@ function sideRecord(kind,k,opp,home,{x,y,ot}){
   record(h,a,f,g,ot);logGame(h,a,f,g,ot);creditGame(h,f);creditGame(a,g);
   return;
  }
- for(const[c,f,g]of[[G.clubs[0].yt,x,y],[G.clubs[opp].yt,y,x]]){c.p++;c.gf+=f;c.ga+=g;if(f>g){ot?c.ow++:c.w++;c.pts+=ot?2:3}else{ot?c.ol++:c.l++;c.pts+=ot?1:0}}
+ jrEnter(k,0,opp,x,y,ot);
  (G.jr.log=G.jr.log||[]).push({round:k,x,y,ot});
+ jrReport(k,opp,home,x,y,ot);
 }
 // a result of one of your matches, however it was played
 function sideApply(kind,m,result){
  const s=sideState(),key=kind+m.k;
- if(!s.wait[key]){s.res[key]=result;return;}
+ if(!s.wait[key]){
+  s.res[key]=result;
+  // the tables show it at once, together with the other results of that match day
+  if(kind==='youth'){jrDraws();while(G.jr.round<=m.k&&!jrBlocked())jrRound();}
+  return;
+ }
  delete s.wait[key];sideRecord(kind,m.k,m.opp,m.home,result);
  // the junior play-off is drawn once the last league match is in
- if(kind==='youth'&&G.jr.round>=JR_ROUNDS&&!G.jr.stage&&!youthWaiting())jrNextStage();
+ if(kind!=='youth')return;
+ jrDraws();
+ if(G.jr.round>=jrRounds()&&!G.jr.stage&&!youthWaiting())jrNextStage();
 }
-function sideRandom(kind,opp){
- if(kind==='youth')return jrGame(0,opp);
+function sideRandom(kind,opp,m){
+ if(kind==='youth')return m?.date?jrMine(0,opp,m.date):jrGame(0,opp);
  const d=(clubRating(myReserve())-clubRating(opp))/5;
  let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
@@ -46,7 +54,7 @@ function sideRandom(kind,opp){
 function sidePass(before,kinds=['youth','b']){
  for(const kind of kinds){
   if(!sideRuns(kind))continue;
-  for(const m of sideMatches(kind))if(!m.po&&!m.done&&!m.played&&m.date<before)sideApply(kind,m,sideRandom(kind,m.opp));
+  for(const m of sideMatches(kind))if(!m.po&&!m.done&&!m.played&&m.date<before)sideApply(kind,m,sideRandom(kind,m.opp,m));
  }
 }
 // the match you may watch today, if there is one
@@ -74,21 +82,51 @@ function sideCard(){
 // ---- the match itself ----
 let sideNow=null;
 function sideTeam(kind,i){
- if(kind==='b')return side(i||myReserve());
+ if(kind==='b'){
+  const t=side(i||myReserve());
+  if(!i)t.tactics=sidePlans('b');
+  return t;
+ }
  const c=G.clubs[i],six=i?buildLines(c.youth):matchLineup('youth');
  // a short squad fills the last places with whoever is left, or a team-mate again
  const all=i?c.youth:teamPool('youth'),lineup=Array.from({length:GK1+1},(_,k)=>six[k]||all.find(p=>!six.includes(p)&&!!p.gk===(k===GK1))||all[k%all.length]);
- return{name:c.name,special:specialFor(lineup,false),tactics:i?[c.tactics,c.tactics,c.tactics]:G.tactics,
+ return{name:c.name,special:specialFor(lineup,false),tactics:i?[c.tactics,c.tactics,c.tactics]:sidePlans(kind),
   lineup:lineup.map((p,k)=>({...fit({...atPos(p,k),fit:p.fit??100}),name:tagName(p),ovr:rating(p)})),
   reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
 }
-function playSide(mode){
+// your own plan for a youth or B team match, kept from one match to the next
+function sidePlans(kind){
+ const all=G.sideTactics||(G.sideTactics={});
+ if(!all[kind])all[kind]=[0,1,2].map(l=>newPlan({...(kind==='youth'?G.tactics[l]:G.clubs[myReserve()].tactics)}));
+ return all[kind];
+}
+// with a coach hired you choose before the match: watch him at work, or take charge yourself
+function askSide(){
+ const due=sideDue();if(!due||overLimit())return;
+ const{kind}=due,coach=teamCoach(kind),box=document.body.appendChild(Object.assign(document.createElement('dialog'),{id:'sideask'}));
+ box.innerHTML=`<button class="close" data-shut="1" aria-label="Close">✕</button><h2>${SIDE_NAMES[kind]}</h2><p>How do you want to take this match?</p>
+  <button class="go" data-take="watch"><b>Only watch</b><small>${coach.name} coaches the team.</small></button>
+  <button data-take="manage"><b>Manage the team</b><small>You decide the lineup, tactics, timeout and goalkeeper.</small></button>`;
+ box.onclick=e=>{const b=e.target.closest('[data-take]');if(!b&&!e.target.closest('[data-shut]'))return;box.close();if(b)playSide('watch',b.dataset.take==='manage');};
+ box.onclose=()=>box.remove();
+ box.showModal();
+}
+// the Squad and Lineups window has changed the team on the floor
+function sideChanged(){
+ const t=sideTeam(sideNow.kind,0);relineup(t.lineup);newUnits(0,t.special);
+}
+function playSide(mode,manage){
  const due=sideDue();if(!due||overLimit())return;
  const{kind,m}=due;
- sideNow={kind,m};opp=m.opp;fanNight=null;atHome=m.home;matchHurt=[];verdicts=[];
+ // without a coach the team is yours to manage
+ manage=mode==='watch'&&(manage??!teamCoach(kind));
+ if(manage)sidePlans(kind);
+ jrBusy=kind==='youth'?jrClash(m):{};
+ sideNow={kind,m,manage};opp=m.opp;fanNight=null;atHome=m.home;matchHurt=[];verdicts=[];
  kickOff(sideTeam(kind,0),sideTeam(kind,m.opp),true,false,false,20);settled=false;
+ coached=!manage&&!!teamCoach(kind);planTab='squad';
  gate=(m.home?60:40)+rnd(80);
- if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();showQuickReport();return;}
+ if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();jrBusy={};showQuickReport();return;}
  // noted, so that leaving the page does not give a second try
  sideState().live={kind,m:{k:m.k,opp:m.opp,home:m.home}};save();
  speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed','quick');
@@ -99,7 +137,7 @@ function playSide(mode){
  startView(5,names[m.home?0:1],m.home?0:m.opp);hud();
 }
 function sideSettle(){
- settled=true;document.documentElement.classList.remove('inmatch');
+ settled=true;jrBusy={};document.documentElement.classList.remove('inmatch');
  const{kind,m}=sideNow,[x,y]=score;
  delete sideState().live;
  sideApply(kind,m,{x,y,ot:overtime>0});

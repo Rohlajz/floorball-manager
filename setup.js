@@ -19,7 +19,7 @@ function createOwn(){
  startCareer(name,div,true,town);return true;
 }
 function setupScreen(){
- return`<div class="card"><h2>Choose your club</h2><span>Take over a club from any league, or make your own.</span>${noCareer?'':'<small>Your current career stays until you pick a club.</small><button data-cancel="1">Back to my career</button>'}</div>
+ return`${careerButtons()}<div class="card"><h2>Choose your club</h2><span>Take over a club from any league, or make your own.</span>${noCareer?'':'<small>Your current career stays until you pick a club.</small><button data-cancel="1">Back to my career</button>'}</div>
  <div class="card"><h2>Make your own team</h2>
   <label>Club name <input id="ownName" maxlength="30" autocomplete="off"></label>
   <label>Town <input id="ownTown" maxlength="30" autocomplete="off" placeholder="optional"></label>

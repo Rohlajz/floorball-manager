@@ -1795,6 +1795,120 @@ Series~Série
 Sticks now match each player's hand, goalkeepers stay deep in their goal, and play-off games keep their dates after you are out~Hole odpovídají držení hráče, brankáři zůstávají hluboko v bráně a zápasy play-off mají po vašem vyřazení dál své termíny
 A free hit after a delayed penalty is taken half a metre from the boards~Volný úder po odloženém vyloučení se rozehrává půl metru od mantinelu
 Fewer, better shots: clever players now pass up a poor chance~Méně střel, ale lepších: chytří hráči teď pustí špatnou šanci
+New kits for 1. SC Vítkovice~Nové dresy pro 1. SC Vítkovice
+New kits and fan scarves for 1. SC Vítkovice~Nové dresy a šály fanoušků pro 1. SC Vítkovice
+New goalkeeper kit for 1. SC Vítkovice~Nový brankářský dres pro 1. SC Vítkovice
+Smoother and sharper matches on phones~Plynulejší a ostřejší zápasy na mobilu
+Players on the floor wear more of their real kit~Hráči na hřišti mají dresy víc podle skutečných
+More lifelike players: real face profiles, hair and body shape~Věrnější hráči: skutečné profily obličejů, vlasy a postava
+Shaped and shaded chest and back~Vymodelovaný a stínovaný hrudník a záda
+Players stand with a natural curve of the spine~Hráči mají přirozené zakřivení páteře
+Straighter backs, and shirts that hang over the shorts~Rovnější záda a dresy volně přes trenýrky
+Players rebuilt from match photos: loose shirts, white socks, coloured shoes and sticks~Hráči podle fotek ze zápasů: volné dresy, bílé ponožky, barevné boty a hokejky
+Realistic sticks: curved blades with ribs, wound grips and patterned shafts~Realistické hokejky: zahnuté čepele s žebry, omotané gripy a vzorované hole
+New goalkeeper masks with a wire cage and a long chin~Nové brankářské masky s mřížkou a dlouhou bradou
+Redesigned goalkeeper masks and stick blades~Přepracované brankářské masky a čepele hokejek
+More realistic faces~Realističtější obličeje
+Matches run smoother: far less to draw in every frame~Zápasy běží plynuleji: v každém snímku se kreslí mnohem méně
+Players run round the goal to a ball behind it~Hráči obíhají branku k míčku za ní
+Players run in curves and lean into them~Hráči běhají v obloucích a naklánějí se do nich
+Qualification knockout~Vyřazovací část kvalifikace
+Qualification is over~Kvalifikace skončila
+Our juniors are through to the knockout: two games against {}, goals added together.~Junioři postoupili do vyřazovací části: dva zápasy s týmem {1}, góly se sčítají.
+Our juniors will play in the {} this season.~Junioři budou tuto sezónu hrát {1}.
+Qualification~Kvalifikace
+Group~Skupina
+The winners play in the CE liga. PS: decided on penalty shots.~Vítězové hrají CE ligu. PS: rozhodnuto na nájezdy.
+Two games, goals added together. The twelve winners play in the CE liga.~Dva zápasy, góly se sčítají. Dvanáct vítězů hraje CE ligu.
+36 teams play for 12 places in the CE liga. The first two of each group and the six best third places go to the knockout.~36 týmů bojuje o 12 míst v CE lize. Do vyřazovací části jdou první dva z každé skupiny a šest nejlepších třetích.
+The CE liga and 1. liga groups are set after the qualification.~CE liga a skupiny 1. ligy se určí po kvalifikaci.
+Qualification for the CE liga~Kvalifikace o CE ligu
+The play-offs have not started. The teams will be filled in after {} league rounds.~Play-off ještě nezačalo. Týmy se doplní po {1} ligových kolech.
+Juniors now play a qualification for the CE liga~Junioři teď hrají kvalifikaci o CE ligu
+Youth competition~Juniorská soutěž
+A new Youth competition tab shows the junior groups, tables and play-off~Nová záložka Juniorská soutěž ukazuje skupiny, tabulky a play-off juniorů
+How do you want to take this match?~Jak chcete tento zápas vést?
+Only watch~Jen sledovat
+Manage the team~Řídit tým
+{} coaches the team.~Tým vede {1}.
+You decide the lineup, tactics, timeout and goalkeeper.~O sestavě, taktice, time-outu a brankáři rozhodujete vy.
+With a youth or B team coach hired, you choose to only watch or to manage the team~S trenérem juniorky nebo béčka si vyberete, jestli budete jen sledovat, nebo tým řídit
+The youth team page shows only the lineup and players~Stránka juniorky ukazuje jen sestavu a hráče
+The match waits while this window is open. Your changes are kept for the next match too.~Zápas čeká, dokud je okno otevřené. Změny platí i pro další zápas.
+Age groups in {}~Kategorie: {1}
+Youth (U17)~Mládež (U17)
+In Leagues and cups you now choose Men or Youth after the country~V Ligách a pohárech si teď po zemi vyberete muže nebo mládež
+The junior play-off is now just called Play-off~Play-off juniorů se teď jmenuje jen Play-off
+The match was played at home.~Hrálo se doma.
+The match was played away.~Hrálo se venku.
+The series stands {}:{}.~Stav série je {1}:{2}.
+Goals over the two games: {}:{}.~Skóre ze dvou zápasů: {1}:{2}.
+Youth matches count in the tables at once and appear in the media~Zápasy juniorů se hned započítají do tabulek a objeví se v médiích
+Youth teams have their own calendar; the junior qualification starts on 12 September~Junioři mají vlastní kalendář, kvalifikace juniorů začíná 12. září
+Transfers can be sorted by age~Přestupy lze řadit podle věku
+New kits for eleven more Superliga teams~Nové dresy pro dalších jedenáct týmů Superligy
+New shorts and goalie kit for Sparta~Nové trenky a brankářský dres pro Spartu
+Team kits~Dresy týmů
+Choose the website zip. The kit pictures in it are put on their teams, for everyone who opens the game signed in to Claude. Upload only pictures you are allowed to use.~Vyber zip s webovou verzí. Obrázky dresů se přiřadí týmům pro každého, kdo hru otevře přihlášený do Claude. Nahrávej jen obrázky, které smíš použít.
+Website zip~Zip webové verze
+Load kits~Nahrát dresy
+Choose the website zip first.~Nejprve vyber zip s webovou verzí.
+Reading the zip…~Čtu zip…
+No kit pictures of your own were found in that zip.~V tomto zipu nejsou žádné vlastní obrázky dresů.
+Load your kit pictures from the website zip in Settings~Nahraj si v Nastavení vlastní dresy ze zipu webové verze
+Names and numbers on the shirts in each team's own lettering~Jména a čísla na dresech v písmu daného týmu
+New home kit for Florbal MB~Nový domácí dres Florbal MB
+Name lettering on the shirts redone~Předělané písmo se jmény na dresech
+Shirt lettering matched to the club pictures~Písmo na dresech podle fotek klubů
+New Florbal MB shirts~Nové dresy Florbalu MB
+Sharper AMIX logo on the MB shirts~Ostřejší logo AMIX na dresech MB
+New Florbal MB goalie kit~Nový brankářský dres Florbalu MB
+New FBC Liberec kits~Nové dresy FBC Liberec
+Liberec goalie kit added and kit logos straightened~Přidán brankářský dres Liberce a srovnaná loga na dresech
+Club crests on the kits set level~Klubová loga na dresech srovnaná do roviny
+Vítkovice name under the number, black lettering away~Vítkovice: jméno pod číslem, venku černý tisk
+New black goalie kit for Ostrava~Nový černý brankářský dres Ostravy
+New Tatran home and away shirts~Nové domácí a venkovní dresy Tatranu
+Tatran shirts from new photos; a pulled goalie now stands at his bench~Dresy Tatranu podle nových fotek; odvolaný brankář teď stojí u své střídačky
+A pulled goalie sits on the bench with the others~Odvolaný brankář sedí na střídačce s ostatními
+New Tatran goalkeeper kit after your photos~Nový brankářský dres Tatranu podle vašich fotek
+All Superliga clubs now play in models of their own halls~Všechny superligové kluby teď hrají v modelech svých hal
+You can download your career and upload it again on the home page~Na domovské stránce můžete kariéru stáhnout a zase nahrát
+Download career~Stáhnout kariéru
+Upload career~Nahrát kariéru
+Erase and load~Smazat a nahrát
+Loading this career erases the one you have now.~Nahráním této kariéry smažete tu současnou.
+This file is not a Floorball Manager career.~Tento soubor není kariéra z Floorball Manageru.
+The career was not saved.~Kariéra se neuložila.
+Downloading is not available in this view.~V tomto zobrazení nelze stahovat.
+Career loaded.~Kariéra nahrána.
+No team name painted on the floor, and the Bulldogs hall is turned round~Na podlaze už není jméno týmu a hala Bulldogs je otočená
+No lettering on the floor, benches nearer the boards and stands nearer the floor~Bez nápisů na podlaze, střídačky blíž k mantinelům a tribuny blíž k hřišti
+Every hall has walls on all sides, and a roof in the match view~Každá hala má stěny ze všech stran a v zápase i střechu
+B teams out of the cup, B players may play it for the first team, new careers start 1 August, expiring contracts counted~Béčka nehrají pohár, hráči B týmu mohou hrát pohár za A tým, nová kariéra začíná 1. srpna, počet končících smluv
+B teams may not play in the Czech Cup.~Béčka Český pohár hrát nesmí.
+Czech Cup next: B team players may play.~Příště Český pohár: hrát mohou i hráči B týmu.
+Contracts expiring after the season~Smlouvy končící po sezóně
+Tactics for each line of the youth team and the B team~Taktika pro každou pětku juniorky a béčka
+The number of expiring contracts sits next to Contracts in the menu~Počet končících smluv je v menu vedle Smluv
+Youth players can now turn you down, and their clubs can decline your offer~Mladí hráči tě teď mohou odmítnout a jejich kluby mohou nabídku zamítnout
+Our club plays in a lower league than his.~Náš klub hraje nižší soutěž než jeho.
+A move to a bigger club appeals to him.~Přestup do většího klubu ho láká.
+Our juniors play in a better competition.~Naši junioři hrají lepší soutěž.
+His juniors play in a better competition.~Jeho junioři hrají lepší soutěž.
+He is a leader where he is and would not be one here.~U sebe je lídr a u nás by nebyl.
+He would get a bigger part here.~U nás by dostal větší roli.
+His club can do without him.~Jeho klub se bez něj obejde.
+A regular in his club: they keep him unless he wants to go.~V klubu hraje pravidelně: nechají si ho, pokud sám nechce odejít.
+One of his club's best juniors: they are unlikely to let him go.~Patří k nejlepším juniorům klubu: sotva ho pustí.
+Offer refused~Nabídka zamítnuta
+The offer was refused. Try again next season.~Nabídka byla zamítnuta. Zkus to příští sezónu.
+The TV camera never shows the roof~TV kamera nikdy neukazuje střechu
+The roof stays hidden on the TV camera, also when an older file is still loaded~Střecha zůstane na TV kameře skrytá, i když se ještě načte starší soubor
+Real benches for ten players and a goalkeeper, a coach, sticks and bottles, more lifelike fans and a sharper match view~Skutečné střídačky pro deset hráčů a brankáře, trenér, hokejkami a lahvemi, věrohodnější fanoušci a ostřejší zápas
+Stairs in the stands no longer flicker, and matches wait for logos and kits~Schody na tribunách už neblikají a zápas počká na loga a dresy
+Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
+Loading logos and kits…~Nahrávají se loga a dresy…
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej
