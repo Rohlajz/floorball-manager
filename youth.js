@@ -12,7 +12,7 @@ function makeYouth(level,gk){
  p.age=15+rnd(4);p.pot=Math.min(95,rating(p)+12+rnd(28));return p;
 }
 // your academy decides how good your newcomers are
-const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*4+Math.round(scoutPower()*2):0);
+const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*2+Math.round(scoutPower()*2):0);
 function fillYouth(c,i,size=youthSize(i)){
  while(c.youth.filter(p=>p.gk).length<size.gk)c.youth.push(makeYouth(youthLevel(i),true));
  while(c.youth.filter(p=>!p.gk).length<size.skaters)c.youth.push(Object.assign(makeYouth(youthLevel(i)),{pos:rarest(c.youth)}));
@@ -311,7 +311,7 @@ function reserveTiring(){
   const out=matchLineup(kind);
   out.forEach((p,slot)=>{
    if(!p||slot>GK1)return;
-   const drop=Math.round((p.gk?8:12)*(1.5-p.phy/125))-(G.fac.medical-1)*2-Math.round(staffPower(physio));
+   const drop=Math.round((p.gk?8:12)*(1.5-p.phy/125))-(G.fac.medical-1)-Math.round(staffPower(physio));
    p.fit=Math.max(30,Math.min(100,(p.fit??100)-Math.max(0,drop)));
   });
  }

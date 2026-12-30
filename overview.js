@@ -1,5 +1,5 @@
 // finances month by month and home attendance
-const MONTHS=['August','September','October','November','December','January','February','March','April','May','June'];
+const MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
 const monthName=()=>MONTH_NAMES[new Date(today()).getUTCMonth()];
 // away crowds are an estimate from the host's league and form
 function awayCrowd(i,neutral){

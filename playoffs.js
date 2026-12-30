@@ -111,18 +111,40 @@ function simulateGame(s){
  creditGame(s.a,x);creditGame(s.b,y);
  x>y?s.wa++:s.wb++;
 }
-// plays everything until your club has a game or a choice to make, or all is decided
+// builds the rounds as far as the results allow. While your club has no series of its own, the
+// others are played on their dates, a day at a time (see playoffDay)
 function advancePlayoffs(){
  while(!G.po.done&&!mySeries()){
   const stage=currentStage();
-  if(stage)for(const s of stage)while(!over(s))simulateGame(s);
+  if(stage&&stage.some(s=>!over(s)))break;
   if(G.po.stages.length===STAGES.length){G.po.done=true;break;}
   G.po.choice=null;
   const next=buildStage(G.po.stages.length);
   if(!next)break;
+  // a later round never starts on a date that has gone by
+  if(G.po.stages.length&&G.date){let k=0;while(playoffDate(k)<=G.date)k++;for(const s of next)s.min=k;}
   G.po.stages.push(next);
  }
 }
+const waitingPlayoffs=()=>!!G.po&&!G.po.done&&!G.po.choice&&!mySeries();
+const openSeries=()=>waitingPlayoffs()?currentStage().filter(s=>!over(s)):[];
+// the morning after: every game whose date has passed is played
+function playoffDay(){
+ if(!waitingPlayoffs())return;
+ for(const s of openSeries())if(seriesDate(s)<G.date)simulateGame(s);
+ if(currentStage().every(over))advancePlayoffs();
+}
+// the next games of the others, for the home page
+function playoffComing(){
+ const mine=myDiv(),wanted=mine.tier===4?['L4','B3']:mine.tier===3?[mine.id,'B2','B3']:mine.tier===2?['L2','B1','B2']:['L1','B1'];
+ const near=openSeries().filter(s=>wanted.includes(s.league));
+ return(near.length?near:openSeries().slice(0,12)).map(s=>{
+  const date=seriesDate(s),up=PATTERN[s.type][s.wa+s.wb],home=up?s.a:s.b,away=up?s.b:s.a;
+  return{s,date,home,away,time:kickoffTime(divOf(G.clubs[s.a].div),date,G.clubs[home].name,G.clubs[away].name)};
+ }).sort((a,b)=>a.date-b.date||a.time.localeCompare(b.time));
+}
+// the day on which the next of those games will have been played
+const nextPlayoffDay=()=>Math.max(today()+DAY,Math.min(...openSeries().map(seriesDate))+DAY);
 function choose(o){
  if(!G.po.choice||!G.po.choice.options.includes(o))return;
  G.po.picks[G.po.choice.key]=o;G.po.choice=null;advancePlayoffs();

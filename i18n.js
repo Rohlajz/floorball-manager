@@ -1041,9 +1041,9 @@ Strength work after matches improves physical condition.~Posilování po zápase
 Players learn to read the game.~Hráči se učí číst hru.
 {}% chance to gain intelligence after a match~{1} % šance zlepšit herní inteligenci po zápase
 Players tire less in matches and recover faster on the bench.~Hráči se v zápase méně unaví a na lavičce se rychleji zotaví.
-Tiredness −{} · {}% of lost fitness back a day~Únava −{1} · {2} % ztracené kondice zpět za den
+Tiredness −{} · {}% of lost fitness back a day · injuries −{}%~Únava −{1} · {2} % ztracené kondice zpět za den · zranění −{3} %
 Better newcomers join your youth team, and juniors develop faster.~Do mládeže přicházejí lepší nováčci a junioři se rychleji zlepšují.
-Newcomers around rating {} · development {}% per round~Nováčci s hodnocením kolem {1} · vývoj {2} % za kolo
+Newcomers +{} rating points · development {}% per round~Nováčci +{1} bodů hodnocení · vývoj {2} % za kolo
 Shirts and scarves earn money every round.~Dresy a šály vydělávají každé kolo.
 {} per round~{1} za kolo
 Cheap~Levné
@@ -1745,6 +1745,56 @@ Transfers can now be sorted by overall, nationality and wage~Přestupy lze nyní
 Not interested~Nemá zájem
 He is not interested: his league is too far above yours.~Nemá zájem: jeho soutěž je o moc výš než vaše.
 Players two or more leagues above you are not interested in joining~Hráči o dvě a více soutěží výš nemají o přestup zájem
+Facilities rebalanced: smaller bonuses, and a fan shop that earns much more~Vybavení klubu je nově vyvážené: menší bonusy a fanshop vydělává mnohem víc
+In negotiations the send button turns red when the offer is over your budget~Při jednání tlačítko pro odeslání zčervená, když nabídka překročí rozpočet
+Over the transfer budget and the wage budget~Překročen rozpočet na přestupy i na platy
+Over the transfer budget~Překročen rozpočet na přestupy
+Over the wage budget~Překročen rozpočet na platy
+Over next season's wage budget~Překročen rozpočet na platy pro příští sezónu
+Over what the finances can carry~Víc, než finance unesou
+Pre-contract~Předsmlouva
+pre-contract~předsmlouva
+Contract ending~Končící smlouva
+Signed elsewhere~Podepsal jinde
+From 1 March you can talk to players whose contracts end this season.~Od 1. března můžete jednat s hráči, kterým tuto sezónu končí smlouva.
+His contract is ending: a pre-contract brings him for next season without a fee.~Končí mu smlouva: předsmlouvou ho získáte na příští sezónu bez přestupní částky.
+joins us next season~příští sezónu přijde k nám
+then {}~poté {1}
+Joins {} next season~Příští sezónu odchází do {1}
+{} may sign him on {}~{1} s ním může podepsat {2}
+He stays with his club until the season ends. You confirm the move at the start of next season. Free for next season's wages: {} per month.~Do konce sezóny zůstává ve svém klubu. Přestup potvrdíte na začátku příští sezóny. Volné na platy pro příští sezónu: {1} měsíčně.
+Next season's wage budget has room for {} per month.~Rozpočet na platy pro příští sezónu má místo na {1} měsíčně.
+Your squad for next season would be full.~Váš kádr pro příští sezónu by byl plný.
+{} signs a pre-contract~{1} podepisuje předsmlouvu
+{} will join us next season for {} per month. He plays for {} until then. You confirm the move when the new season starts.~{1} k nám přijde příští sezónu za {2} měsíčně. Do té doby hraje za {3}. Přestup potvrdíte na začátku nové sezóny.
+{} chooses {}~{1} si vybírá {2}
+{} has signed a pre-contract with {}. Their offer suited him better than ours.~{1} podepsal předsmlouvu s týmem {2}. Jejich nabídka mu vyhovovala víc než naše.
+{} has thought it over. He would sign for {} per month.~{1} si to promyslel. Podepsal by za {2} měsíčně.
+{} is not tempted by {} per month.~{1} o {2} měsíčně nemá zájem.
+Other clubs can now talk to your players~Ostatní kluby teď mohou jednat s vašimi hráči
+{}: their contracts end on 30 June. Renew now, or another club may sign them for next season. You can also sign players from other clubs whose contracts are ending.~{1}: smlouvy jim končí 30. června. Prodlužte je, jinak je na příští sezónu může podepsat jiný klub. Sami můžete podepsat hráče jiných klubů, kterým končí smlouva.
+{}: his contract ends on 30 June. Renew now, or another club may sign him for next season. You can also sign players from other clubs whose contracts are ending.~{1}: smlouva mu končí 30. června. Prodlužte ji, jinak ho na příští sezónu může podepsat jiný klub. Sami můžete podepsat hráče jiných klubů, kterým končí smlouva.
+{} are talking to {}~{1} jedná s hráčem {2}
+{} is in the last months of his contract. Unless you renew it, he may sign with {} on {}.~{1} je v posledních měsících smlouvy. Pokud ji neprodloužíte, může {3} podepsat s týmem {2}.
+{} signs with {}~{1} podepisuje s týmem {2}
+{} has agreed to join {} next season. He plays for us until the season ends and cannot be renewed.~{1} se dohodl, že příští sezónu přejde do týmu {2}. Do konce sezóny hraje za nás a smlouvu mu prodloužit nelze.
+{} sign {} for next season~{1} získává hráče {2} pro příští sezónu
+He leaves {} when his contract runs out.~Z týmu {1} odejde, až mu skončí smlouva.
+{} has left {} and is ready to join us.~{1} opustil {2} a je připraven přijít k nám.
+His old contract has run out. Waiting for your confirmation.~Jeho stará smlouva skončila. Čeká na vaše potvrzení.
+Contracts run out on 30 June, and from 1 March other clubs can sign the player for next season. A blue button means the contract ends after this season. A player you loan out comes back next season.~Smlouvy končí 30. června a od 1. března mohou ostatní kluby hráče podepsat na příští sezónu. Modré tlačítko znamená, že smlouva po této sezóně končí. Hráč, kterého pošlete hostovat, se vrátí příští sezónu.
+You can now sign players in the last months of their contracts, and other clubs can sign yours~Nově můžete podepisovat hráče v posledních měsících smlouvy a ostatní kluby mohou podepsat ty vaše
+The season ends on 30 June. Until then you can still renew contracts and sign players.~Sezóna končí 30. června. Do té doby můžete prodlužovat smlouvy a podepisovat hráče.
+Next week~Další týden
+Summer break~Letní přestávka
+Contracts now run out on 30 June, and the new season starts on 1 July~Smlouvy nově končí 30. června a nová sezóna začíná 1. července
+The play-offs go on without you for now~Play-off zatím pokračuje bez vás
+Next play-off matches~Další zápasy play-off
+Start~Začátek
+Series~Série
+Sticks now match each player's hand, goalkeepers stay deep in their goal, and play-off games keep their dates after you are out~Hole odpovídají držení hráče, brankáři zůstávají hluboko v bráně a zápasy play-off mají po vašem vyřazení dál své termíny
+A free hit after a delayed penalty is taken half a metre from the boards~Volný úder po odloženém vyloučení se rozehrává půl metru od mantinelu
+Fewer, better shots: clever players now pass up a poor chance~Méně střel, ale lepších: chytří hráči teď pustí špatnou šanci
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej

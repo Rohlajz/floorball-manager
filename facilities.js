@@ -3,15 +3,16 @@ const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{nam
 const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,3000,5000];
 let seatPick={type:'seated',count:'100'};
 const FACILITIES={
- training:{name:'Training centre',cost:[6000,12000,44000,76000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*25}%`},
+ training:{name:'Training centre',cost:[6000,12000,44000,76000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*12.5}%`},
  gym:{name:'Gym',cost:[4000,8000,30000,52000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*1.5}% chance per player and match`},
  analysis:{name:'Video analysis room',cost:[5000,9000,34000,60000],about:'Players learn to read the game.',effect:l=>`${(l-1)*1.5}% chance to gain intelligence after a match`},
- medical:{name:'Fitness and medical',cost:[5000,10000,36000,64000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${(l-1)*2} · ${Math.round(recoveryShare(l)*1000)/10}% of lost fitness back a day`},
- academy:{name:'Youth academy',cost:[7500,15000,50000,90000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers around rating ${32+l*4} · development ${Math.round((30+l*7)*.3)}% per round`},
+ medical:{name:'Fitness and medical',cost:[5000,10000,36000,64000],about:'Players tire less in matches and recover faster on the bench.',effect:l=>`Tiredness −${l-1} · ${Math.round(recoveryShare(l)*1000)/10}% of lost fitness back a day · injuries −${(l-1)*4}%`},
+ academy:{name:'Youth academy',cost:[7500,15000,50000,90000],about:'Better newcomers join your youth team, and juniors develop faster.',effect:l=>`Newcomers +${(l-1)*2} rating points · development ${Math.round((30+l*7)*.3)}% per round`},
  shop:{name:'Fan shop',cost:[5500,11000,40000,70000],about:'Shirts and scarves earn money every round.',effect:l=>`${eur(shopMoney(l))} per round`}
 };
 // each month a facility costs 2 % of what its first two upgrades cost, and levels 4 and 5 cost double to run; level 1 costs nothing
-const upkeepAt=(k,l)=>Math.round(FACILITIES[k].cost.slice(0,l-1).reduce((s,c,i)=>s+(i<2?c:c/2),0)*.02*(l>=4?2:1));
+// the fan shop earns with the league, so its upkeep follows it too: a quarter of the extra it brings in
+const upkeepAt=(k,l)=>k==='shop'?Math.round((l-1)*SHOP_STEP*myT()*.25/PAY_MONTHS):Math.round(FACILITIES[k].cost.slice(0,l-1).reduce((s,c,i)=>s+(i<2?c:c/2),0)*.02*(l>=4?2:1));
 const upkeep=()=>Object.keys(FACILITIES).reduce((s,k)=>s+upkeepAt(k,G.fac[k]),0);
 // facilities that have left the game: what was spent on them comes back once
 const REMOVED={scouting:[4500,9000,16000,28000],cafe:[3500,7500,14000,24000],parking:[3000,6000,12000,22000],marketing:[5000,10000,19000,33000]};

@@ -79,7 +79,7 @@ function playoffDate(slot){
 function playoffSlots(target){
  const used={};
  for(const stage of G.po.stages)for(const s of stage){
-  const start=Math.max(used[s.a]||0,used[s.b]||0);
+  const start=Math.max(used[s.a]||0,used[s.b]||0,s.min||0);
   if(s===target)return start;
   used[s.a]=used[s.b]=start+s.wa+s.wb;
  }
@@ -96,13 +96,19 @@ function leagueNextDate(){
 // the day of your next match of any kind
 function nextDate(){const c=cupMine();return c&&(!leagueNext()||c.date<leagueNextDate())?c.date:leagueNextDate();}
 // ---- day by day: the game has a date of its own, which moves towards the next match ----
-const seasonStart=()=>Date.UTC(seasonStartYear(),7,10);
+// the season runs from 1 July to 30 June, when contracts run out
+const seasonStart=()=>Date.UTC(seasonStartYear(),6,1);
+const seasonEndDay=()=>Date.UTC(seasonStartYear()+1,5,30);
+// there is still a day or a match to come before the new season
+const daysLeft=()=>!!nextGame()||today()<seasonEndDay();
+// no training before 10 August, nor after your last match
+const summerBreak=date=>!nextGame()&&!(G.po&&!G.po.done)||date<Date.UTC(seasonStartYear(),7,10);
 function today(){
  // careers saved before there were days start from their last match
  if(!G.date)G.date=G.po?nextDate()-DAY:G.round?leagueDates()[G.round-1]:seasonStart();
  return G.date;
 }
-const recoveryShare=level=>.08+(level-1)*.015;
+const recoveryShare=level=>.08+(level-1)*.0075;
 // everything that happens overnight
 function newDay(){
  // a share of the lost fitness comes back, so tired players recover fastest
@@ -115,7 +121,9 @@ function newDay(){
  cupCatchUp();
  // yesterday's B and youth matches that you did not watch are played
  sidePass(G.date);
+ playoffDay();
  dailyMail();
+ preDay();
  bidsDay();
  staffBidsDay();
 }
@@ -139,7 +147,7 @@ function weekStrip(){
  const from=today(),list=weekMatches();
  return`<div class="week">${Array.from({length:7},(_,k)=>{
   const t=from+k*DAY,on=list.filter(m=>m.date===t);
-  return`<div class="${k?'':'now'} ${on.length?'match':''}"><small>${k?dayLong(t).slice(0,3):'Today'}</small><b>${dayShort(t)}</b>${on.map(m=>`<div class="wm" title="${G.clubs[m.i].name}"><small class="wt">${m.tag}</small>${crest(G.clubs[m.i].name,26)}<small>${m.done?fxScore(m.done):m.time||''}</small><small>${m.home?'Home':'Away'}</small>${m.sure===false?'<small>if needed</small>':''}</div>`).join('')}${on.some(m=>m.tag==='Main'||m.tag==='Cup')?'':`<div class="wm train" title="${SESSIONS[sessionKey(t)].name}"><i aria-hidden="true">${SESSIONS[sessionKey(t)].icon}</i><small>${SESSIONS[sessionKey(t)].name}</small></div>`}${holiday(t)?'<small>Holiday</small>':''}</div>`;
+  return`<div class="${k?'':'now'} ${on.length?'match':''}"><small>${k?dayLong(t).slice(0,3):'Today'}</small><b>${dayShort(t)}</b>${on.map(m=>`<div class="wm" title="${G.clubs[m.i].name}"><small class="wt">${m.tag}</small>${crest(G.clubs[m.i].name,26)}<small>${m.done?fxScore(m.done):m.time||''}</small><small>${m.home?'Home':'Away'}</small>${m.sure===false?'<small>if needed</small>':''}</div>`).join('')}${on.some(m=>m.tag==='Main'||m.tag==='Cup')||summerBreak(t)?'':`<div class="wm train" title="${SESSIONS[sessionKey(t)].name}"><i aria-hidden="true">${SESSIONS[sessionKey(t)].icon}</i><small>${SESSIONS[sessionKey(t)].name}</small></div>`}${holiday(t)?'<small>Holiday</small>':''}</div>`;
  }).join('')}</div>`;
 }
 const two=n=>String(n).padStart(2,'0');

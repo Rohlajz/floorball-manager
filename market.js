@@ -37,6 +37,7 @@ function blocked(o){
 function signPlayer(o,fee,pay,years){
  const p=o.p;
  book('buys',fee);
+ G.pre=preSigned().filter(x=>x.id!==p.id);delete p.pre;delete p.suitor;
  p.salary=pay;if(years)p.until=seasonYear()+years-1;
  if(o.club===null)G.market=G.market.filter(q=>q!==p);
  else{
@@ -119,19 +120,20 @@ function trHead(key,text,title){
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 function transferResults(){
  const words=plain(mf.q).split(/\s+/).filter(Boolean);
- const found=offers().filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
+ const found=(mf.type==='pre'?preTargets():offers()).filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
   &&(mf.type==='all'||o.type===mf.type)&&(mf.pos==='all'||o.p.pos===mf.pos)
   &&words.every(w=>plain(o.p.name+' '+(o.club===null?'free agent':G.clubs[o.club].name)).includes(w))
   &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(offerWage(o))<=+mf.maxWage))
   .sort((a,b)=>(TR_SORTS[trSort.key].of(a)-TR_SORTS[trSort.key].of(b))*trSort.dir||rating(b.p)-rating(a.p));
- const TYPE={free:'Free agent',sale:'For sale',loan:'For loan'};
- return`<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
+ const TYPE={free:'Free agent',sale:'For sale',loan:'For loan',pre:'Contract ending'};
+ const early=mf.type==='pre'&&!preOpen()?'<div class="card"><b>From 1 March you can talk to players whose contracts end this season.</b></div>':'';
+ return`${early}<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
  ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
- <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}<th>Age</th><th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const why=blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button data-talks="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
+ <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}<th>Age</th><th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const number=(key,label)=>`<label>${label}<input type="number" min="0" data-mf="${key}" value="${mf[key]}" inputmode="numeric"></label>`;
- return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
+ return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents'],['pre','Contract ending']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
  <div id="trResults">${transferResults()}</div>`;
 }

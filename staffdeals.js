@@ -39,9 +39,9 @@ function makeStaffOffer(){
  today();
  const old=staffBids()[role],same=old&&old.id===id?old:null,days=2+rnd(3);
  const b={role,id,renew,name:c.name,fee,pay,years:talk.years,state:'sent',tries:same?.tries||0,due:same?.state==='sent'?Math.max(same.due,G.date+DAY):G.date+days*DAY,rivals:same?.rivals||[]};
- if(!same&&!renew&&nextGame())b.rivals=staffRivals(role,c,b.years,days);
+ if(!same&&!renew&&daysLeft())b.rivals=staffRivals(role,c,b.years,days);
  staffBids()[role]=b;talk=null;
- if(!nextGame())decideStaff(b);
+ if(!daysLeft())decideStaff(b);
 }
 function staffRivals(role,c,years,days){
  const r=staffRating(c),pool=G.clubs.map((x,i)=>i).filter(i=>{const x=G.clubs[i];if(!i||i===myReserve()||x.gone||divOf(x.div).tier>5)return false;const pull=clubPull(i);return pull>=r-8&&pull<=r+25;});

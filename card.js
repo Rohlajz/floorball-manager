@@ -152,7 +152,7 @@ function cardButtons(p){
   const can=canLeave(p),talks=brokenOff(p.id),youth=team==='youth';
   const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':''].filter(Boolean).join(' · ');
   const sends=Object.entries(SEND).filter(([,s])=>s.to!=='b'||myReserve()>=0).map(([k,s])=>({...s,k,why:sendBlock(p,s.to)}));
-  return bar(button(talks?'Talks broke off':'Contract renewal',`data-prenew="${p.id}"`,!youth&&!talks),button('Offers','data-pop="offers"'),
+  return bar(button(p.pre?'Signed elsewhere':talks?'Talks broke off':'Contract renewal',`data-prenew="${p.id}"`,!youth&&!talks&&!p.pre),button('Offers','data-pop="offers"'),
    button('Loan','data-pop="loan"',can),button('Transfer','data-pop="transfer"',can),button('Release','data-pop="release"',can,'release'),
    [state,youth?'Youth players have no contract to renew.':'',can?'':`You can't loan, sell or release him: the team would not have enough ${p.gk?'goalkeepers':'players'}.`,
     ...sends.filter(s=>s.why&&s.why!=='-').map(s=>`<span>${s.label}:</span> <span>${s.why}</span>`)],
@@ -160,9 +160,10 @@ function cardButtons(p){
  }
  const none=[button('Contract renewal','',false),button('Offers','',false)],release=button('Release','',false,'release');
  if(p.loan)return bar(...none,button('Loan','',false),button('Transfer','',false),release,[`On loan from ${p.loan.from} until the end of the season, so there is nothing to sign or sell.`]);
- const s=signing(p);
+ const s=signing(p),o=preTarget(p)&&preOffer(p.id),no=o&&preBlocked(o);
+ const early=o?button(no?'Pre-contract: '+no:'Pre-contract',`data-pretalk="${p.id}"`,!no):'';
  return bar(...none,button('Loan',s.youth?'':'data-sign="loan"',!s.noLoan),button('Transfer',s.youth?'data-pop="sign"':'data-sign="sale"',!s.noSale),release,
-  [s.noSale&&s.noLoan?s.noSale:'Not your player: Transfer and Loan open talks to sign him.',!s.noSale&&s.noLoan?s.noLoan:'',s.noSale&&!s.noLoan?s.noSale:'']);
+  [s.noSale&&s.noLoan?s.noSale:'Not your player: Transfer and Loan open talks to sign him.',!s.noSale&&s.noLoan?s.noLoan:'',s.noSale&&!s.noLoan?s.noSale:'',o?'His contract is ending: a pre-contract brings him for next season without a fee.':''],early);
 }
 // how a player who is not yours can be signed
 function signing(p){
@@ -317,7 +318,9 @@ const CARD_TABS=[['overall','Overall'],['progress','Progress'],['career','Career
 function contractText(p,listed){
  if(G.clubs[0].youth.includes(p))return'Youth player, no contract';
  if(listed&&listed.club===null||(G.market||[]).includes(p))return'No contract';
- const end=contractEnd(p),left=end-seasonYear();
+ const end=contractEnd(p),left=end-seasonYear(),ours=preSigned().some(x=>x.id===p.id);
+ if(ours)return`Until ${end} <small>joins us next season</small>`;
+ if(p.pre)return`Until ${end} <small>then ${p.pre}</small>`;
  return`Until ${end} <small>${left<=0?'ends after this season':left+(left===1?' season':' seasons')+' after this one'}</small>`;
 }
 function playerCard(p){

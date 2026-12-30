@@ -176,6 +176,7 @@ function answerOffer(id,yes){
  if(!nextGame())settleMove(m);
 }
 function finishMove(m,p){
+ delete p.pre;delete p.suitor;
  m.offer.state='accepted';
  if(m.offer.kind==='loan'){loanOut(p,m.from);headline('Transfers',`${p.name} joins ${m.from} on loan`,`He is away from ${G.clubs[0].name} until the end of the season.`);return;}
  sellPlayer(p,m.offer.price);

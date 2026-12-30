@@ -60,7 +60,7 @@ function comeBack(p){
 }
 // the medical centre keeps every team of yours healthier; each team doctor only his own
 const DOCTOR={A:'doctor',B:'bdoctor',Youth:'ydoctor'};
-const healthCare=(team='A')=>Math.max(.5,1-(G.fac.medical-1)*.07-staffPower(DOCTOR[team])*.03);
+const healthCare=(team='A')=>Math.max(.5,1-(G.fac.medical-1)*.04-staffPower(DOCTOR[team])*.03);
 // one set of odds for every club. Only your medical centre, doctor and training change yours.
 const DAY_ILL=.0009,DAY_HURT=.0005,MATCH_RISK=.011;
 const matchRisk=(p,care=1)=>MATCH_RISK*care*(1.6-(p.fit??100)/100*.6);

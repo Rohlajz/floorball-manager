@@ -5,8 +5,8 @@ const dropBid=b=>{G.bids=bids().filter(x=>x!==b);};
 // money and places already promised to offers that are waiting for an answer
 const sentBids=skip=>bids().filter(b=>(b.state==='sent'||b.state==='agreed')&&b.id!==skip);
 const heldFees=skip=>sentBids(skip).reduce((s,b)=>s+(b.fee||0),0);
-const heldWages=skip=>sentBids(skip).reduce((s,b)=>{const p=b.kind==='renew'&&ownPlayer(b.id);return s+(p?Math.max(0,b.pay-wage(p)):b.pay);},0);
-const heldPlaces=(skip,kind)=>sentBids(skip).filter(b=>b.kind!=='renew'&&(!kind||b.kind===kind)).length;
+const heldWages=skip=>sentBids(skip).reduce((s,b)=>{const p=b.kind==='renew'&&ownPlayer(b.id);return s+(b.kind==='pre'?0:p?Math.max(0,b.pay-wage(p)):b.pay);},0);
+const heldPlaces=(skip,kind)=>sentBids(skip).filter(b=>b.kind!=='renew'&&b.kind!=='pre'&&(!kind||b.kind===kind)).length;
 // his place in a team: 2 plays every week, 1 in the rotation, 0 mostly watching
 function clubRole(p,list){
  const better=list.filter(q=>q!==p&&!q.gk===!p.gk&&rating(q)>rating(p)).length;
@@ -83,10 +83,10 @@ function sendBid(data){
  else{
   const tries=b?.tries||0,old=b?.rivals;if(b)dropBid(b);
   b={...data,state:'sent',tries,due:G.date+days*DAY,mood:moodOf(data.id),rivals:[]};
-  const o=b.kind!=='renew'&&bidOffer(b);if(o&&nextGame())b.rivals=old||rivalsFor(o,b.years,days);
+  const o=b.kind==='pre'?preOffer(b.id):b.kind!=='renew'&&bidOffer(b);if(o&&daysLeft())b.rivals=old||rivalsFor(o,b.years,days);
   bids().push(b);
  }
- if(!nextGame())decide(b);
+ if(!daysLeft())decide(b);
 }
 // the listing as this offer needs it: for sale or for loan
 function bidOffer(b){
@@ -124,6 +124,7 @@ function joinRival(o,offer){
 }
 // why an agreed deal can no longer go through
 function cannot(b,o){
+ if(b.kind==='pre')return !o?'He is no longer available.':preBlocked(o)==='Squad full'?'Your squad for next season would be full.':b.pay>preWageRoom(b.id)?'His wage does not fit next season\'s budget.':'';
  if(b.kind==='renew'){const p=ownPlayer(b.id);return p&&G.squad.includes(p)&&b.pay>wage(p)&&wageBill()-wage(p)+b.pay>budget().wage?'His raise no longer fits the budget.':'';}
  if(tooHigh(o?.club))return'He is not interested: his league is too far above yours.';
  if(G.squad.length>=MAX)return'Your squad is full.';
@@ -138,8 +139,10 @@ function conclude(b,o){
  if(why){send('transfer','Club secretary','A deal falls through',`${why} The ${b.kind==='renew'?'new contract':'move'} for ${b.name} is off.`);return;}
  if(b.kind==='renew'){
   const p=ownPlayer(b.id);p.salary=b.pay;p.until=Math.max(contractEnd(p),seasonYear())+(+b.years);
+  delete p.suitor;
   send('transfer','Club secretary',`${p.name} signs a new contract`,`${tagName(p)} stays for ${eur(b.pay)} per month, until ${p.until}.`);
- }else agreeBid(b,o);
+ }else if(b.kind==='pre')signPre(b,o);
+ else agreeBid(b,o);
 }
 // everybody has said yes: one last word from you completes the move
 const CONFIRM_DAYS=14;
@@ -166,6 +169,7 @@ function renewWants(p,years,mood){
 }
 function decide(b){
  today();
+ if(b.kind==='pre')return decidePre(b);
  if(b.kind==='renew'){
   const p=ownPlayer(b.id);if(!p||p.loan)return dropBid(b);
   const want=renewWants(p,b.years,b.mood),verdict=says(b.pay/want.pay);
@@ -195,7 +199,7 @@ function decide(b){
 function acceptBid(id){
  const b=bidFor(id);if(b?.state==='agreed')return confirmBid(b);
  if(!b||b.state!=='counter')return;
- const next={...b,...b.ask},o=b.kind==='renew'?null:bidOffer(b);
+ const next={...b,...b.ask},o=b.kind==='renew'?null:b.kind==='pre'?preOffer(id):bidOffer(b);
  if(b.kind!=='renew'&&!o){dropBid(b);return;}
  const why=cannot(next,o);
  if(why){b.text=why;return;}
@@ -203,7 +207,7 @@ function acceptBid(id){
 }
 function editBid(id){
  const b=bidFor(id);if(!b)return;
- if(b.kind==='renew')startRenew(id);else{bidOffer(b);startTalks(id);}
+ if(b.kind==='renew')startRenew(id);else if(b.kind==='pre')startPre(id);else{bidOffer(b);startTalks(id);}
 }
 function withdrawBid(id){const b=bidFor(id);if(b)dropBid(b);}
 // your own player thinks about a move you have agreed to
@@ -261,9 +265,9 @@ function closeBids(){
 function bidsCard(renew){
  const list=bids().filter(b=>(b.kind==='renew')===renew);if(!list.length)return'';
  const rows=list.map(b=>{
-  const days=Math.max(1,Math.round((b.due-today())/DAY)),money=b.kind==='renew'?`${eur(b.pay)} per month`:b.kind==='loan'?`${eur(b.fee)} loan fee`:`${eur(b.fee)} · ${eur(b.pay)} per month`;
+  const days=Math.max(1,Math.round((b.due-today())/DAY)),money=b.kind==='renew'||b.kind==='pre'?`${eur(b.pay)} per month`:b.kind==='loan'?`${eur(b.fee)} loan fee`:`${eur(b.fee)} · ${eur(b.pay)} per month`;
   const rivals=b.rivals.filter(r=>r.told).map(r=>r.club),status=b.state==='sent'?`Answer in about ${days} day${days>1?'s':''}${rivals.length?` · also bidding: ${rivals.join(', ')}`:''}`:b.text;
-  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-bidok="${b.id}">Confirm move</button>`:`<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-bidoff="${b.id}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
+  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal',pre:'Pre-contract'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-bidok="${b.id}">Confirm move</button>`:`<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-bidoff="${b.id}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
  }).join('');
  return`<div class="card scroll"><h2>Offers waiting <small>${list.length}</small></h2><small>Answers arrive as the days pass, in Messages.</small><table><tr><th class="left">Player</th><th>Deal</th><th>Your offer</th><th class="left">Status</th><th></th></tr>${rows}</table></div>`;
 }

@@ -12,18 +12,18 @@ let passing=false;
 function playDays(date){
  if(passing)return;
  const done=()=>{passing=false;save();render();};
- const from=today(),stop=()=>G.date>from&&sideDue();
+ const from=today(),had=!!nextGame(),stop=()=>G.date>from&&(sideDue()||!had&&(!!nextGame()||!!G.po?.choice));
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){while(today()<date&&(!nextGame()||today()<nextDate())&&!stop())advanceTo(today()+DAY);done();return;}
  const days=Math.round((date-today())/DAY);if(days<1)return;
  passing=true;
- const pace=days===1?900:Math.max(160,Math.min(450,2600/days)),newest=G.msgId;
+ const pace=days===1?900:Math.max(60,Math.min(450,2600/days)),newest=G.msgId;
  const box=document.body.appendChild(Object.assign(document.createElement('div'),{className:'daypass'}));
  box.setAttribute('role','status');
  const show=()=>{
   const d=new Date(G.date),match=nextGame()&&G.date===nextDate(),mail=G.messages.filter(m=>m.id>=newest);
   box.innerHTML=`<div class="daybox"><div class="sky" style="--pace:${pace}ms"><i></i></div>
   <div class="page ${match?'match':''}" style="--pace:${pace}ms"><small>${d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'})}</small><b>${d.getUTCDate()}</b><span>${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}</span></div>
-  <p>${match?'Match day':sideDue()?SIDE_NAMES[sideDue().kind]+' match day':holiday(G.date)?'National holiday':'Training day'}</p>${match?'':`<p class="drill"><i aria-hidden="true">${SESSIONS[sessionKey(G.date)].icon}</i> <span>${SESSIONS[sessionKey(G.date)].name}</span></p><p class="mail">${G.lastSession?.date===G.date&&G.lastSession.better.length?`<span><span>Improved:</span> ${G.lastSession.better.slice(0,3).join(', ')}${G.lastSession.better.length>3?' +'+(G.lastSession.better.length-3):''}</span>`:'&nbsp;'}</p>`}<p class="mail">${mail.length?`✉ ${mail.length} new · ${recur(mail[0].title)}`:'&nbsp;'}</p></div>`;
+  <p>${match?'Match day':sideDue()?SIDE_NAMES[sideDue().kind]+' match day':summerBreak(G.date)&&!sideDue()?'Summer break':holiday(G.date)?'National holiday':'Training day'}</p>${match||summerBreak(G.date)?'':`<p class="drill"><i aria-hidden="true">${SESSIONS[sessionKey(G.date)].icon}</i> <span>${SESSIONS[sessionKey(G.date)].name}</span></p><p class="mail">${G.lastSession?.date===G.date&&G.lastSession.better.length?`<span><span>Improved:</span> ${G.lastSession.better.slice(0,3).join(', ')}${G.lastSession.better.length>3?' +'+(G.lastSession.better.length-3):''}</span>`:'&nbsp;'}</p>`}<p class="mail">${mail.length?`✉ ${mail.length} new · ${recur(mail[0].title)}`:'&nbsp;'}</p></div>`;
  };
  const step=()=>{
   if(G.date>=date||nextGame()&&G.date>=nextDate()||stop()){box.remove();done();return;}
@@ -43,7 +43,11 @@ function heroCard(){
  if(overLimit())return overCard();
  const next=nextGame(),me=G.clubs[0];
  if(G.po&&G.po.choice)return`<div class="card hero"><h2>Choose your play-off opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`;
- if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<button class="go" data-next="1">Start next season</button></div>`;}
+ if(!next&&waitingPlayoffs()){
+  const rows=playoffComing().map(g=>`<tr><td>${dayShort(g.date)}</td><td>${g.time}</td><td class="left">${crest(G.clubs[g.home].name)}${G.clubs[g.home].name}</td><td class="left">${crest(G.clubs[g.away].name)}${G.clubs[g.away].name}</td><td>${g.s.a===g.home?g.s.wa:g.s.wb}:${g.s.a===g.home?g.s.wb:g.s.wa}</td><td class="left">${g.s.name}</td></tr>`).join('');
+  return`<div class="card hero scroll"><h2>The play-offs go on without you for now</h2>${leaverNote()}<div class="row"><button class="go" data-day="next">Next day</button><button data-day="po">Next play-off matches</button></div>${rows?`<table><tr><th>Date</th><th>Start</th><th class="left">Home</th><th class="left">Away</th><th>Series</th><th class="left">Round</th></tr>${rows}</table>`:''}</div>${weekStrip()}`;
+ }
+ if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<p>The season ends on 30 June. Until then you can still renew contracts and sign players.</p>${today()<seasonEndDay()?'<div class="row"><button class="go" data-day="next">Next day</button><button data-day="week">Next week</button></div>':''}<div class="row"><button class="${today()<seasonEndDay()?'':'go'}" data-next="1">Start next season</button></div></div>${weekStrip()}`;}
  const o=G.clubs[next.opp],s=next.series;
  const badge=n=>crest(n,54);
  const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?Math.round(clubRating(0)):'–'}</small></div>`;

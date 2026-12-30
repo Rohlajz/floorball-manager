@@ -23,13 +23,13 @@ function training(){
 const sessionKey=date=>training().week[new Date(date).getUTCDay()];
 const mainMatchOn=date=>!!nextGame()&&date===nextDate();
 // today's session, or nothing on a match day
-const sessionOn=date=>mainMatchOn(date)?null:SESSIONS[sessionKey(date)];
+const sessionOn=date=>mainMatchOn(date)||summerBreak(date)?null:SESSIONS[sessionKey(date)];
 function setSession(day,key){if(SESSIONS[key]){training().week[day]=key;save();}}
 // the skill worked on in the session that is running; goalkeepers keep to goalkeeping
 let drillSkill=null;
 function focusOf(p){return drillSkill&&!p.gk&&p[drillSkill]<95?drillSkill:null;}
 // how much a player learns: the young ones most. Half of it comes from matches, half from the week's sessions
-const learnChance=p=>(p.age<=21?.25:p.age<=25?.15:.05)*(.75+G.fac.training*.25)*(1+staffPower('assistant')*.08+(p.gk?staffPower('gkcoach')*.1:0));
+const learnChance=p=>(p.age<=21?.25:p.age<=25?.15:.05)*(.875+G.fac.training*.125)*(1+staffPower('assistant')*.08+(p.gk?staffPower('gkcoach')*.1:0));
 const MATCH_LEARN=.5,SESSION_LEARN=.04;
 // the session of the day that has just come
 function trainDay(){

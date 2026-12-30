@@ -373,7 +373,7 @@ function settle(){
  let better=[];
  for(const p of teamPool('main')){
   if(mine.some(m=>m.id===p.id)){
-   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6*workload(p))*(1.5-p.phy/125)*(cup?cupMinutes(cup.m,cup.slot)/20:1))+(G.fac.medical-1)*2+Math.round(staffPower('physio')));
+   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6*workload(p))*(1.5-p.phy/125)*(cup?cupMinutes(cup.m,cup.slot)/20:1))+(G.fac.medical-1)+Math.round(staffPower('physio')));
    p.fit=Math.min(100,p.fit);
    if(rating(p)<p.pot&&Math.random()<learnChance(p)*MATCH_LEARN){if(develop(p))better.push(p.name);}
   }
@@ -457,7 +457,7 @@ const canSell=p=>!p.loan&&G.squad.filter(q=>q.gk===p.gk).length>(p.gk?2:LINES*5)
 
 $('office').oninput=e=>{
  if(e.target.dataset.budget){budgetInput(e.target);return;}
- const t=e.target.dataset.talk;if(t){talk[t]=fromEur(e.target.value);for(const el of $('view').querySelectorAll(`[data-talk="${t}"]`))if(el!==e.target)el.value=e.target.value;const note=$('view').querySelector(`[data-change="${t}"]`);if(note)note.innerHTML=changeText(t);return;}
+ const t=e.target.dataset.talk;if(t){talk[t]=fromEur(e.target.value);for(const el of $('view').querySelectorAll(`[data-talk="${t}"]`))if(el!==e.target)el.value=e.target.value;const note=$('view').querySelector(`[data-change="${t}"]`);if(note)note.innerHTML=changeText(t);markOver();return;}
  if(!e.target.dataset.search)return;
  mf.q=e.target.value;$('trResults').innerHTML=transferResults();
 };
@@ -535,7 +535,7 @@ $('office').onclick=e=>{
  else if(d.view)G.poView=d.view;
  else if(d.lview)leagueView=d.lview;
  else if(d.lsort)statSort=d.lsort;
- else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='match'?nextDate():today()+DAY);return;}
+ else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
  else if(d.go){playMatch(d.go);if(d.go!=='instant')return;}
  else if(d.side){playSide(d.side);if(d.side!=='instant')return;}
  else if(d.auto)autoPick();
@@ -565,6 +565,7 @@ $('office').onclick=e=>{
  else if(d.up){const f=FACILITIES[d.up],cost=f.cost[G.fac[d.up]-1];if(!cost||G.money<cost)return;book('upgrades',cost);G.fac[d.up]++;}
  else if(d.sell){const p=G.squad.find(q=>q.id==d.sell);const price=Math.round(value(p)*.8);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
  else if(d.talks)startTalks(+d.talks);
+ else if(d.pretalk)startPre(+d.pretalk);
  else if(d.offer)makeOffer();
  else if(d.bidok)acceptBid(+d.bidok);
  else if(d.sok)acceptStaffBid(d.sok);
@@ -580,7 +581,7 @@ $('office').onclick=e=>{
   const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
   for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
    if(p.age>27)p.pot=rating(p);}
-  const home=back+returnLoans()+releaseExpired();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);
+  const home=back+returnLoans()+releaseExpired(),arrived=preArrive();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);preConfirmations(arrived);
   if(openSlots().length){sponsorMail();tab='Messages';msgFilter='all';openMsg=G.messages[0].id;}
  }
  else if(d.reset)choosing=true;

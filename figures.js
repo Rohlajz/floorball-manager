@@ -138,8 +138,15 @@ function shoe(parent,at,mat){
 function stickAt(parent,top,blade,side){
  limb(parent,top,blade,.028,.022,new THREE.MeshStandardMaterial({color:0x10151d,roughness:.35,metalness:.3}));
  limb(parent,top,top.clone().lerp(blade,.22),.04,.04,soft(0xf4f6f8));
- const shape=new THREE.Shape();shape.moveTo(-.02,-.04);shape.quadraticCurveTo(.2,-.075,.4,-.03);shape.quadraticCurveTo(.46,.04,.36,.075);shape.quadraticCurveTo(.18,.055,-.02,.035);
- const plate=add(parent,new THREE.ExtrudeGeometry(shape,{depth:.022,bevelEnabled:false}),soft(0xf4f6f8,.45),blade.x-.02,blade.y>.5?blade.y:.085,blade.z);plate.rotation.y=-side*.2;
+ // the blade is hooked towards the forehand: to the left for a player with the right hand low
+ // (side 1, blade on his right), to the right for one with the left hand low
+ const geo=new THREE.BoxGeometry(.48,.11,.022,14,1,1),at=geo.attributes.position;
+ for(let i=0;i<at.count;i++){
+  const u=(at.getX(i)+.24)/.48;
+  at.setY(i,at.getY(i)*(u>.75?1-(u-.75)*1.4:1));at.setZ(i,at.getZ(i)-side*.15*u*u);
+ }
+ geo.computeVertexNormals();
+ add(parent,geo,soft(0xf4f6f8,.45),blade.x+.22,blade.y>.5?blade.y:.085,blade.z);
 }
 // pose: 'stick', 'keeper', 'stand' or 'sit'
 function human(o){
@@ -163,7 +170,7 @@ function human(o){
  if(kneel){
   // on his knees, padded trousers, lower legs folded out behind
   for(const s of[-1,1]){
-   const h=v3(0,hip,s*.2),g=joint(h),k=v3(.45,.2,s*.46).sub(h),a=v3(-.28,.14,s*.66).sub(h);
+   const h=v3(0,hip,s*.2),g=joint(h),k=v3(.36,.2,s*.4).sub(h),a=v3(-.4,.14,s*.07).sub(h);
    muscle(g,v3(0,0,0),k,[.2,.215,.19,.165],o.shorts);ball3(g,.185,o.pad,k);muscle(g,k,a,[.15,.14,.115,.095],o.socks);shoe(g,a,o.shoes);
    limbs.legs.push(g);
   }
@@ -193,7 +200,7 @@ function human(o){
    for(const s of both?[-side,side]:[-side]){const to=top.clone().lerp(blade,s===side?.42:.05),from=shoulder(s);arm(g,from,bend(from,to,v3(-.14,-.06,s*.17)),to,o,along);}
    stickAt(g,top,blade,side);
    // where a carried ball lies against the blade
-   const spot=new THREE.Object3D();spot.position.set(blade.x+.18,0,blade.z-side*.055);g.add(spot);g.userData.spot=spot;
+   const spot=new THREE.Object3D();spot.position.set(blade.x+.18,0,blade.z-side*.075);g.add(spot);g.userData.spot=spot;
   };
   // the other arm, free for balance or to hold an opponent off
   const free=(g,to,elbow)=>arm(g,shoulder(side),elbow,to,o);

@@ -2,7 +2,8 @@
 let talk=null; // the negotiation that is open
 const seasonYear=()=>FIRST_YEAR+G.season; // the summer this season ends
 // a player without a signed deal gets a made-up one that stays the same all season
-const contractEnd=p=>p.until||FIRST_YEAR+G.season+(p.id*7)%3;
+// (at other clubs a third of the deals end each season, a different third every year)
+const contractEnd=p=>{const own=G.squad.includes(p);return p.until&&(own||p.until>=seasonYear())?p.until:own?FIRST_YEAR+G.season+(p.id*7)%3:seasonYear()+(3-(seasonYear()+p.id*7)%3)%3;};
 // potential is only known roughly; a better scout narrows the range
 // the range a scout reports: 10 points for a five-star scout, 22 for a one-star one.
 // Players nobody has looked at are less certain still, and your own you know a little better
@@ -38,6 +39,7 @@ function demands(o,years){
 function makeOffer(){
  if(talk?.kind==='staff')return makeStaffOffer();
  if(talk?.kind==='renew')return makeRenewOffer();
+ if(talk?.kind==='pre')return makePreOffer();
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o){talk=null;return;}
  // the wage of a loan is not up for talks
  const fee=Math.round(+talk.fee),need=demands(o,talk.years),pay=o.type==='loan'?need.wage:Math.round(+talk.wage),id=talk.id;
@@ -59,6 +61,7 @@ function releaseExpired(){
   if(p.until<FIRST_YEAR+G.season)gone.push(p);
  }
  if(!gone.length)return'';
+ gone.forEach(preLeave);
  G.squad=G.squad.filter(p=>!gone.includes(p));G.lineup=G.lineup.map(id=>gone.some(p=>p.id===id)?null:id);
  // there must always be enough players to field a team
  const level=Math.round(gone.reduce((s,p)=>s+rating(p),0)/gone.length)-8,added=realOnly(G.clubs[0])?(n=>(callUp(0,G.squad),G.squad.length-n))(G.squad.length):topUp(G.squad,level);
@@ -68,7 +71,7 @@ function releaseExpired(){
 }
 // new terms for your own player: no fee, starts next season
 function startRenew(id){
- const p=ownPlayer(id);if(!p||p.loan||teamOf(p)==='youth'||brokenOff(id))return;
+ const p=ownPlayer(id);if(!p||p.loan||p.pre||teamOf(p)==='youth'||brokenOff(id))return;
  const b=bidFor(id),had=b&&(b.ask||b);
  card=null;talk={kind:'renew',id,wage:had?had.pay:wage(p),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
@@ -96,7 +99,7 @@ function previousOffer(){
  else{
   b=bidFor(talk.id);
   // a price for a transfer says nothing about a loan
-  const kind=talk.kind==='renew'?'renew':offers().find(o=>o.p.id===talk.id)?.type;
+  const kind=talk.kind==='renew'||talk.kind==='pre'?talk.kind:offers().find(o=>o.p.id===talk.id)?.type;
   if(b&&b.kind!==kind)b=null;
  }
  return b?{fee:b.fee,wage:b.pay,years:b.years}:null;
@@ -106,6 +109,28 @@ function changeText(key){
  const was=previousOffer();if(!was||talk[key]===''||!Number.isFinite(+talk[key]))return'';
  const d=Math.round(+talk[key])-was[key];
  return d?`<b class="${d>0?'up':'down'}">${d>0?'+':'−'}${eur(Math.abs(d))}</b> <span>compared with your previous offer</span>`:'<span>Same as your previous offer</span>';
+}
+// which budget the figures in the window go over ('' when they fit): the send button turns a dull
+// red and says so underneath. The same limits as when the offer is sent
+function overBudget(){
+ if(!talk)return'';
+ const fee=Math.round(+talk.fee||0),pay=Math.round(+talk.wage||0),id=talk.id,WAGE='Over the wage budget';
+ if(talk.kind==='staff')return tooDear(talk.role,talk.renew?0:fee,pay)?'Over what the finances can carry':'';
+ if(talk.kind==='renew'){
+  const p=ownPlayer(id);
+  return p&&(G.squad.includes(p)||p.fromMain)&&pay>wage(p)&&pay>budget().wage-wageBill()-heldWages(id)+wage(p)?WAGE:'';
+ }
+ if(talk.kind==='pre')return pay>preWageRoom(id)?'Over next season\'s wage budget':'';
+ const o=offers().find(o=>o.p.id===id);if(!o)return'';
+ // the wage of a loan is fixed
+ const wages=o.type==='loan'?demands(o,talk.years).wage:pay;
+ const fees=fee>Math.max(0,budget().transfer-heldFees(id)),high=wages>Math.max(0,budget().wage-wageBill()-heldWages(id));
+ return fees&&high?'Over the transfer budget and the wage budget':fees?'Over the transfer budget':high?WAGE:'';
+}
+// shows it while you type, without redrawing the window
+function markOver(){
+ const button=$('view').querySelector('[data-offer]'),note=$('view').querySelector('.overnote'),over=overBudget();
+ button?.classList.toggle('over',!!over);if(note){note.textContent=over;note.hidden=!over;}
 }
 // the negotiation window, shared by players and staff
 // what one tap of an arrow adds: a round figure, about a twentieth of the sum in question
@@ -119,7 +144,7 @@ function talkWindow({name,sub,badge,asks,fields,years,note,deals='',extra='',sen
   return`<div class="tfield"><label for="t-${key}">${label}</label><div class="tnum"><input id="t-${key}" type="number" min="0" step="${arrowStep(eurValue(Math.max(10,ask)))}" inputmode="decimal" data-talk="${key}" value="${shown}"><span>${curSign()}</span></div><input type="range" min="0" max="${Math.ceil(top/step)*step}" step="${step}" value="${shown}" data-talk="${key}" aria-label="${label} slider">${was?`<small class="change" data-change="${key}">${changeText(key)}</small>`:''}</div>`;};
  const was=previousOffer(),names={fee:'Previous fee',wage:'Previous wage'};
  const before=was?`<div class="asks lastoffer">${fields.map(([key])=>`<div><small>${names[key]}</small><b>${eur(was[key])}${key==='wage'?' <small>per month</small>':''}</b></div>`).join('')}${years?`<div><small>Previous contract</small><b><span>${was.years} season${was.years==='1'?'':'s'}</span></b></div>`:''}</div>`:'';
- const left=3-talk.tries;
+ const left=3-talk.tries,over=overBudget();
  return`<div class="shade" data-close="1"><div class="talk" role="dialog" aria-label="Negotiations with ${name}">
  <div class="thead"><span class="avatar">${initials(name)}</span><div><h2>${name}</h2><small>${sub}</small></div>${badge}<button class="tclose" data-close="1" aria-label="Close">×</button></div>
  <div class="tbody">${deals}<div class="asks">${asks.map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
@@ -128,7 +153,7 @@ function talkWindow({name,sub,badge,asks,fields,years,note,deals='',extra='',sen
  ${years?`<div class="tfield"><label>Contract length (seasons)</label><div class="seg">${['1','2','3','4','5'].map(y=>`<button data-years="${y}" class="${talk.years===y?'on':''}" aria-pressed="${talk.years===y}">${y}</button>`).join('')}</div></div>`:`<small>${note}</small>`}
  ${talk.msg?`<div class="tmsg" role="status">${talk.msg}</div>`:''}
  ${extra}<div class="patience"><small>Patience</small>${[0,1,2].map(i=>`<i class="${i<left?'on':''}"></i>`).join('')}<small>${left} offer${left===1?'':'s'} left</small></div>
- <button class="go tgo" data-offer="1">${label}</button></div></div></div>`;
+ <button class="go tgo${over?' over':''}" data-offer="1">${label}</button><small class="overnote" role="status" ${over?'':'hidden'}>${over}</small></div></div></div>`;
 }
 // buy him or borrow him: what his club will not do is greyed out, with the reason
 function dealButtons(o){
@@ -149,6 +174,7 @@ function switchDeal(kind){
 function talkCard(){
  if(talk?.kind==='staff')return staffTalkCard();
  if(talk?.kind==='renew')return renewTalkCard();
+ if(talk?.kind==='pre')return preTalkCard();
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o)return'';
  const p=o.p,loan=o.type==='loan',free=o.club===null,feeName=free?'Signing fee':loan?'Loan fee':'Transfer fee',w=expected(o,talk.years);
  // who expects what: the club the fee, the player his wage (a free agent both)

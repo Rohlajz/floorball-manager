@@ -2,6 +2,8 @@
 const TURNOVER={1:450000,2:190000,3:90000,4:41000},START_MONEY=8000;
 // shares of that turnover for a mid-table club with a level 1 stadium and fan shop
 const SHARE={sponsors:.35,grants:.25,tickets:.22,shop:.08,prize:.10},RUNNING=.45,WAGES=.34;
+// each fan shop level above the first adds this share of the league's turnover: 30% at level five
+const SHOP_STEP=.075;
 // every amount is kept in the game's own units and shown as a twentieth of it, in euros
 const MONEY=20;
 // the game counts in its own units; the player picks what they are shown in, at a fixed rate to the euro:
@@ -45,7 +47,7 @@ const wage=p=>p.salary||wageIn(p,myDiv().tier);
 // what a signing would cost a month to begin with: on loan you pay all of the wage he has at his own club
 const offerWage=o=>o.type==='loan'?wageIn(o.p,divOf(G.clubs[o.club].div).tier):wage(o.p);
 const value=p=>Math.max(100,Math.round((Math.max(0,rating(p)-35)**3*.25+Math.max(0,p.pot-rating(p))*60)*(p.age>30?.65:1)/10)*10);
-const shopMoney=l=>Math.round((SHARE.shop+(l-1)*.04)*myT()/roundsTotal());
+const shopMoney=l=>Math.round((SHARE.shop+(l-1)*SHOP_STEP)*myT()/roundsTotal());
 function newLedger(){G.ledger=Object.fromEntries(Object.keys({...INCOME,...COSTS}).map(k=>[k,0]));G.months={};}
 // every euro in or out goes through here
 function book(key,amount){
