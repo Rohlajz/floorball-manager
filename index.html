@@ -214,6 +214,8 @@ html.inmatch,html.inmatch body,html.inmatch #match{overscroll-behavior:none}
 .moodparts{display:flex;flex-wrap:wrap;gap:4px 18px}
 .tickets em.up{color:#3fbf6f}.tickets em.down{color:#ff6a5f}
 .guests{margin:0 0 8px}.guests.warn{color:#ff6b6b}
+#preparing{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,12,20,.82);color:#fff;font:600 17px system-ui,sans-serif}
+#preparing[hidden]{display:none}
 </style>
 <style>
 :root{--bg:#0b111b;--panel:#131c2b;--panel2:#1a2537;--line:#ffffff12;--text:#e8eef7;--muted:#8b9bb4;--accent:#ffc400;--ink:#10151f;--win:#2fbf71;--loss:#f0554b}
@@ -283,8 +285,9 @@ tr.me{color:var(--accent)}td.left{text-align:left;white-space:normal}
 .phead{display:flex;gap:14px;align-items:center}.phead h2{margin:0;font-size:21px}.phead button{margin-left:auto;align-self:flex-start;padding:4px 10px}
 .jersey{min-width:58px;height:58px;padding:0 6px;border-radius:14px;display:grid;place-items:center;background:var(--accent);color:var(--ink);font-weight:900;font-size:20px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+.facts input,.facts select{box-sizing:border-box;width:100%;min-width:0;font:inherit;padding:5px 7px;margin-top:3px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit}.shade.ed{z-index:5}.prate .edpot{width:72px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px;text-align:center;font-weight:900;font-size:20px;padding:2px}
 .facts div{background:var(--panel2);border-radius:10px;padding:7px 10px}.facts small,.facts b{display:block}
-.career{font-size:12px}.player .career td,.career th{padding:5px 6px;text-align:right;white-space:nowrap}
+.edpast{margin-top:14px}.edpast h3{margin:0 0 6px}.edpast input,.edpast select{box-sizing:border-box;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;width:62px}.edpast select{width:auto}.edpast .pteam{width:170px}.career{font-size:12px}.player .career td,.career th{padding:5px 6px;text-align:right;white-space:nowrap}
 .player .career td:nth-child(-n+2),.career th:nth-child(-n+2){text-align:left}
 .career tr.season td{font-weight:800;background:var(--panel2);text-align:right}.career tr.season td:first-child{text-align:left}
 .cobweb{display:block;width:100%;max-width:520px;margin:6px auto 0}
@@ -366,7 +369,7 @@ nav .newcareer{margin-top:18px;font-weight:500;font-size:13px}@media (max-width:
 button.news{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:inherit;font:inherit;gap:14px;padding:14px 4px;align-items:flex-start;cursor:pointer}button.news:hover{background:var(--panel2)}.ntext{display:block;flex:1;min-width:0}.news .ntext>small{display:block;font-weight:700;color:var(--muted)}.news b{display:block;line-height:1.3;font-size:17px;margin:2px 0 4px}.nbody{display:block;color:var(--muted);font-size:14px;font-weight:400;line-height:1.45}.news i{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:800;color:var(--accent)}.nres{display:block;margin-top:8px}.nres>span{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px;font-weight:400}.nres>span>span{display:flex;gap:6px;align-items:center;min-width:0}.nres>span>span.home{justify-content:flex-end;text-align:right}.nres>span>span>:not(span){flex:none;width:24px;height:24px}.nres b{display:block;margin:0;font-size:14px}.nres .won{font-weight:800}.news em.ot,.newspop em.ot{font-style:normal;color:#fff;margin:0;padding:0}.newspop{position:relative;width:min(620px,100%);max-height:100%;overflow:auto;padding:22px}.newspop h2{font-size:23px;line-height:1.3;margin:6px 40px 14px 0}.newspop p{font-size:15px;line-height:1.6;margin:0 0 10px}.newspop>small{color:var(--muted);font-weight:700}.nclose{position:absolute;top:12px;right:12px}@media(max-width:600px){.thumb{width:64px;height:56px}}
 .thumb{width:110px;height:92px;flex:none;border-radius:10px;background:linear-gradient(135deg,#2b6cb0,#1a2537)}
 .thumb.t1{background:linear-gradient(135deg,#c77b17,#1a2537)}.thumb.t2{background:linear-gradient(135deg,#2f8f63,#1a2537)}
-.res.w{color:var(--win)}.res.l{color:var(--loss)}
+#clock .both{opacity:.8}.res.w{color:var(--win)}.res.l{color:var(--loss)}
 .card .cin{color:var(--win)}.card .cout{color:var(--loss)}
 #match{padding:12px}
 @media (max-width:900px){.dash,.mail{grid-template-columns:minmax(0,1fr)}.mail .list{max-height:300px}}
@@ -485,7 +488,8 @@ button.mini.sure,tr.ending button.mini.sure{background:#8f1d17;border-color:#ff8
 .ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.ctabs button{font-weight:800}
 .cfoot{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.cfoot>small{display:block;margin-bottom:8px}.cbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}.cbtns button{font-weight:800;padding:9px 4px}
 .profile button.release,.pop button.release{background:#d93a30;border-color:#d93a30;color:#fff}.profile button.release:disabled{opacity:.4}
-.shade.sub{z-index:6}.player.pop{width:min(420px,100%)}.pop h2{margin:0;font-size:18px}.pop .flag{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.pop .flag b{display:flex;justify-content:space-between;gap:10px}.pop .flag i{font-style:normal;opacity:.7}.pop .flag small{display:block;font-weight:400}.pop .flag.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.pop .flag.on,.pop .flag.on small{color:var(--ink)}.pop .flag.on i{opacity:1;font-weight:900}.pop>button:last-child{width:100%;margin-top:12px}.pop h3{margin:14px 0 6px;font-size:14px}.pop>small{display:block}.bid{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px;margin-top:6px}.bid>div{flex:1;min-width:0}.bid b,.bid small{display:block}.bid button{padding:6px 10px}.deals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.deals button{font-weight:800;padding:10px}.deals button:disabled{opacity:.35}.deals~small{display:block;margin-bottom:8px}
+.shade.sub{z-index:6}.player.pop{width:min(420px,100%)}.pop h2{margin:0;font-size:18px}.pop .flag{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.pop .flag b{display:flex;justify-content:space-between;gap:10px}.pop .flag i{font-style:normal;opacity:.7}.pop .flag small{display:block;font-weight:400}
+.pop .flag small b{display:inline}.pop .flag.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.pop .flag.on,.pop .flag.on small{color:var(--ink)}.pop .flag.on i{opacity:1;font-weight:900}.pop>button:last-child{width:100%;margin-top:12px}.pop h3{margin:14px 0 6px;font-size:14px}.pop>small{display:block}.bid{display:flex;gap:6px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px;margin-top:6px}.bid>div{flex:1;min-width:0}.bid b,.bid small{display:block}.bid button{padding:6px 10px}.deals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.deals button{font-weight:800;padding:10px}.deals button:disabled{opacity:.35}.deals~small{display:block;margin-bottom:8px}
 .cmpbtn{width:100%;margin-top:12px;font-weight:800}.player.pop.wide{width:min(520px,100%)}.cmptabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:12px 0}.cmpclub{display:block;margin-bottom:8px}.cmpclub span{display:flex;align-items:center;gap:8px}.cmpclub span>*:not(select){flex:none;margin:0}.cmpclub select{flex:1;min-width:0}
 .cmplist{display:flex;flex-direction:column;gap:4px}.cmplist button{display:grid;grid-template-columns:34px 1fr 42px 30px;gap:8px;align-items:center;text-align:left;padding:8px 10px}.cmplist span:last-child{font-weight:800;text-align:right}
 .pop .cmp{width:100%;table-layout:fixed;margin-top:10px;font-size:13px}.cmp td{text-align:center;padding:4px;white-space:normal}.cmp th{text-align:center;color:var(--muted);font-weight:600;padding:4px}.cmp .best{color:var(--win);font-weight:800}.cmp .who td{vertical-align:top}.cmp .who b,.cmp .who small{display:block}.cmp .who td:first-child b{color:var(--accent)}.cmp .who td:last-child b{color:#5aa9ff}.cmp .who .face{margin:0 auto 4px;display:block}
@@ -527,33 +531,34 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="report"></div>
 <script>(()=>{let box,n=0;const say=m=>{if(n++>7)return;if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7a1620;color:#fff;font:14px/1.5 monospace;padding:12px 14px;border-radius:10px;white-space:pre-wrap';box.textContent='The game hit a problem:';(document.body||document.documentElement).appendChild(box);}box.textContent+='\n'+m;};const file=u=>String(u||'').split('/').pop().split('?')[0];addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')say('File did not load: '+file(t.src));else if(t===window)say(e.message+'  ('+file(e.filename)+', line '+e.lineno+')');},true);})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-31.1832"></script>
-<script src="celebrate.js?v=2026-12-31.1832"></script>
-<script src="view3d.js?v=2026-12-31.1832"></script>
-<script src="figures.js?v=2026-12-31.1832"></script>
-<script src="arena.js?v=2026-12-31.1832"></script>
-<script src="crest.js?v=2026-12-31.1832"></script><script src="teams.js?v=2026-12-31.1832"></script><script src="halls.js?v=2026-12-31.1832"></script><script src="hall3d.js?v=2026-12-31.1832"></script>
-<script src="squad.js?v=2026-12-31.1832"></script>
-<script src="tactics.js?v=2026-12-31.1832"></script>
-<script src="special.js?v=2026-12-31.1832"></script>
-<script src="kitfonts.js?v=2026-12-31.1832"></script><script src="matchkit.js?v=2026-12-31.1832"></script>
-<script src="numbers.js?v=2026-12-31.1832"></script>
-<script src="youth.js?v=2026-12-31.1832"></script>
-<script src="juniors.js?v=2026-12-31.1832"></script><script src="jrlower.js?v=2026-12-31.1832"></script>
-<script src="yside.js?v=2026-12-31.1832"></script>
-<script src="league.js?v=2026-12-31.1832"></script>
-<script src="playoffs.js?v=2026-12-31.1832"></script>
-<script src="cup.js?v=2026-12-31.1832"></script>
-<script src="bracket.js?v=2026-12-31.1832"></script>
-<script src="finance.js?v=2026-12-31.1832"></script><script src="market.js?v=2026-12-31.1832"></script><script src="negotiate.js?v=2026-12-31.1832"></script><script src="facilities.js?v=2026-12-31.1832"></script><script src="rosters.js?v=2026-12-31.1832"></script><script src="card.js?v=2026-12-31.1832"></script><script src="inbox.js?v=2026-12-31.1832"></script><script src="pages.js?v=2026-12-31.1832"></script><script src="xlsx.js?v=2026-12-31.1832"></script><script src="faces.js?v=2026-12-31.1832"></script><script src="settings.js?v=2026-12-31.1832"></script><script src="ratings.js?v=2026-12-31.1832"></script><script src="results.js?v=2026-12-31.1832"></script><script src="setup.js?v=2026-12-31.1832"></script><script src="staff.js?v=2026-12-31.1832"></script><script src="sponsors.js?v=2026-12-31.1832"></script><script src="overview.js?v=2026-12-31.1832"></script><script src="scouting.js?v=2026-12-31.1832"></script><script src="hall.js?v=2026-12-31.1832"></script><script src="contracts.js?v=2026-12-31.1832"></script><script src="deals.js?v=2026-12-31.1832"></script><script src="goals.js?v=2026-12-31.1832"></script><script src="staffdeals.js?v=2026-12-31.1832"></script><script src="replay.js?v=2026-12-31.1832"></script><script src="training.js?v=2026-12-31.1832"></script>
-<script src="health.js?v=2026-12-31.1832"></script>
-<script src="news.js?v=2026-12-31.1832"></script>
-<script src="timing.js?v=2026-12-31.1832"></script>
-<script src="sidematch.js?v=2026-12-31.1832"></script>
-<script src="injury.js?v=2026-12-31.1832"></script>
-<script src="precontract.js?v=2026-12-31.1832"></script>
-<script src="club.js?v=2026-12-31.1832"></script>
-<script src="i18n.js?v=2026-12-31.1832"></script>
-<script src="update.js?v=2026-12-31.1832"></script>
+<script src="engine.js?v=2026-12-31.2054"></script>
+<script src="celebrate.js?v=2026-12-31.2054"></script>
+<script src="view3d.js?v=2026-12-31.2054"></script>
+<script src="figures.js?v=2026-12-31.2054"></script>
+<script src="arena.js?v=2026-12-31.2054"></script>
+<script src="crest.js?v=2026-12-31.2054"></script><script src="teams.js?v=2026-12-31.2054"></script><script src="halls.js?v=2026-12-31.2054"></script><script src="hall3d.js?v=2026-12-31.2054"></script>
+<script src="squad.js?v=2026-12-31.2054"></script>
+<script src="tactics.js?v=2026-12-31.2054"></script>
+<script src="special.js?v=2026-12-31.2054"></script>
+<script src="kitfonts.js?v=2026-12-31.2054"></script><script src="matchkit.js?v=2026-12-31.2054"></script>
+<script src="numbers.js?v=2026-12-31.2054"></script>
+<script src="youth.js?v=2026-12-31.2054"></script>
+<script src="juniors.js?v=2026-12-31.2054"></script><script src="jrlower.js?v=2026-12-31.2054"></script>
+<script src="yside.js?v=2026-12-31.2054"></script>
+<script src="league.js?v=2026-12-31.2054"></script>
+<script src="playoffs.js?v=2026-12-31.2054"></script>
+<script src="cup.js?v=2026-12-31.2054"></script>
+<script src="bracket.js?v=2026-12-31.2054"></script>
+<script src="finance.js?v=2026-12-31.2054"></script><script src="market.js?v=2026-12-31.2054"></script><script src="negotiate.js?v=2026-12-31.2054"></script><script src="facilities.js?v=2026-12-31.2054"></script><script src="rosters.js?v=2026-12-31.2054"></script><script src="card.js?v=2026-12-31.2054"></script><script src="inbox.js?v=2026-12-31.2054"></script><script src="pages.js?v=2026-12-31.2054"></script><script src="xlsx.js?v=2026-12-31.2054"></script><script src="faces.js?v=2026-12-31.2054"></script><script src="settings.js?v=2026-12-31.2054"></script><script src="ratings.js?v=2026-12-31.2054"></script><script src="results.js?v=2026-12-31.2054"></script><script src="setup.js?v=2026-12-31.2054"></script><script src="staff.js?v=2026-12-31.2054"></script><script src="sponsors.js?v=2026-12-31.2054"></script><script src="overview.js?v=2026-12-31.2054"></script><script src="scouting.js?v=2026-12-31.2054"></script><script src="hall.js?v=2026-12-31.2054"></script><script src="contracts.js?v=2026-12-31.2054"></script><script src="deals.js?v=2026-12-31.2054"></script><script src="goals.js?v=2026-12-31.2054"></script><script src="staffdeals.js?v=2026-12-31.2054"></script><script src="replay.js?v=2026-12-31.2054"></script><script src="training.js?v=2026-12-31.2054"></script>
+<script src="health.js?v=2026-12-31.2054"></script>
+<script src="news.js?v=2026-12-31.2054"></script>
+<script src="timing.js?v=2026-12-31.2054"></script>
+<script src="sidematch.js?v=2026-12-31.2054"></script>
+<script src="injury.js?v=2026-12-31.2054"></script>
+<script src="precontract.js?v=2026-12-31.2054"></script>
+<script src="club.js?v=2026-12-31.2054"></script>
+<script src="i18n.js?v=2026-12-31.2054"></script>
+<script src="update.js?v=2026-12-31.2054"></script>
+<div id="preparing" hidden>Getting the match ready…</div>
 </body>
 </html>

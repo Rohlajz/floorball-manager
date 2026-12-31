@@ -1,6 +1,7 @@
 ﻿DIVIZE D LOGOS
 
 Put the pictures in this folder.
+B and C teams use the main team's logo.
 
   Aligators Klobouky  ->  aligators-klobouky.png
   FBC Gepardi Brno  ->  fbc-gepardi-brno.png
@@ -9,6 +10,8 @@ Put the pictures in this folder.
   FBK Atlas Blansko  ->  fbk-atlas-blansko.png
   FbK Orlicko-Třebovsko  ->  fbk-orlicko-trebovsko.png
   Florbal Erupting Dragons  ->  florbal-erupting-dragons.png
+  Florbal Litomyšl  ->  florbal-litomysl.png
   Hippos Žďár nad Sázavou  ->  hippos-zdar-nad-sazavou.png
   TJ Hodonice  ->  tj-hodonice.png
+  TROOPERS  ->  troopers.png
   Tigers Hodonín  ->  tigers-hodonin.png

@@ -35,7 +35,7 @@ function inboxSync(){
  }
  setGoal();
  const next=nextGame();if(!next||G.po&&G.po.choice)return;
- const s=next.series,key=[G.season,G.round,s?s.name+(s.wa+s.wb):'',next.cup?'cup'+next.cup.slot:''].join('-');
+ const s=next.series,key=[G.season,G.round,s?s.name+playedOf(s):'',next.cup?'cup'+next.cup.slot:''].join('-');
  if(G.prepKey===key)return;G.prepKey=key;
  const o=G.clubs[next.opp],best=[...o.players].sort((a,b)=>rating(b)-rating(a))[0];
  const mine=starters().filter(Boolean),tired=mine.filter(p=>p.fit<65);
@@ -55,7 +55,7 @@ function matchRatings(players,x,y){
  const count=(p,what)=>events.filter(e=>e.t===0&&!e.og&&e.text===what+tagName(p)).length;
  return players.map(p=>{
   const goals=count(p,'Goal: '),saves=count(p,'Save by '),fouls=count(p,'Foul by ');
-  let r=6.2+(x>y?.4:-.3)+(rating(p)-mean)/15+(Math.random()-.5);
+  let r=6.2+(x>y?.4:x<y?-.3:0)+(rating(p)-mean)/15+(Math.random()-.5);
   r+=p.gk?saves*.06-(y-4)*.3:goals*.9-fouls*.25;
   return{p,goals,saves,mark:Math.round(clamp(r,4,10)*10)/10};
  }).sort((a,b)=>b.mark-a.mark);
@@ -73,7 +73,7 @@ function roundTalk(games){
 }
 function afterMatch({players,x,y,ot,extra='',next,money,improved,note,others}){
  initInbox();
- const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y;
+ const o=G.clubs[next.opp],marks=matchRatings(players,x,y),star=marks[0],won=x>y,level=x===y;
  const comp=next.cup?'Czech Cup':next.series?next.series.name:myDiv().name,phase=next.cup?'Cup':next.series?'Play-offs':'Regular season';
  for(const m of marks){
   const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
@@ -82,12 +82,12 @@ function afterMatch({players,x,y,ot,extra='',next,money,improved,note,others}){
  G.results.push({season:G.season,round:next.series||next.cup?null:G.round-1,date:next.date,label:next.cup?'Czech Cup · '+next.cup.label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
  G.results=G.results.filter(r=>r.season===G.season);
  hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
- send('match','Assistant coach',`${won?'Win':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
-  `${won?'Well done, coach.':'Not our day.'} Man of the match: <b>${star.p.name}</b> (${star.mark.toFixed(1)}).`+
+ send('match','Assistant coach',`${won?'Win':level?'Draw':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
+  `${won?'Well done, coach.':level?'An even game.':'Not our day.'} Man of the match: <b>${star.p.name}</b> (${star.mark.toFixed(1)}).`+
   `<table class="marks"><tr><th>Player</th><th>Goals</th><th>Assists</th><th>Saves</th><th>Rating</th></tr>${marks.map(m=>`<tr><td>${tagName(m.p)} <small>${m.p.pos}</small></td><td>${m.goals||''}</td><td>${assists.filter(a=>a.t===0&&a.name===tagName(m.p)).length||''}</td><td>${m.p.gk?m.saves:''}</td><td><b class="mark ${m.mark>=7?'good':m.mark<5.8?'bad':''}">${m.mark.toFixed(1)}</b></td></tr>`).join('')}</table>`+
   `<p>Income ${eur(money.income)}, costs ${eur(money.costs)}.${improved.length?' Improved in this match: '+improved.join(', ')+'.':''}</p>${note?`<p>${note}</p>`:''}`);
  const top=marks.filter(m=>m.goals).sort((a,b)=>b.goals-a.goals)[0];
- headline('Match report',`${G.clubs[0].name} ${won?'beat':'lose to'} ${o.name} ${x}:${y}${otMark(extra)}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.',
+ headline('Match report',`${G.clubs[0].name} ${won?'beat':level?'draw with':'lose to'} ${o.name} ${x}:${y}${otMark(extra)}`,top?`${top.p.name} scored ${top.goals} for your side.`:'A hard night in front of goal.',
   [`Competition: ${comp}.`,next.neutral?'The match was played on neutral ground.':next.home?`It was played at home in front of ${money.att} fans.`:`It was played away in front of ${money.att} fans.`,
    ...marks.filter(m=>m.goals).map(m=>goalsLine(m.p.name,m.goals)),`Man of the match was ${star.p.name} with a rating of ${star.mark.toFixed(1)}.`,next.cup||next.series?'':standingLine(0)]);
  if(others.length){

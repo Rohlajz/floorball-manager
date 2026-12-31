@@ -244,10 +244,13 @@ function relineup(list){
 // the teams change ends for the second period from Divize up and late in the cup; the game itself
 // is always played the same way round, and the picture of the second period is mirrored
 let changeEnds=true;
+// goals brought along from the first of two matches, and how far we lead with them
+let headStart=[0,0];
+const behindBy=()=>score[0]+headStart[0]-score[1]-headStart[1];
 function kickOff(home,away,mustWin,playoff,rules='league',minutes=20,ends=true){
  coached=false;changeEnds=ends;
  PERIOD=minutes*60/CLOCK;
- knockout=!!mustWin;playoffGame=!!playoff;overtime=0;period=1;
+ headStart=[0,0];knockout=!!mustWin;playoffGame=!!playoff;overtime=0;period=1;
  const extra=OVERTIME[rules];ot={len:extra.minutes*60/CLOCK,size:extra.size,shots:extra.shots};
  edge=(power(home.lineup)-power(away.lineup))*EDGE;
  lineups=[sharpen(home.lineup,edge),sharpen(away.lineup,-edge)];tactics=[home.tactics,away.tactics];names=[home.name,away.name];
@@ -1227,17 +1230,19 @@ function startShot(t,who,text){
  if(pulled[d]){pulled[d]=false;swapKeeper(d);pulled[d]=true;}else if(!players[d*6+5].gk)swapKeeper(d);
  for(const q of players)q.hide=!q.out;
  const p=players[t*6+(who.i<5?who.i:0)],keeper=players[d*6+5];
+ const nerve=clamp(confidenceOf(who)-60,-35,35);
+ shooter.sho=clamp(shooter.sho+nerve*.5,5,99);shooter.ctl=clamp(shooter.ctl+nerve*.3,5,99);
  Object.assign(p,shooter,{i:p.i,t,x:W/2,y:GY,vx:0,vy:0,r:14,fx:t?-1:1,fy:0,cd:0,gk:false,out:false,hide:false,idle:false});
  for(const q of players){stay(q);q.leaving=false;}
  Object.assign(keeper,{x:GX[d]+(d?-11:11),y:GY,vx:0,vy:0,hide:false,hold:0});
  ball={x:p.x,y:p.y,vx:0,vy:0,r:6,owner:p,last:p};
- shot={t,p,keeper,wait:1.6,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
+ shot={t,p,keeper,nerve,wait:1.6,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
  state='shot';msg=text;note=1.8;cornerNext=null;
 }
 // your chosen five shoot in their order; a side without one sends its best hands
 function shooters(t){
  const all=lineups[t].filter(p=>!p.gk).map((p,i)=>({...p,i:i%5})),five=(specials[t]?.so||[]).map(i=>all[i]).filter(Boolean);
- return five.length?five:all.sort((a,b)=>b.sho+b.ctl-a.sho-a.ctl);
+ return five.length?five:all.sort((a,b)=>penSkill(b)-penSkill(a));
 }
 function nextShootout(){
  const t=shootout.turn,list=shooters(t),p=list[shootout.tries[t]%list.length];
@@ -1424,7 +1429,7 @@ function endPeriod(){
  time=0;
  if(period<3){state='break';wait=2.5;msg='End of period '+period;return;}
  // a drawn game that needs a winner goes to overtime, then penalty shots
- if(!knockout||score[0]!==score[1]){state='over';msg='Full time';return;}
+ if(!knockout||behindBy()!==0){state='over';msg='Full time';return;}
  if(period===3&&ot.len){state='break';wait=2.5;msg='Overtime: next goal wins';return;}
  if(!ot.shots){state='break';wait=2.5;msg='Another overtime: next goal wins';return;}
  shootout={tries:[0,0],goals:[0,0],turn:0,list:[]};penalties=[];pulled=[false,false];state='break';wait=2.5;msg='Penalty shots';
@@ -1445,8 +1450,8 @@ function update(dt){
  }
  if(state==='timeout')return updateTimeout(dt);
  // the other side calls its timeout when it is behind late in the match
- if(period===3&&!shootout&&time*CLOCK<=300&&score[0]>score[1]&&score[0]-score[1]<=3)callTimeout(1);
- if(coached&&period===3&&!shootout&&time*CLOCK<=300&&score[1]>score[0]&&score[1]-score[0]<=3)callTimeout(0);
+ if(period===3&&!shootout&&time*CLOCK<=300&&behindBy()>0&&behindBy()<=3)callTimeout(1);
+ if(coached&&period===3&&!shootout&&time*CLOCK<=300&&behindBy()<0&&behindBy()>=-3)callTimeout(0);
  const asking=timeOuts.findIndex(x=>x.asked);
  if(asking>=0&&!shootout&&(state==='halt'||state==='out'||state==='faceoff'||state==='play'&&freeHit&&ball.owner===freeHit))return startTimeout(asking);
  if(state==='break'){
@@ -1478,7 +1483,7 @@ function update(dt){
   if(overtime>1800){score[rnd(2)]++;state='over';return;}
  }else if(time<=0)return endPeriod();
  // the computer pulls its goalkeeper when it is behind near the end
- const behind=score[0]-score[1],late=period===3&&time*CLOCK<120;
+ const behind=behindBy(),late=period===3&&time*CLOCK<120;
  if(late&&behind>0&&behind<3){if(!pulled[1])pullGoalie(1,true);}else if(pulled[1]&&!(dl&&dl.t===1))pullGoalie(1,false);
  if(coached){if(late&&behind<0&&behind>-3){if(!pulled[0])pullGoalie(0,true);}else if(pulled[0]&&!(dl&&dl.t===0))pullGoalie(0,false);}
  for(const n of [...penalties]){
@@ -1839,7 +1844,7 @@ function penaltyRun(dt){
  // does the goalkeeper take the bait? good hands sell it, a good goalkeeper waits
  const bait=drop=>{
   if(shot.asked)return;shot.asked=true;
-  if(Math.random()>clamp(.35+(p.ctl+p.int-keeper.gkp*2)/250,.15,.75))return;
+  if(Math.random()>clamp(.35+(p.ctl+p.int-keeper.gkp*2)/250+(shot.nerve-(keeper.int-60)*.5)/250,.1,.85))return;
   shot.bitten=true;keeper.bite={y:-side*GW*.72,until:played+1};
   keeper.save={side:-side*keeper.fx||1,reach:drop?.35:.65,high:drop,left:.42};
  };
@@ -1883,7 +1888,7 @@ function updateShot(dt){
  }
  shot.after+=dt;
  // the goalkeeper needs a moment to see where it is going
- if(shot.after>.05+(100-keeper.gkp)/1000)ball.seen=played-1||-1;
+ if(shot.after>clamp(.05+(100-keeper.gkp)/1000+shot.nerve/900-(keeper.int-60)/1500,.02,.2))ball.seen=played-1||-1;
  steer(p,0,0,0,dt);p.x+=p.vx*dt;p.y+=p.vy*dt;
  if(ball.owner===keeper){keeper.bite=null;return endShot(false);}
  looseBall(dt,[keeper]);

@@ -1,13 +1,24 @@
 ﻿CLUB LOGOS
 
-Every league has its own folder here. Put a picture in the folder of the club's league and
-name it exactly as shown next to the club. Use .png (best), .jpg or .svg, all lower case.
-Example: logos/superliga/tatran-stresovice.png
-Then reload the game. A club without a picture keeps its drawn crest.
-A club that goes up or down is still found, and the cup uses the logos from all the folders.
-B teams and youth teams use the main team's logo, so they need no picture of their own.
-Your own club: its name in lower case, no accents, spaces as dashes.
-Only use logos you are allowed to use.
+There are 263 clubs in this list. Every league has its own folder here. Put a picture in the folder
+of the club's league and name it exactly as shown next to the club.
+
+HOW TO NAME A LOGO
+ - all lower case, no accents:  Střešovice -> stresovice
+ - every space, dot, slash or other sign becomes one dash:  1. SC Vítkovice -> 1-sc-vitkovice
+ - no dash at the start or the end
+ - the ending is .png (best), .jpg or .svg, also in lower case
+ Example: logos/superliga/tatran-stresovice.png
+
+GOOD TO KNOW
+ - Reload the game after adding pictures. A club without a picture keeps its drawn crest.
+ - A square picture with a see-through background looks best.
+ - A club that goes up or down is still found, and the cup uses the logos from all the folders.
+ - B teams, C teams and youth teams use the main team's logo, so they need no picture of their own.
+   The few B and C teams in this list have no main team in the game: leave the B or C out of the name.
+ - Your own club: its name written by the same rules, straight in the logos folder.
+ - The game on claude.ai does not read these folders, only the website does.
+ - Only use logos you are allowed to use.
 
 Superliga  (folder logos/superliga/)
   1. SC Vítkovice  ->  1-sc-vitkovice.png
@@ -133,3 +144,211 @@ Divize E  (folder logos/divize-e/)
   MVIL Ostrava  ->  mvil-ostrava.png
   Warriors Nový Jičín  ->  warriors-novy-jicin.png
   Z.F.K. Petrovice  ->  z-f-k-petrovice.png
+
+---- REGIONAL LEAGUES ----
+
+Regionální liga mužů – skupina 1  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-1/)
+  FBC Nýřany  ->  fbc-nyrany.png
+  FBC Rokycany  ->  fbc-rokycany.png
+  Florbal Tachov  ->  florbal-tachov.png
+  SK Jiskra Domažlice  ->  sk-jiskra-domazlice.png
+  T.J. Sokol Koterov  ->  t-j-sokol-koterov.png
+
+Regionální liga mužů – skupina 2 A  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-2-a/)
+  ASK Lovosice - LFP  ->  ask-lovosice-lfp.png
+  FBC Vipers Most  ->  fbc-vipers-most.png
+  FbC Jazzmani Žatec Legendy  ->  fbc-jazzmani-zatec-legendy.png
+  Florbal BK Real Roudnice  ->  florbal-bk-real-roudnice.png
+  Florbal Jirkov  ->  florbal-jirkov.png
+  Sportklub Florbal Most  ->  sportklub-florbal-most.png
+  TJ Lokomotiva Louny  ->  tj-lokomotiva-louny.png
+
+Regionální liga mužů – skupina 2 B  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-2-b/)
+  FBK Gladiators Česká Lípa-Mimoň  ->  fbk-gladiators-ceska-lipa-mimon.png
+  SC Podještědí Č. Dub  ->  sc-podjestedi-c-dub.png
+  USK Slavia Liberec  ->  usk-slavia-liberec.png
+
+Regionální liga mužů – skupina 3  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-3/)
+  AMIX Florbal MB U23 B  ->  amix-florbal-mb-u23.png
+  FAT PIPE Traverza  ->  fat-pipe-traverza.png
+  Florbal Neratovice  ->  florbal-neratovice.png
+  Florbalová akademie MB  ->  florbalova-akademie-mb.png
+  Panthers Praha Boys  ->  panthers-praha-boys.png
+  SK Alien Nation Černošice  ->  sk-alien-nation-cernosice.png
+  SK Dvojka Praha  ->  sk-dvojka-praha.png
+  SSK Future  ->  ssk-future.png
+  TJ Sokol Dobříš  ->  tj-sokol-dobris.png
+
+Regionální liga mužů – skupina 4  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-4/)
+  FBK Kobra Tatran Hostinné  ->  fbk-kobra-tatran-hostinne.png
+  FbC Skuteč  ->  fbc-skutec.png
+  FbC Sokol Předměřice n/L  ->  fbc-sokol-predmerice-n-l.png
+  FbK TJ AVJ Svitavy  ->  fbk-tj-avj-svitavy.png
+  Klub SPV Slovan Pardubice  ->  klub-spv-slovan-pardubice.png
+  Orel Přelouč  ->  orel-prelouc.png
+  TJ Jablonné nad Orlicí  ->  tj-jablonne-nad-orlici.png
+
+Regionální liga mužů – skupina 5 Vysočina  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-5-vysocina/)
+  ASK Bystřice n.P.  ->  ask-bystrice-n-p.png
+  Andone SK Jihlava  ->  andone-sk-jihlava.png
+  FBK Abus Gastro Rančířov  ->  fbk-abus-gastro-rancirov.png
+  PSKC Okříšky  ->  pskc-okrisky.png
+  Pacovští Honzíci  ->  pacovsti-honzici.png
+  SK Rytíři MB  ->  sk-rytiri-mb.png
+  Snipers Třebíč  ->  snipers-trebic.png
+
+Regionální liga mužů – skupina 5 Jižní Čechy  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-5-jizni-cechy/)
+  1. FbK Tábor  ->  1-fbk-tabor.png
+  FBC Dynamo Strakonice  ->  fbc-dynamo-strakonice.png
+  FBC Santos Jiskra Třeboň  ->  fbc-santos-jiskra-trebon.png
+  FBC Spartak Kaplice  ->  fbc-spartak-kaplice.png
+  SK Meťák České Budějovice  ->  sk-metak-ceske-budejovice.png
+  TJ Sokol Chýnov  ->  tj-sokol-chynov.png
+
+Regionální liga mužů – skupina 6  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-6/)
+  Aligators Sokol Bučovice B  ->  aligators-sokol-bucovice.png
+  FBC Destila Slavkov  ->  fbc-destila-slavkov.png
+  FBC Sokol Ivanovice na Hané  ->  fbc-sokol-ivanovice-na-hane.png
+  SVČ Luhačovice  ->  svc-luhacovice.png
+  VSK VUT Skurut Hai Brno  ->  vsk-vut-skurut-hai-brno.png
+
+Regionální liga mužů – skupina 7  (folder logos/regional-leagues/regionalni-liga-muzu-skupina-7/)
+  FA SXMRLD Prostějov  ->  fa-sxmrld-prostejov.png
+  FBC Cannibals Lipník  ->  fbc-cannibals-lipnik.png
+  FBC Přerov U23 B  ->  fbc-prerov-u23.png
+  FBK Jeseník  ->  fbk-jesenik.png
+  FbC KOVO KM Frýdek-Místek  ->  fbc-kovo-km-frydek-mistek.png
+  S.K. P.E.M.A. Opava  ->  s-k-p-e-m-a-opava.png
+  SK K2 Prostějov  ->  sk-k2-prostejov.png
+  Saros Olomouc  ->  saros-olomouc.png
+  TJ Slovan Havířov  ->  tj-slovan-havirov.png
+  TJ Sokol Šenov  ->  tj-sokol-senov.png
+
+---- DISTRICT LEAGUES ----
+
+Karlovarská a Plzeňská liga mužů  (folder logos/district-leagues/karlovarska-a-plzenska-liga-muzu/)
+  DDM Stod  ->  ddm-stod.png
+  FBŠ Slavia Plzeň Nedělní Řezané  ->  fbs-slavia-plzen-nedelni-rezane.png
+  Florbal Sokolov  ->  florbal-sokolov.png
+  SPORT CLUB Klatovy  ->  sport-club-klatovy.png
+  SVKI Plzeň  ->  svki-plzen.png
+  T.J. Sokol Sušice  ->  t-j-sokol-susice.png
+
+Liberecká liga mužů  (folder logos/district-leagues/liberecka-liga-muzu/)
+  FBC Bestie Česká Lípa C  ->  fbc-bestie-ceska-lipa.png
+  FBC Novoborsko Česká Lípa E  ->  fbc-novoborsko-ceska-lipa-e.png
+  FBC Šluknovsko Česká Lípa D  ->  fbc-sluknovsko-ceska-lipa-d.png
+  SCC Semily  ->  scc-semily.png
+  Vlci SFbK Frýdlant  ->  vlci-sfbk-frydlant.png
+
+Ústecká liga mužů  (folder logos/district-leagues/ustecka-liga-muzu/)
+  FbK Prty  ->  fbk-prty.png
+
+PH a SČ liga mužů – skupina A  (folder logos/district-leagues/ph-a-sc-liga-muzu-skupina-a/)
+  FT Sokol Praha-Břevnov  ->  ft-sokol-praha-brevnov.png
+  Las Plantas  ->  las-plantas.png
+  Lhokamo Praha  ->  lhokamo-praha.png
+  Medojedi Sedlčany  ->  medojedi-sedlcany.png
+  Prague Tigers  ->  prague-tigers.png
+  Sokol Benátky n/J  ->  sokol-benatky-n-j.png
+  TBC Engineers Horoměřice  ->  tbc-engineers-horomerice.png
+  VSK MFF UK Praha  ->  vsk-mff-uk-praha.png
+
+PH a SČ liga mužů – skupina B  (folder logos/district-leagues/ph-a-sc-liga-muzu-skupina-b/)
+  Black Angels Benfika  ->  black-angels-benfika.png
+  Blue Horses Stochov  ->  blue-horses-stochov.png
+  FAT PIPE Traverza B youngstars  ->  fat-pipe-traverza-b-youngstars.png
+  FBK Vosy Praha  ->  fbk-vosy-praha.png
+  FbC Red Dragons Hořovice  ->  fbc-red-dragons-horovice.png
+  Floorball Club Falcon BU21  ->  floorball-club-falcon-bu21.png
+  IBK Kubánský Klan  ->  ibk-kubansky-klan.png
+  Lev Lysá  ->  lev-lysa.png
+  Panthers Praha C-POWER  ->  panthers-praha-c-power.png
+
+Královéhradecká liga mužů  (folder logos/district-leagues/kralovehradecka-liga-muzu/)
+  FBK Draci Hořice  ->  fbk-draci-horice.png
+  FbC Sokol Chlumec nad Cidlinou  ->  fbc-sokol-chlumec-nad-cidlinou.png
+  FbK Kostelec nad Orlicí  ->  fbk-kostelec-nad-orlici.png
+  Florbal Hradec Králové B  ->  florbal-hradec-kralove.png
+  Sokol Nová Paka  ->  sokol-nova-paka.png
+  Špindl Ubals TJ Spartak Vrchlabí  ->  spindl-ubals-tj-spartak-vrchlabi.png
+
+Pardubická liga mužů  (folder logos/district-leagues/pardubicka-liga-muzu/)
+  1. FBC Polička  ->  1-fbc-policka.png
+  FBK Piráti Sokol Chrudim  ->  fbk-pirati-sokol-chrudim.png
+  FbC Titáni USK Pardubice  ->  fbc-titani-usk-pardubice.png
+  San Piego Excellent  ->  san-piego-excellent.png
+
+Jihočeská liga mužů  (folder logos/district-leagues/jihoceska-liga-muzu/)
+  AK-CB Florbal Šindlovy Dvory  ->  ak-cb-florbal-sindlovy-dvory.png
+  FBC Rytíři  ->  fbc-rytiri.png
+  FBC Sokol Vodňany  ->  fbc-sokol-vodnany.png
+  T.J. Sokol Lišov  ->  t-j-sokol-lisov.png
+  TJ Netolice 1892 Rafani  ->  tj-netolice-1892-rafani.png
+  TJ Šumavan Vimperk  ->  tj-sumavan-vimperk.png
+
+Liga Vysočiny mužů  (folder logos/district-leagues/liga-vysociny-muzu/)
+  FBC Salamandra  ->  fbc-salamandra.png
+  Florbal Telč  ->  florbal-telc.png
+  Orel Kněžice  ->  orel-knezice.png
+  SK Juvenis Přibyslav  ->  sk-juvenis-pribyslav.png
+  Sklo Bohemia Světlá n/S  ->  sklo-bohemia-svetla-n-s.png
+
+Jihomoravská liga mužů  (folder logos/district-leagues/jihomoravska-liga-muzu/)
+  Aligators F.A.T.R. Dubňany C  ->  aligators-f-a-t-r-dubnany.png
+  FbC Panthers Pohořelice  ->  fbc-panthers-pohorelice.png
+  Florbal Kuřim  ->  florbal-kurim.png
+  K1 Florbal Židenice Galaxy  ->  k1-florbal-zidenice-galaxy.png
+  Orel Dolní Bojanovice + Břeclav  ->  orel-dolni-bojanovice-breclav.png
+  Shooters Beta Brno  ->  shooters-beta-brno.png
+  TJ Sokol Letovice  ->  tj-sokol-letovice.png
+  TROOPERS Delta  ->  troopers-delta.png
+  VSK VUT Brno - SHM Újezd u Brna B  ->  vsk-vut-brno-shm-ujezd-u-brna.png
+
+Zlínská liga mužů  (folder logos/district-leagues/zlinska-liga-muzu/)
+  FBC Slovácko  ->  fbc-slovacko.png
+  FBC Slušovice  ->  fbc-slusovice.png
+  FBK Spartak Hluk U23 C  ->  fbk-spartak-hluk-u23.png
+  FBK URUZ Valašské Meziříčí  ->  fbk-uruz-valasske-mezirici.png
+  FbC Orel Uherský Brod  ->  fbc-orel-uhersky-brod.png
+  Florbal Holešov  ->  florbal-holesov.png
+  SFK Kozel Počenice  ->  sfk-kozel-pocenice.png
+
+Moravskoslezská liga mužů  (folder logos/district-leagues/moravskoslezska-liga-muzu/)
+  FBC Bazinga Ostrava  ->  fbc-bazinga-ostrava.png
+  FBC Tigers Poruba  ->  fbc-tigers-poruba.png
+  FurtFit FBC Pirates Ostrava  ->  furtfit-fbc-pirates-ostrava.png
+  Paskov Saurians  ->  paskov-saurians.png
+  SK Domaslavice  ->  sk-domaslavice.png
+
+Olomoucká liga mužů  (folder logos/district-leagues/olomoucka-liga-muzu/)
+  FBC Droždín  ->  fbc-drozdin.png
+  FBC Falcons Šternberk B  ->  fbc-falcons-sternberk.png
+  FBC Playmakers Prostějov  ->  fbc-playmakers-prostejov.png
+  FBC TJ Tatran Litovel  ->  fbc-tj-tatran-litovel.png
+  SK K2 Dim Mak Prostějov B  ->  sk-k2-dim-mak-prostejov.png
+
+---- CLUBS THAT ONLY HAVE A JUNIOR TEAM ----
+
+Straight in the logos folder  (folder logos/)
+  1. SC Bohumín 98  ->  1-sc-bohumin-98.png
+  FBC Aligators Slavkov  ->  fbc-aligators-slavkov.png
+  FBC Dobruška  ->  fbc-dobruska.png
+  FBC Dragons  ->  fbc-dragons.png
+  FBC Hodonín  ->  fbc-hodonin.png
+  FBC Lutín  ->  fbc-lutin.png
+  FBC Rakovník  ->  fbc-rakovnik.png
+  FBC SION - Hradečtí Lvi  ->  fbc-sion-hradecti-lvi.png
+  FBC TJ Sokol Frenštát pod Radhoštěm  ->  fbc-tj-sokol-frenstat-pod-radhostem.png
+  FBC Vikýřovice  ->  fbc-vikyrovice.png
+  FBC Vítkov  ->  fbc-vitkov.png
+  FBK Sharks DDM Praha 2  ->  fbk-sharks-ddm-praha-2.png
+  FBO Orel Boskovice  ->  fbo-orel-boskovice.png
+  FbC Jazzmani Žatec  ->  fbc-jazzmani-zatec.png
+  FbC Sokol Předměřice  ->  fbc-sokol-predmerice.png
+  IP Polná SK Jihlava  ->  ip-polna-sk-jihlava.png
+  PRO - AKTIV Bílina  ->  pro-aktiv-bilina.png
+  TJ Slavoj Chodová Planá  ->  tj-slavoj-chodova-plana.png
+  TJ Sokol Petrovice  ->  tj-sokol-petrovice.png
+  Texas Longhorns DDM P6  ->  texas-longhorns-ddm-p6.png
+  Vlci TATRAN Kostelec nad Černými lesy  ->  vlci-tatran-kostelec-nad-cernymi-lesy.png

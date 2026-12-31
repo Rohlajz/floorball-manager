@@ -1,9 +1,11 @@
 ﻿DIVIZE A LOGOS
 
 Put the pictures in this folder.
+B and C teams use the main team's logo.
 
   FBC DDM Kati Kadaň  ->  fbc-ddm-kati-kadan.png
   FBC Panthers Liberec  ->  fbc-panthers-liberec.png
+  FBC Česká Lípa  ->  fbc-ceska-lipa.png
   FD Teplice  ->  fd-teplice.png
   FbC Barracudas Slaný  ->  fbc-barracudas-slany.png
   Florbal Jablonec  ->  florbal-jablonec.png

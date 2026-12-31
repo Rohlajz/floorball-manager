@@ -282,7 +282,10 @@ function buildAhead(){
  let p,tries=toBuild.length;
  while(tries--&&(p=toBuild.shift())){
   if(made.has(figureKey(p)))continue;
-  if(shirtReady(p)){three.players.remove(figureFor(p).root);break;}
+  if(shirtReady(p)){
+   if(faceReady(p.name))three.players.remove(figureFor(p).root);else toBuild.unshift(p);
+   break;
+  }
   kitFor(p);toBuild.push(p);
  }
  paintedAt=performance.now();

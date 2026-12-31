@@ -70,13 +70,13 @@ function dayTrouble(p,i,care=1,hard=1){
  if(r<ill)fallOut(p,true,false,i);else if(r<ill+hurt)fallOut(p,false,false,i);
 }
 function healthDay(){
- const strain=sessionOn(G.date)?.strain??1;
+ const strain=new Map(trainingToday().map(([p,,s])=>[p,s?.strain??1]));
  const youth=G.clubs[0].youth||[],mineRes=myResIds();
  for(const p of new Set(ownPlayers())){
   if(p.out){if(!isOut(p))comeBack(p);continue;}
   // the news needs to know which of your teams he plays for
   const r2=mineRes.find(i=>G.clubs[i].players.includes(p))??(youth.includes(p)?mineRes[0]:undefined);
-  dayTrouble(p,r2??0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':resKind(r2)==='c'?'C':'B'),G.squad.includes(p)?strain:1);
+  dayTrouble(p,r2??0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':resKind(r2)==='c'?'C':'B'),strain.get(p)??1);
  }
  // every other club, juniors included
  G.clubs.forEach((c,i)=>{

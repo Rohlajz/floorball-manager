@@ -12,19 +12,27 @@ function numberList(list){
   used.add(p.num);
  }
 }
-// your whole club shares one set of numbers: main team, B team and youth
+// your senior teams share one set of numbers, and your junior teams have their own
 const myBList=()=>myResIds().flatMap(i=>G.clubs[i].players);
-const myClubList=()=>[...G.squad,...myBList(),...G.clubs[0].youth||[]];
+const myMenList=()=>[...G.squad,...myBList()];
+const myYouthList=()=>juniorSides().flatMap(teamList);
+// a junior who may also play for a senior team must not wear a number somebody there has
+const playsUp=p=>(p.teams||[]).some(k=>k!=='youth');
 function numberAll(){
- numberList(myClubList());
+ // a new career hands out the same numbers every time
+ fixed('num|'+G.clubs[0].name,()=>numberList(myMenList()));
+ const youth=myYouthList(),men=new Set(myMenList().map(p=>p.num)),up=youth.filter(playsUp);
+ for(const p of up)if(men.has(p.num))p.num=0;
+ fixed('num|youth|'+G.clubs[0].name,()=>numberList(youth));
+ for(const p of up)if(men.has(p.num))p.num=pick([...Array(99)].map((_,i)=>i+1).filter(n=>!men.has(n)&&!youth.some(q=>q.num===n)));
  // players on the market keep theirs unless someone in your club wears it
  for(const p of G.market)if(!p.num)p.num=1+rnd(99);
- const b=myResIds();
- G.clubs.forEach((c,i)=>{if(i&&!b.includes(i))numberList([...c.players||[],...c.youth||[]]);});
+ const own=new Set([0,...myResIds(),...juniorSides().filter(k=>k!=='youth').map(yIndex)]);
+ G.clubs.forEach((c,i)=>{if(!own.has(i))fixed('num|'+c.name,()=>numberList([...c.players||[],...c.youth||[]]));});
 }
 // taking a number someone else wears swaps the two
 function setNumber(id,n){
- const all=myClubList(),p=all.find(q=>q.id===id);
+ const all=[myMenList(),myYouthList()].find(l=>l.some(q=>q.id===id))||[],p=all.find(q=>q.id===id);
  if(!p||!Number.isInteger(n)||n<1||n>99)return;
  const other=all.find(q=>q!==p&&q.num===n);
  if(other)other.num=p.num;
@@ -38,12 +46,16 @@ function shirt(n,keeper){
  return kitSvg(name,label,k.list.find(x=>x[0]===label)[1],k.art[label],{name:'',num:n},true).replace('class="kit" viewBox="0 0 100 186"','class="kitshirt" viewBox="0 8 100 104"');
 }
 // all 99 numbers in order; a number changes only by dragging its shirt elsewhere
+let numTeam='men';
 function numbersScreen(){
- const all=myClubList(),b=myBList();
+ const youth=numTeam==='youth',all=youth?myYouthList():myMenList();
+ // whose he is, when it is not the first of the teams on the page
+ const note=p=>{const t=teamOf(p);return youth?juniorName(t):t==='first'?'A team':resName(t);};
  const tile=n=>{const p=all.find(q=>q.num===n);
-  return p?`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${G.squad.includes(p)?'':`<small>${b.includes(p)?resName(teamOf(p)):'youth'}</small>`}</div>`
+  return p?`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${note(p)?`<small>${note(p)}</small>`:''}</div>`
    :`<div class="num free" data-numdrop="${n}">${shirt(n)}<small>free</small></div>`;};
- return`<small>Drag a player's shirt to another number. Onto a free one he takes it; onto another player's the two swap.</small><div class="card nums">${Array.from({length:99},(_,i)=>tile(i+1)).join('')}</div>`;
+ return`<div class="row sub">${[['men','Men teams'],['youth','Youth teams']].map(([v,t])=>`<button data-nums="${v}" class="${numTeam===v?'on':''}" aria-pressed="${numTeam===v}">${t}</button>`).join('')}</div>
+ <small>Drag a player's shirt to another number. Onto a free one he takes it; onto another player's the two swap.</small><div class="card nums">${Array.from({length:99},(_,i)=>tile(i+1)).join('')}</div>`;
 }
 
 // squad list sorting; choosing the same one again turns it around
@@ -60,9 +72,10 @@ let placeIds=null;
 const placeRank=p=>{const s=(placeIds||G.lineup).indexOf(p.id);return s<0?null:s>=GK1?100+s:Math.floor(s/5)*10+SHOW.indexOf(POS[s%5]);};
 const placeName=p=>{const s=(placeIds||G.lineup).indexOf(p.id);return s<0?'–':s>=GK1?(s>GK1?'GK 2':'GK'):`Line ${Math.floor(s/5)+1} · ${POS[s%5]}`;};
 SORTS.line=['Line',(a,b)=>(placeRank(a)??0)-(placeRank(b)??0)];
+SORTS.pen=['Penalty rating',(a,b)=>penSkill(a)-penSkill(b)];
 const unplaced=(a,b)=>sortBy==='line'?(placeRank(a)===null)-(placeRank(b)===null):0;
 const sorted=list=>[...list].sort((a,b)=>unplaced(a,b)||(sortBack?-1:1)*SORTS[sortBy][1](a,b)||rating(b)-rating(a));
 // the arrow says whether the values go up or down the list
-const arrow=()=>(sortBy==='rating'||sortBy==='pot')!==sortBack?'↓':'↑';
+const arrow=()=>(sortBy==='rating'||sortBy==='pot'||sortBy==='pen')!==sortBack?'↓':'↑';
 // a column headline that sorts the list by itself
 const sortHead=(k,label,title='')=>`<th aria-sort="${sortBy!==k?'none':arrow()==='↑'?'ascending':'descending'}"><button class="sorthead${sortBy===k?' on':''}" data-sort="${k}" title="${title||'Sort by '+label.toLowerCase()}">${label}${sortBy===k?' '+arrow():''}</button></th>`;

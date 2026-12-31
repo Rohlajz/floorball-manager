@@ -1,6 +1,6 @@
 // Settings: only the artifact's owner gets this page. Names are saved in this browser,
 // uploaded logos are shared with everyone who opens the game while signed in.
-let isOwner=false,renameError='',logoNote='',logoTeam='',logoStore=null,logoFiles=null;
+let isOwner=false,logoNote='',logoTeam='',logoStore=null,logoFiles=null;
 const logoDocs={};
 // kit pictures the owner has loaded from the website zip: team name -> {Home:{id,mark},...}
 const KIT_UPLOADS=new Map();
@@ -194,17 +194,5 @@ function namesCard(){
  <div class="filters"><label>Excel file<input type="file" id="namesFile" accept=".xlsx"></label><button class="go" data-namesup="1">Upload names</button></div>${uploadNote?`<p><b>${uploadNote}</b></p>`:''}</div>`;
 }
 function settingsPage(){
- const row=(p,youth)=>`<tr><td class="left"><input id="name${p.id}" value="${p.name}" maxlength="30" aria-label="Name of ${p.name}"> ${youth?'<small>youth</small>':''}</td><td>${p.pos}</td><td>${p.age}</td><td><button data-rename="${p.id}">Rename</button></td></tr>`;
- return namesCard()+ratingsCard()+kitCard()+logoCard()+`<div class="card scroll"><h2>Rename players <small>only you see this page</small></h2><p>Change a player's name and press Rename. New names are saved in this browser only.</p>${renameError?`<b>${renameError}</b>`:''}
- <table><tr><th class="left">Player</th><th>Position</th><th>Age</th><th></th></tr>${G.squad.map(p=>row(p)).join('')}${G.clubs[0].youth.map(p=>row(p,true)).join('')}</table></div>`;
-}
-function renamePlayer(id){
- if(!isOwner)return;
- const all=[...G.squad,...G.clubs[0].youth],p=all.find(q=>q.id===id),name=cleanName($('name'+id).value);
- renameError='';
- if(!p||name===p.name)return;
- if(!name){renameError='Type a name first.';return;}
- if(all.some(q=>q!==p&&q.name===name)){renameError='Another player in your club already has that name.';return;}
- // a renamed player gets no made-up personal facts, like a real one
- p.name=name;p.real=p.renamed=true;delete p.history;
+ return editorCard()+namesCard()+kitCard()+logoCard();
 }

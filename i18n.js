@@ -1910,6 +1910,91 @@ Stairs in the stands no longer flicker, and matches wait for logos and kits~Scho
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
 Regional League~Regionální liga
+The final is played in Prostějov.~Finále se hraje v Prostějově.
+Top part, match 1~Horní část, 1. zápas
+Top part, match 2~Horní část, 2. zápas
+Top part, match 3~Horní část, 3. zápas
+Group stage, Saturday~Skupina, sobota
+Group stage, Sunday~Skupina, neděle
+Winner of match {}~Vítěz zápasu č. {1}
+Place {} in top part group {}~{1}. místo v horní části, skupina {2}
+Place {} in group {}~{1}. místo ve skupině {2}
+Host: {}~Pořadatel: {1}
+No.~Č.
+in the hall of {}~v hale týmu {1}
+We enter in the {}.~Vstupujeme: {1}.
+We start in open group {}. The first four go to the 2nd round.~Začínáme v otevřené části ve skupině {1}. První čtyři postupují do 2. kola.
+Open part: every group plays in one hall on {} and {}, 3 × 15 minutes. The first four go to the 2nd round, and their place decides where they stand in the bracket. Top part: {}, 3 × 20 minutes.~Otevřená část: každá skupina hraje v jedné hale {1} a {2}, 3 × 15 minut. První čtyři postupují do 2. kola a jejich umístění rozhoduje o místě v pavouku. Horní část: {3}, 3 × 20 minut.
+Top part 1st: round of 16 · Open part 1st–4th: 2nd round ·~Horní část 1.: osmifinále · otevřená část 1.–4.: 2. kolo ·
+Regional play-off, round 1~Krajské play-off, 1. kolo
+Regional play-off, round 2~Krajské play-off, 2. kolo
+Play-off for the Divize~Play-off o Divizi
+1–4: play-off for two places in the Divize (the next best goes up too if more clubs come down from the Divize)~1.–4.: play-off o dvě místa v Divizi (když z Divize sestoupí víc týmů, postoupí i další nejlepší)
+1st of two matches~první ze dvou zápasů
+2nd match, goals added together~druhý zápas, góly se sčítají
+1st match~1. zápas
+Goals of the first match~Góly z prvního zápasu
+Both matches together~Součet obou zápasů
+We are promoted to the Divize!~Postupujeme do Divize!
+We are through to the second round of the play-off.~Postoupili jsme do druhého kola play-off.
+We are out of the play-off.~V play-off jsme skončili.
+The score before the second match is {}:{}.~Stav před druhým zápasem je {1}:{2}.
+Draw~Remíza
+An even game.~Vyrovnaný zápas.
+{} draw with {} {}:{}~{1} remizovali s týmem {2} {3}:{4}
+Getting the match ready…~Připravuji zápas…
+Confidence~Sebevědomí
+Penalty rating~Hodnocení na nájezdy
+Sort by penalty rating~Seřadit podle hodnocení na nájezdy
+Drag a player from the table onto a card. The first one shoots first. The number is the penalty rating: confidence, ball control, shooting and intelligence.~Přetáhni hráče z tabulky na kartu. První střílí jako první. Číslo je hodnocení na nájezdy: sebevědomí, ovládání míčku, střelba a inteligence.
+All your youth teams train together. A youth team with a match that day does not train.~Všechny mládežnické týmy trénují spolu. Tým, který ten den hraje zápas, netrénuje.
+Only the players of this team train here.~Trénují zde jen hráči tohoto týmu.
+The week repeats until you change it.~Týden se opakuje, dokud ho nezměníš.
+Previous seasons~Předchozí sezóny
+Add season~Přidat sezónu
+Remove season~Odstranit sezónu
+Previous seasons: fill in the team and numbers from 0 to 999.~Předchozí sezóny: vyplň tým a čísla od 0 do 999.
+Previous seasons: the same season and team is there twice.~Předchozí sezóny: stejná sezóna a tým jsou uvedeny dvakrát.
+Last: down to the district league (more if many come down from the Divize)~Poslední: sestup do krajské ligy (více týmů, pokud jich hodně sestoupí z Divize)
+Last two: down to the district league (more if many come down from the Divize)~Poslední dva: sestup do krajské ligy (více týmů, pokud jich hodně sestoupí z Divize)
+2nd: the better of the two second-placed goes up too~2.: lepší ze dvou druhých postupuje také
+Value and wage follow his rating and age. Potential cannot be lower than the rating.~Hodnota a plat se řídí jeho hodnocením a věkem. Potenciál nemůže být nižší než hodnocení.
+Potential can be changed at the top of the player card in the team editor.~Potenciál lze v editoru týmů změnit nahoře na kartě hráče.
+Team editor~Editor týmů
+only you can change it~měnit ho můžete jen vy
+The players every new career starts with. Press a name to change him. Your current career stays as it is.~Hráči, se kterými začíná každá nová kariéra. Klepnutím na jméno ho upravíte. Vaše současná kariéra zůstane beze změny.
+Download team file~Stáhnout soubor týmů
+For your website, put the downloaded team-edits.json in place of the one in its folder.~Pro web vložte stažený soubor team-edits.json místo toho, který je v jeho složce.
+changed~upraveno
+Date of birth (day/month)~Datum narození (den/měsíc)
+Height (cm)~Výška (cm)
+Weight (kg)~Váha (kg)
+Contract until~Smlouva do
+Value and wage follow his rating and age.~Hodnota a plat se řídí jeho hodnocením a věkem.
+Back to original~Zpět na původní
+Saved.~Uloženo.
+Saved in this browser.~Uloženo v tomto prohlížeči.
+Saved in this browser only.~Uloženo pouze v tomto prohlížeči.
+Players under 18 keep their names.~Hráči do 18 let si jména ponechají.
+Another player in this team already has that name.~Jiný hráč v tomto týmu už toto jméno má.
+Fill in every field.~Vyplňte všechna pole.
+Write the date of birth as day/month, for example 07/03.~Datum narození zapište jako den/měsíc, například 07/03.
+Settings now has a team editor for the players every new career starts with.~V Nastavení je nyní editor hráčů, se kterými začíná každá nová kariéra.
+Squad numbers now show A team under main team players.~Na čísle dresu se u hráčů hlavního týmu nyní zobrazuje A-tým.
+Men teams~Týmy mužů
+Youth teams~Mládežnické týmy
+Squad numbers have their own page, with men and youth teams separately.~Čísla dresů mají vlastní stránku, zvlášť pro muže a mládež.
+Team rating~Hodnocení týmu
+The youth team choice now shows each team's rating.~Výběr mládežnického týmu nyní ukazuje hodnocení každého týmu.
+Send to U19 A~Poslat do U19 A
+Send to U19 B~Poslat do U19 B
+Send to U19 C~Poslat do U19 C
+Which youth team for {}?~Do kterého mládežnického týmu poslat hráče {1}?
+{} moves to U19 A and plays only for it. Youth players are not paid a wage.~{1} přejde do U19 A a bude hrát jen za ni. Mládežníci neberou mzdu.
+{} moves to U19 B and plays only for it. Youth players are not paid a wage.~{1} přejde do U19 B a bude hrát jen za ni. Mládežníci neberou mzdu.
+{} moves to U19 C and plays only for it. Youth players are not paid a wage.~{1} přejde do U19 C a bude hrát jen za ni. Mládežníci neberou mzdu.
+Youth players are not paid a wage.~Mládežníci neberou mzdu.
+You can now send players between U19 A, B and C, and choose the youth team when sending a senior down.~Hráče nyní můžete posílat mezi U19 A, B a C a u dospělých vybíráte, do kterého mládežnického týmu půjdou.
 Coach~Trenér
 Doctor~Lékař
 Youth doctor~Lékař mládeže
@@ -2004,6 +2089,7 @@ District league~Okresní liga
 1st: promoted to the Divize~1.: postup do Divize
 2nd: the six best go up too~2.: šest nejlepších postupuje také
 10th: down to the district league~10.: sestup do okresní ligy
+1st and 2nd: promoted to the Regional League~1. a 2.: postup do Regionální ligy
 1st: promoted to the Regional League~1.: postup do Regionální ligy
 The game now has Regional and district leagues below the Divize, with promotion and relegation between them.~Ve hře jsou nově Regionální a okresní ligy pod Divizí, s postupy a sestupy mezi nimi.
 for sale~na prodej

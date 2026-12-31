@@ -18,7 +18,7 @@ function potRange(p){
  return[low,Math.min(99,Math.max(low+2,top+width-below))];
 }
 const potText=p=>{const[a,b]=potRange(p);return a===b?String(a):a+'–'+b;};
-const nationality=p=>p.real?'Not listed':'Czech';
+const nationality=p=>p.nat||(p.real?'Not listed':'Czech');
 const brokenKey=()=>[G.season,G.round,G.po?G.po.series?.length||0:0,G.day||0].join('-');
 const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){

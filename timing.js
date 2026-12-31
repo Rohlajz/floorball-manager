@@ -29,7 +29,7 @@ const matchTime=(date,home,opp)=>kickoffTime(myDiv(),date,G.clubs[home?0:opp].na
 // every game still to come in your play-off series; the later ones are played only if needed
 function seriesGames(){
  const s=G.po?mySeries():null;if(!s)return[];
- const played=s.wa+s.wb,sure=played+need(s)-Math.max(s.wa,s.wb),start=playoffSlots(s),higher=s.a===0,opp=higher?s.b:s.a;
+ const played=playedOf(s),sure=isAgg(s)?2:played+need(s)-Math.max(s.wa,s.wb),start=playoffSlots(s),higher=s.a===0,opp=higher?s.b:s.a;
  return PATTERN[s.type].slice(played).map((h,k)=>{const date=playoffDate(start+played+k),home=!!h===higher;return{date,time:matchTime(date,home,opp),home,opp,name:s.name,sure:played+k<sure};});
 }
 // the same for the juniors, on their own play-off weekends
@@ -56,8 +56,8 @@ function tripOf(i,opp,home,neutral){
 function nextKick(){
  const n=nextGame();if(!n)return null;
  const date=nextDate(),home=G.clubs[n.home?0:n.opp].name,away=G.clubs[n.home?n.opp:0].name;
- const time=!n.series&&!n.cup?roundSlot(0,G.round)?.time:kickoffTime(myDiv(),date,home,away);
- return{date,time,home:n.home,neutral:!!n.cup&&!!n.neutral,...tripOf(0,n.opp,n.home,!!n.cup&&n.neutral)};
+ const time=!n.series&&!n.cup?roundSlot(0,G.round)?.time:n.cup?.time||kickoffTime(myDiv(),date,home,away);
+ return{date,time,home:n.home,neutral:!!n.cup&&!!n.neutral,...tripOf(0,n.host||n.opp,n.home,!!n.cup&&n.neutral)};
 }
 // from leaving for the hall until back home
 const awaySpan=(time,min)=>[minutesOf(time)-min-60,minutesOf(time)+120+min];

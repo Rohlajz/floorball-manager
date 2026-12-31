@@ -56,7 +56,7 @@ function specialFor(skaters,own){
  return out;
 }
 // the chosen shooters in order, the empty places filled with the best hands left
-const shotSkill=p=>p.sho+p.ctl;
+const shotSkill=p=>penSkill(p);
 function shootoutFive(list){
  const ids=specialPlans().so.ids,chosen=Array.from({length:5},(_,k)=>list.find(p=>p.id===ids[k]));
  const spare=list.filter(p=>!chosen.includes(p)).sort((a,b)=>shotSkill(b)-shotSkill(a));
@@ -65,8 +65,8 @@ function shootoutFive(list){
 const sitRow=lead=>`<div class="row sits">${lead}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>`<button data-spsit="${k}" class="${k===spKind&&!lead.includes('class="on"')?'on':''}" aria-pressed="${k===spKind}">${sitName(k)}</button>`).join('')}</span>`).join('')}</div>`;
 function shootoutCards(lead,list){
  const five=shootoutFive(list);
- return`${sitRow(lead)}<div class="row"><small>Drag a player from the table onto a card. The first one shoots first.</small></div>
- <div class="squadgrid spgrid"><div><div class="card lines"><h2>Penalty shootout</h2><div class="pitch">${[[0,1,2],[3,4]].map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>unitCard(five[k],`so|0|${k}`,`Shooter ${k+1}`)).join('')}</div>`).join('')}</div></div></div>${unitTable(list)}</div>`;
+ return`${sitRow(lead)}<div class="row"><small>Drag a player from the table onto a card. The first one shoots first. The number is the penalty rating: confidence, ball control, shooting and intelligence.</small></div>
+ <div class="squadgrid spgrid"><div><div class="card lines"><h2>Penalty shootout</h2><div class="pitch">${[[0,1,2],[3,4]].map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>unitCard(five[k],`so|0|${k}`,`Shooter ${k+1}`)).join('')}</div>`).join('')}</div></div></div>${unitTable(list,false,true)}</div>`;
 }
 const myDressed=()=>starters().slice(0,GK1).filter(Boolean);
 // the places of a formation as rows on screen: the front of the team on top, left to right
@@ -84,7 +84,7 @@ function roleName(rows,k,formation){
 // the same player card as in the normal lineup; drag by the top, the face or the name
 function unitCard(p,at,role){
  const drag=p?`data-drag="${p.id}" data-spfrom="${at}"`:'';
- return`<div class="slot pcard${p?'':' vacant'}" data-spdrop="${at}"${p?` data-card="${p.id}"`:''}><span class="ptop${p?' grip':''}" ${drag}><b class="ppos">${p?p.pos:'–'}</b><i aria-hidden="true">${p?'⠿':''}</i><b class="povr">${p?rating(p):'–'}</b></span><span class="pface" ${drag}>${p?face(p,56):''}</span><small class="prole">${role}</small><span class="pick">${p?`<button class="name" data-card="${p.id}" ${drag}>${esc(p.name)}</button>`:'<span>empty</span>'}</span>${p?fitBar(p.fit):''}</div>`;
+ return`<div class="slot pcard${p?'':' vacant'}" data-spdrop="${at}"${p?` data-card="${p.id}"`:''}><span class="ptop${p?' grip':''}" ${drag}><b class="ppos">${p?p.pos:'–'}</b><i aria-hidden="true">${p?'⠿':''}</i><b class="povr"${p&&at.startsWith('so|')?' title="Penalty rating"':''}>${p?(at.startsWith('so|')?penSkill(p):rating(p)):'–'}</b></span><span class="pface" ${drag}>${p?face(p,56):''}</span><small class="prole">${role}</small><span class="pick">${p?`<button class="name" data-card="${p.id}" ${drag}>${esc(p.name)}</button>`:'<span>empty</span>'}</span>${p?fitBar(p.fit):''}</div>`;
 }
 // one situation and one of its units at a time
 function specialCards(lead=''){
@@ -102,11 +102,11 @@ function specialCards(lead=''){
  <div class="pitch">${rows.map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>unitCard(unit[k],`${spKind}|${spUnit}|${k}`,roleName(rows,k,plan.formation))).join('')}</div>`).join('')}</div></div></div>${unitTable(list)}</div>`;
 }
 // the squad table of the normal lineup, with the skaters who can be picked
-function unitTable(list,normal){
+function unitTable(list,normal,shots){
  const inPanel=inWindow;
- return`<div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th></tr>${sorted(list).map(p=>{
+ return`<div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${shots?sortHead('pen','Penalty','Sort by penalty rating'):sortHead('rating','Now','Sort by current rating')+sortHead('pot','Pot','Sort by potential')}<th>Fitness</th></tr>${(shots&&['rating','pot'].includes(sortBy)?[...list].sort((a,b)=>penSkill(b)-penSkill(a)):sorted(list)).map(p=>{
   const drag=`data-drag="${p.id}"${normal?'':' data-spfrom=""'}`,name=`${face(p,28)}${tagName(p)}`;
-  return`<tr ${drag}><td><span class="grip" ${drag} title="Drag onto a card">⠿</span><button class="name" ${inPanel?'':`data-card="${p.id}"`} ${drag}>${name}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit)}</td></tr>`;
+  return`<tr ${drag}><td><span class="grip" ${drag} title="Drag onto a card">⠿</span><button class="name" ${inPanel?'':`data-card="${p.id}"`} ${drag}>${name}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td>${shots?`<td><b>${penSkill(p)}</b></td>`:`<td><b>${rating(p)}</b></td><td>${potText(p)}</td>`}<td>${fitBar(p.fit)}</td></tr>`;
  }).join('')}</table></div></div>`;
 }
 const specialScreen=()=>`<div class="row"><button data-spauto="1">Pick best units</button><small>Used whenever the floor is not 5 v 5 with both goalkeepers. The units take turns at every line change: two, or three at 4 v 4 and 3 v 3.</small></div>${specialCards()}`;

@@ -202,7 +202,9 @@ function youthAction(d){
 // your reserve teams are 'b' and 'c' everywhere; the C team has everything the B team has
 const RES=['b','c'];
 // index of a club's B team (or C team), or of the main club of one; -1 when there is none
-const reserveOf=(i,x='B')=>G.clubs[i].own?-1:G.clubs.findIndex(c=>!c.gone&&c.name===G.clubs[i].name+' '+x&&c.div!==G.clubs[i].div);
+const reserveOf=(i,x='B')=>G.clubs[i].own?-1:findNamed(G.clubs[i].name+' '+x,G.clubs[i].div);
+// (the name is put together once: this is asked thousands of times on a day of games)
+const findNamed=(name,notDiv)=>G.clubs.findIndex(c=>c.name===name&&!c.gone&&c.div!==notDiv);
 const mainOf=i=>{const n=G.clubs[i].name;return/ [BC]$/.test(n)?G.clubs.findIndex(c=>!c.own&&c.name===n.slice(0,-2)&&c.div!==G.clubs[i].div):-1;};
 const resIndex=kind=>reserveOf(0,kind.toUpperCase());
 const myReserve=()=>resIndex('b');
@@ -303,7 +305,7 @@ const newHome=(p,teams)=>teams.includes(homeTeam(p))?homeTeam(p):teams[0];
 // playing in the first-team lineup
 const withMain=p=>G.squad.includes(p)||G.lineup.includes(p.id);
 // why a choice is not open to him, or '' when it is
-function teamsBlock(p,teams){
+function teamsBlock(p,teams,anyRoom){
  const from=homeTeam(p),to=newHome(p,teams);
  if(teams.includes('youth')&&p.age>YOUTH_AGE)return'Too old for the youth team';
  for(const k of RES)if(teams.includes(k)&&resIndex(k)<0)return`You have no ${resName(k)}`;
@@ -311,14 +313,14 @@ function teamsBlock(p,teams){
  if(p.loan)return'He is here on loan';
  if(to==='main'&&G.squad.length>=MAX)return'The main team is full';
  if(RES.includes(to)&&teamList(to).length>=MAX)return`The ${resName(to)} is full`;
- if(to==='youth'&&G.clubs[0].youth.length>=YOUTH_MAX)return'The youth team is full';
+ if(to==='youth'&&!anyRoom&&G.clubs[0].youth.length>=YOUTH_MAX)return'The youth team is full';
  if(from==='main'&&!canSell(p))return'The main team needs him';
  if(from==='youth'&&!youthSpare(p))return'The youth team needs him';
  return'';
 }
-function setTeams(p,teams){
+function setTeams(p,teams,anyRoom){
  const from=homeTeam(p),to=newHome(p,teams),mine=G.clubs[0];
- if(!from||teamsBlock(p,teams))return;
+ if(!from||teamsBlock(p,teams,anyRoom))return;
  if(from!==to){
   const res=k=>G.clubs[resIndex(k)],leave=k=>{const b=res(k);b.players.splice(b.players.indexOf(p),1);topUp(b.players,b.level);};
   if(from==='main'&&RES.includes(to))sendDown(p.id,to);
@@ -339,6 +341,40 @@ function setTeams(p,teams){
   }
  }
  p.teams=teams;
+ tidyLineup();
+}
+// ---- your junior sides: U19 A, and B and C where the club has them ----
+const juniorSides=()=>['youth',...YSIDES.filter(k=>G.jr&&ySide(k)&&yIndex(k)>0)];
+const isJunior=k=>k==='youth'||isYSide(k);
+const juniorName=k=>'U19 '+(k==='youth'?'A':YLETTER[k]);
+const juniorClub=k=>G.clubs[k==='youth'?0:yIndex(k)];
+// the same smallest squads as on the Youth Team page
+const juniorSpare=(p,k)=>teamList(k).filter(q=>!q.gk===!p.gk).length>(p.gk?(k==='youth'?YOUTH_MIN.gk:1):(k==='youth'?YOUTH_MIN.skaters:10));
+// why he cannot be sent to a junior side, or from one to the B or C team; '' when he can
+function juniorBlock(p,to){
+ const from=teamOf(p);if(!from||from===to)return'-';
+ if(p.loan)return'He is here on loan';
+ if(isJunior(to)){
+  if(p.age>YOUTH_AGE)return'Too old for the youth team';
+  if(teamList(to).length>=YOUTH_MAX)return'The youth team is full';
+ }else{
+  if(resIndex(to)<0)return`You have no ${resName(to)}`;
+  if(teamList(to).length>=MAX)return`The ${resName(to)} is full`;
+ }
+ if(isJunior(from))return juniorSpare(p,from)?'':'The youth team needs him';
+ return from==='first'&&!canSell(p)?'The main team needs him':'';
+}
+function moveJunior(p,to){
+ if(juniorBlock(p,to))return;
+ let from=teamOf(p);
+ // a senior comes down through the academy first
+ if(!isJunior(from)){setTeams(p,['youth'],true);from=teamOf(p);if(from!=='youth')return;}
+ if(from!==to){
+  const c=juniorClub(from);c.youth=c.youth.filter(q=>q!==p);
+  if(isJunior(to))juniorClub(to).youth.push(p);
+  else{p.fit??=100;G.clubs[resIndex(to)].players.push(p);}
+ }
+ delete p.teams;
  tidyLineup();
 }
 // ---- at most two skaters and one goalkeeper from your other teams in any match ----
@@ -443,7 +479,10 @@ function teamPage(kind,action){
 // tired juniors and reserves recover overnight like everybody else
 function reserveDay(){
  const share=level=>recoveryShare(G.fac.medical)+staffPower(level)*.004;
- for(const[kind,doctor]of[['youth','ydoctor'],['yb','ydoctor'],['yc','ydoctor'],['b','bdoctor'],['c','cdoctor']])for(const p of teamList(kind))p.fit=Math.min(100,(p.fit??100)+Math.ceil((100-(p.fit??100))*share(doctor)));
+ for(const[kind,doctor]of[['youth','ydoctor'],['yb','ydoctor'],['yc','ydoctor'],['b','bdoctor'],['c','cdoctor']]){
+  const rest=sessionOn(G.date,kind==='b'||kind==='c'?kind:'youth',kind)?.recover??1;
+  for(const p of teamList(kind))p.fit=Math.min(100,(p.fit??100)+Math.ceil((100-(p.fit??100))*share(doctor)*rest));
+ }
 }
 // and a match takes it out of those who played it
 function reserveTiring(){

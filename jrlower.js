@@ -87,13 +87,14 @@ const jrlHome=()=>Object.values(JR_GROUPS).some(g=>g.teams.split(';').includes(G
 // an opponent that has no men's club in the pyramid waits outside it, like a club that left
 function jrlClub(name,busy){
  // the club's own youth team, unless it is already playing elsewhere: then a second side
- const at=n=>G.clubs.findIndex(c=>c.name.toLowerCase()===n.toLowerCase());
+ const at=n=>{const l=n.toLowerCase();return G.clubs.findIndex(c=>c.name.length===l.length&&c.name.toLowerCase()===l);};
  let i=at(name);if(i<0&&!/ (B|C)$/.test(name))i=at(jrlMain(name));
  if(i>0&&!busy.has(i))return i;if(i>0){name+=' II';i=at(name);if(i>0)return i;}
  return G.clubs.push({name,div:'REG',gone:true,players:[],youth:[],level:37,form:0,p:0,w:0,d:0,l:0,ow:0,ol:0,gf:0,ga:0,pts:0,games:[],yt:emptyRecord()})-1;
 }
 // ---- the second and third junior sides, each belonging to its main club ----
-const jrlBase=team=>{const m=team.match(/^(.*) (B|C)$/);return m?[JRL_MAIN[team]||jrlMain(m[1]),m[2]]:[jrlMain(team),''];};
+const BASES=new Map();
+const jrlBase=team=>{let v=BASES.get(team);if(!v){const m=team.match(/^(.*) (B|C)$/);BASES.set(team,v=m?[JRL_MAIN[team]||jrlMain(m[1]),m[2]]:[jrlMain(team),'']);}return v;};
 function jrlSides(i){
  const own=G.clubs[i].name.toLowerCase(),list=[];
  for(const[k,teams]of Object.entries(JRL_TEAMS))teams.forEach((t,n)=>{const[base,x]=jrlBase(t.name);if(x&&base.toLowerCase()===own)list.push({x,k,n,team:t.name});});

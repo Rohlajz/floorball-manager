@@ -1,9 +1,13 @@
 // the post-season as Český florbal runs it: play-off, play-up, play-down
 const STAGES=['1st round','2nd round','3rd round','Finals and first play-down','Play-down'];
 // games the higher seed plays at home, by series type
-const PATTERN={bo1:[1],bo3:[1,0,1],bo5:[1,1,0,0,1],bo7:[1,1,0,0,1,0,1],baraz:[1,0,1,0,1]};
+const PATTERN={bo1:[1],bo3:[1,0,1],bo5:[1,1,0,0,1],bo7:[1,1,0,0,1,0,1],baraz:[1,0,1,0,1],agg:[0,1]};
 const need=s=>(PATTERN[s.type].length+1)/2;
-const over=s=>Math.max(s.wa,s.wb)>=need(s);
+// "agg" is two matches in one weekend with the goals added together: wa and wb are then goals, n the
+// matches played, and the first match is at home for the club that finished lower
+const isAgg=s=>s.type==='agg';
+const playedOf=s=>isAgg(s)?s.n||0:s.wa+s.wb;
+const over=s=>isAgg(s)?s.n===2:Math.max(s.wa,s.wb)>=need(s);
 const winner=s=>s.wa>s.wb?s.a:s.b;
 const loser=s=>s.wa>s.wb?s.b:s.a;
 // a is the higher seed; clubs are stored by their number
@@ -49,6 +53,30 @@ function playUpRoundOne(){
  const pairs=['3C 5B','3A 4B','2B 5C','4A 4C','3B 5A','2A x2','2C x1','3E 4D','2D 5E','2E 5D','3D 4E'];
  return pairs.map((p,i)=>{const[x,y]=p.split(' ');return series('PU1-'+i,'L4','Play-up, round 1','bo5',at(x),y[0]==='x'?sixths[y[1]-1]:at(y));});
 }
+// ---- region 5: the first four of its two groups play two rounds for two places in the Divize ----
+const FIVE=['L5F','L5G'];// Vysočina and Jižní Čechy
+const inFive=d=>LAYOUT==='real'&&FIVE.includes(d.id);
+const fiveSeries=(round,letter,pair)=>series(`R5-${round}${letter}`,'R5','Regional play-off, round '+round,'agg',...pair);
+// better placed first; clubs that finished level are told apart by their points per game
+function fiveOrder(a,b){
+ const S=G.po.seeds,place=i=>Math.min(...FIVE.map(id=>S[id].indexOf(i)).filter(k=>k>=0)),rate=i=>G.clubs[i].pts/(G.clubs[i].p||1);
+ return place(a)-place(b)||rate(b)-rate(a)?(place(a)-place(b)||rate(b)-rate(a))<0?[a,b]:[b,a]:[a,b];
+}
+function fiveFirst(){
+ const[v,j]=FIVE.map(id=>G.po.seeds[id]);
+ if(LAYOUT!=='real'||!(v?.length>=4&&j?.length>=4))return[];
+ return[0,1,2,3].map(k=>fiveSeries(1,'ABCD'[k],fiveOrder(v[k],j[3-k])));
+}
+// the second round follows the weekend after the first, without waiting for the longer series elsewhere
+function fiveSecond(){
+ const first=['A','B','C','D'].map(x=>find('R5-1'+x));
+ if(first.some(s=>!s||!over(s))||find('R5-2A'))return;
+ const w=first.map(winner),stage=G.po.stages.find(st=>st.includes(first[0]));
+ let min=0;if(G.date)while(playoffDate(min)<=G.date)min++;
+ for(const[x,a,b]of[['A',w[0],w[2]],['B',w[1],w[3]]])stage.push({...fiveSeries(2,x,fiveOrder(a,b)),min});
+}
+// one match of such a pair, x goals for the better placed club
+function aggPlay(s,x,y){s.wa+=x;s.wb+=y;s.n=(s.n||0)+1;}
 // builds one stage from the results so far, or null while a choice is open
 function buildStage(n){
  const S=G.po.seeds,W=id=>winner(find(id)),L=id=>loser(find(id)),out=[];
@@ -63,7 +91,7 @@ function buildStage(n){
    if(!q)return null;
    out.push(...q,series(id+'-PD0',id,'Play-down semifinal','bo7',s[8],s[11]),series(id+'-PD1',id,'Play-down semifinal','bo7',s[9],s[10]));
   }
-  out.push(...playUpRoundOne());
+  out.push(...playUpRoundOne(),...fiveFirst());
  }
  if(n===1){
   for(const[id,type]of[['L1','bo7'],['L2','bo5']]){
@@ -105,11 +133,12 @@ function buildStage(n){
 function simulateGame(s){
  const d=(clubRating(s.a)-clubRating(s.b))/5;
  let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
- const ot=x===y;
- if(ot)Math.random()<.5+d/10?x++:y++;
- if(PATTERN[s.type][s.wa+s.wb])logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
+ // over two matches only the goals of both together have to be decided
+ const tied=isAgg(s)?s.n===1&&s.wa+x===s.wb+y:x===y,ot=tied&&isAgg(s)?Math.random()<.5?'OT':'SO':tied;
+ if(tied)Math.random()<.5+d/10?x++:y++;
+ if(PATTERN[s.type][playedOf(s)])logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
  creditGame(s.a,x);creditGame(s.b,y);
- x>y?s.wa++:s.wb++;
+ if(isAgg(s))aggPlay(s,x,y);else x>y?s.wa++:s.wb++;
 }
 // builds the rounds as far as the results allow. While your club has no series of its own, the
 // others are played on their dates, a day at a time (see playoffDay)
@@ -132,14 +161,15 @@ const openSeries=()=>waitingPlayoffs()?currentStage().filter(s=>!over(s)):[];
 function playoffDay(){
  if(!waitingPlayoffs())return;
  for(const s of openSeries())if(seriesDate(s)<G.date)simulateGame(s);
+ fiveSecond();
  if(currentStage().every(over))advancePlayoffs();
 }
 // the next games of the others, for the home page
 function playoffComing(){
- const mine=myDiv(),wanted=mine.tier===4?['L4','B3']:mine.tier>4?['L1']:mine.tier===3?[mine.id,'B2','B3']:mine.tier===2?['L2','B1','B2']:['L1','B1'];
+ const mine=myDiv(),wanted=mine.tier===4?['L4','B3']:inFive(mine)?['R5']:mine.tier>4?['L1']:mine.tier===3?[mine.id,'B2','B3']:mine.tier===2?['L2','B1','B2']:['L1','B1'];
  const near=openSeries().filter(s=>wanted.includes(s.league));
  return(near.length?near:openSeries().slice(0,12)).map(s=>{
-  const date=seriesDate(s),up=PATTERN[s.type][s.wa+s.wb],home=up?s.a:s.b,away=up?s.b:s.a;
+  const date=seriesDate(s),up=PATTERN[s.type][playedOf(s)],home=up?s.a:s.b,away=up?s.b:s.a;
   return{s,date,home,away,time:kickoffTime(divOf(G.clubs[s.a].div),date,G.clubs[home].name,G.clubs[away].name)};
  }).sort((a,b)=>a.date-b.date||a.time.localeCompare(b.time));
 }
@@ -150,9 +180,11 @@ function choose(o){
  G.po.picks[G.po.choice.key]=o;G.po.choice=null;advancePlayoffs();
 }
 // after your game: the other series play one too
-function playoffResult(s,iWon){
- (s.a===0)===iWon?s.wa++:s.wb++;
+function playoffResult(s,x,y){
+ if(isAgg(s))s.a===0?aggPlay(s,x,y):aggPlay(s,y,x);
+ else (s.a===0)===x>y?s.wa++:s.wb++;
  for(const o of currentStage())if(o!==s&&!over(o))simulateGame(o);
+ fiveSecond();
  if(over(s))advancePlayoffs();
 }
 const champion=()=>{const f=G.po&&find('L1-F');return f&&over(f)?winner(f):null;};
@@ -168,16 +200,17 @@ function fates(list,done){
   if(s.league[0]==='B'){if(w===s.b){m.set(s.b,'up');m.set(s.a,'down');}}
   else if(s.league==='L1'&&s.name==='Play-down final')m.set(l,'down');
   else if(middle&&s.name.startsWith('Play-down'))m.set(l,'down');
-  else if(middle&&s.name==='Final'||s.name==='Play-up, round 3')m.set(w,'up');
+  else if(middle&&s.name==='Final'||s.name==='Play-up, round 3'||s.name==='Regional play-off, round 2')m.set(w,'up');
  }
  return m;
 }
 const fateMark=(f,html)=>f?`<span class="fate ${f}" title="${f==='up'?'Promoted':'Relegated'}">${html}</span>`:html;
 const fateName=i=>fateMark(G.po&&fates(allSeries(),over).get(i),clubName(i));
+const hasBracket=d=>d.tier<5||inFive(d);
 // shows the series that belong to the chosen division, and the play-down next to it
 function playoffCard(d){
- if(!G.po||d.tier>4)return'';
- const wanted=d.tier===4?['L4','B3']:d.tier===3?[d.id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
+ if(!G.po||!hasBracket(d))return'';
+ const wanted=inFive(d)?['R5']:d.tier===4?['L4','B3']:d.tier===3?[d.id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
  const mine=G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name} (${G.po.seeds[G.clubs[i].div].indexOf(i)+1}.)</button>`).join('')}</div></div>`:'';
  const list=G.poView==='list'?bracketList(d):'';
  return mine+`<div class="card scroll"><h2>${d.name}: after the season</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${(G.poView||'bracket')===v?'on':''}">${t}</button>`).join('')}</div>${champion()!==null&&d.tier===1?`<p><b>Champion: ${clubName(champion())}</b></p>`:''}${G.poView==='list'?list:bracketView(d)}</div>`;

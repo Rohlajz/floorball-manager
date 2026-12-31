@@ -147,7 +147,7 @@ function teamCard(i){
  const link=m=>`<tr><td>${compTag(m.label)}</td><td title="${m.label}">${[/^(Czech )?Cup/.test(m.label)?cupShort(m.label):m.label,m.date?dayShort(m.date):''].filter(Boolean).join(' · ')}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
  const last=pastGames(i).slice(-5),next=nextGames(i);
  const games=(title,rows,none)=>`<section><h3>${title}</h3>${rows.length?`<table>${rows.join('')}</table>`:`<small>${none}</small>`}</section>`;
- const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':'l'}">${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`}</td></tr>`),'No matches played yet.')}
+ const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':m.x<m.y?'l':'d'}">${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`}</td></tr>`),'No matches played yet.')}
  ${games('Next 5 matches',next.map(m=>link(m)+'</tr>'),G.po&&!G.po.done?'Out of the play-offs.':'No matches left this season.')}</div>`;
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${c.name}">
  <div class="tc-head">${crest(c.name,54)}<div><h2>${c.name}</h2><small>${mine?'Your club · ':''}${t.town||'Town not known'} · ${d.name} · strength ${strength} (${whole}) · ${place}. place, ${c.pts} pts</small></div><button data-close="1" aria-label="Close">✕</button></div>

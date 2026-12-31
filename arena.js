@@ -360,7 +360,9 @@ function fans(parent,spots,club,size){
 // the coach stands behind his bench in the club's tracksuit, his tactics board in hand
 function coach(root,x,z,colour,seed){
  const top=paint(0x1d222b),trim=paint(colour),white=paint(0xf4f6f8);
+ smallFace=true;
  const coachFigure=human({pose:'stand',long:true,seed:nameHash('coach'+seed),jersey:top,sleeve:top,shorts:top,socks:top,shoes:white,cuff:[trim]}),man=coachFigure.body;
+ smallFace=false;
  // standing upright
  coachFigure.legs.forEach(l=>l.rotation.z=.04);coachFigure.knees.forEach(k=>k.rotation.z=-.06);
  // a stripe across the chest in the club colour, and the board
@@ -372,7 +374,7 @@ function coach(root,x,z,colour,seed){
 // team benches with substitutes, and the officials' table, along the far boards
 function benches(root,colours,z){
  const wood=paint(0xb4763c),steel=paint(0x9aa3ad),black=paint(0x1c232c);
- const sit=(x,at,shirt,seed,into=root,stick=false)=>{rough=!stick;const p=human({pose:'sit',bench:stick,side:seed%2?1:-1,seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;rough=false;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
+ const sit=(x,at,shirt,seed,into=root,stick=false)=>{rough=!stick;smallFace=true;const p=human({pose:'sit',bench:stick,side:seed%2?1:-1,seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;rough=false;smallFace=false;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
  const part=(w,h,d,mat,x,y,at)=>add(root,new THREE.BoxGeometry(w,h,d),mat,x,y,at);
  root.userData.benches=[];
  for(const[x,c]of[[-11,colours[0]],[11,colours[1]]]){
@@ -404,7 +406,9 @@ function benches(root,colours,z){
    for(let i=0;i<10;i++)sit(seat(i),z,shirt,(i+1)*7919+(x<0?0:331),row,true);
    // and the second goalkeeper at the outer end, in his pads
    const top=paint(keeper),gear=paint(0x14171c);
+   smallFace=true;
    const man=human({pose:'keepersit',seed:nameHash('reserve'+x),jersey:top,sleeve:top,shorts:gear,socks:gear,shoes:gear,glove:gear,pad:gear,helmet:paint(0xf4f6f8)}).body;
+   smallFace=false;
    man.scale.setScalar(PLAYER);man.position.set(seat(10),0,z);man.rotation.y=-Math.PI/2;row.add(man);
    atlas(row,.25);weldScenery(row);
   };

@@ -73,8 +73,8 @@ function wagesToMonthly(){
 // cup matches bring ticket money at home, and the two finalists are paid
 function cupMoney(next,won){
  const before=G.money,att=gate;
- if(next.home&&!next.neutral)book('tickets',Math.round(ticketMoney()*.4));
- if(next.cup.slot===CUP_FINAL)book('cup',Math.round((won?.06:.025)*myT()/100)*100);
+ if(next.home&&!next.neutral)book('tickets',Math.round(ticketMoney()*(next.host===undefined?.4:.1)));
+ if(next.cup.slot===cupFinal())book('cup',Math.round((won?.06:.025)*myT()/100)*100);
  return{income:G.money-before,costs:0,net:G.money-before,att,month:monthName(),neutral:!!next.neutral};
 }
 // one match day; playoff games only bring ticket money

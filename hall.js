@@ -39,7 +39,7 @@ function hallSeason(pos){
 function seasonSnapshot(){
  const name=i=>G.clubs[i].name;
  return{tables:Object.fromEntries(DIVS.map(d=>[d.id,table(d.id).map(c=>[c.name,c.p,c.w,c.ow,c.ol,c.l,c.gf,c.ga,c.pts])])),
-  po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[n,s.league,s.name,name(s.a),name(s.b),s.wa,s.wb]))};
+  po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[s.league==='R5'?s.id[3]-1:n,s.league,s.name,name(s.a),name(s.b),s.wa,s.wb]))};
 }
 let historyOpen=null,historyView='bracket';
 function historySeason(){
@@ -47,7 +47,7 @@ function historySeason(){
  if(!s)return'';
  if(!s.all)return`<div class="card"><h2>Season ${seasonName(s.season)}</h2><small>The league tables of this season were not saved.</small></div>`;
  const id=historyOpen.div||DIVS.find(d=>d.name===s.league)?.id||'L1',d=divOf(id),you=G.clubs[0].name;
- const wanted=d.tier===4?['L4','B3']:d.tier===3?[id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
+ const wanted=inFive(d)?['R5']:d.tier===4?['L4','B3']:d.tier===3?[id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
  const club=n=>`${crest(n)}${n===you?`<b class="mine">${n}</b>`:n}`;
  // divisions share one play-up, so show only the series with this division's clubs
  const own=new Set(s.all.tables[id].map(r=>r[0])),list=s.all.po.filter(m=>wanted.includes(m[1])&&(d.tier<3||own.has(m[3])||own.has(m[4])));

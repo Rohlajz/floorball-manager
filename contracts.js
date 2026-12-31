@@ -61,6 +61,7 @@ function askLoan(p){
 function leaveSquad(p){
  for(const i of myResIds())G.clubs[i].players=G.clubs[i].players.filter(q=>q!==p);
  G.clubs[0].youth=G.clubs[0].youth.filter(q=>q!==p);
+ for(const k of YSIDES){const c=G.clubs[yIndex(k)];if(c?.youth)c.youth=c.youth.filter(q=>q!==p);}
  G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(x=>x===p.id?null:x);
  delete p.noOffers;delete p.loanList;delete p.saleList;
 }
@@ -81,7 +82,8 @@ function returnLoanedOut(){
   if(p.age<=25)for(let i=0;i<4;i++)if(rating(p)<p.pot)develop(p);
   p.fit=100;
   // back to the team he left
-  if(team==='youth')G.clubs[0].youth.push(p);
+  if(isYSide(team)&&yIndex(team)>0)G.clubs[yIndex(team)].youth.push(p);
+  else if(isJunior(team))G.clubs[0].youth.push(p);
   else if(RES.includes(team)&&resIndex(team)>=0)G.clubs[resIndex(team)].players.push(p);
   else{if(G.squad.some(q=>q.num===p.num))p.num=0;G.squad.push(p);}
  }

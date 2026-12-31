@@ -2,7 +2,7 @@
 let openMsg=null,msgFilter='all',clubTab='finances';
 // what a page is called where it differs from its short name
 const PAGE_NAMES={Leagues:'Leagues and cups',Youth:'Youth and reserve teams'};
-const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Training','◎'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
+const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Squad numbers','#'],['Training','◎'],['Staff','✚'],['Contracts','✍'],['Youth','★'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
 const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:t==='Contracts'?expiringMark():''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
 function clubPage(){
  return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+clauseCard()+financeCard()+overviewCards():facilityCards());
@@ -54,8 +54,8 @@ function heroCard(){
  const theirs=`<div>${badge(o.name)}<b><button class="name" data-team="${next.opp}">${o.name}</button></b><small>rating ${Math.round(clubRating(next.opp))}</small></div>`;
  // the series score reads like the clubs beside it: home side first
  let middle='<span>vs</span>';
- if(s&&need(s)>1){const me=s.a===0?s.wa:s.wb,them=s.a===0?s.wb:s.wa;middle=`<span class="seriesscore" title="Games won in the series"><b>${next.home?me:them} : ${next.home?them:me}</b><small>series</small></span>`;}
- return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}`}`:next.cup?`Czech Cup · ${next.cup.label} · 3 × ${cupMinutes(next.cup.m,next.cup.slot)} min`:''}${s||next.cup?` · ${dayLong(nextDate())} · ${next.neutral&&next.cup?'Prostějov':next.home?'home':'away'}`:''}</small>
+ if(s&&(isAgg(s)?s.n:need(s)>1)){const me=s.a===0?s.wa:s.wb,them=s.a===0?s.wb:s.wa;middle=`<span class="seriesscore" title="${isAgg(s)?'Goals of the first match':'Games won in the series'}"><b>${next.home?me:them} : ${next.home?them:me}</b><small>${isAgg(s)?'1st match':'series'}</small></span>`;}
+ return`<div class="card hero"><small>${s?`${s.name} · ${isAgg(s)?s.n?'2nd match, goals added together':'1st of two matches':need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}`}`:next.cup?`Czech Cup · ${next.cup.label} · 3 × ${cupMinutes(next.cup.m,next.cup.slot)} min`:''}${s||next.cup?` · ${dayLong(nextDate())} · ${next.neutral&&next.cup?'Prostějov':next.host?`in the hall of ${G.clubs[next.host].name}`:next.home?'home':'away'}`:''}</small>
  ${kickLines()}
  <div class="versus">${next.home?mine:theirs}${middle}${next.home?theirs:mine}</div>
  ${weekStrip()}
@@ -72,7 +72,7 @@ function cupShort(label){
 }
 // whose fixtures are shown: the main team, the B team or the youth team
 let fxTeam='main';
-const fxScore=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${otMark(otKind(r.ot))}</b>`;
+const fxScore=r=>`<b class="res ${r.x>r.y?'w':r.x<r.y?'l':'d'}">${r.x}:${r.y}${otMark(otKind(r.ot))}</b>`;
 function fixtureList(all){
  if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
  const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
@@ -122,7 +122,7 @@ function mainFixtures(all){
  for(const r of G.results.filter(r=>r.round===null))add(r.date,row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–',matchTime(r.date,r.home,r.opp)),true);
  const next=G.round>=roundsTotal()?leagueNext():null,c=cupMine();
  if(next)seriesGames().forEach((m,k)=>add(m.date,row(m.name,m.date,m.opp,m.home,m.sure?'':'<small>if needed</small>',k?'':'me','',m.time),false));
- if(c)add(c.date,row('Cup · '+c.label,c.date,c.opp,c.home,'',nextGame().cup?'me':'','',matchTime(c.date,c.home,c.opp)),false);
+ if(c)add(c.date,row('Cup · '+c.label,c.date,c.opp,c.home,'',nextGame().cup?'me':'','',c.time||matchTime(c.date,c.home,c.opp)),false);
  rows.sort((a,b)=>a.t-b.t);
  // twelve matches by default: the last six played and the six that follow
  const at=rows.findIndex(r=>!r.done),from=Math.max(0,Math.min((at<0?rows.length:at)-6,rows.length-12)),shown=(all?rows:rows.slice(from,from+12)).map(r=>r.html);
@@ -211,10 +211,10 @@ function juniorPage(){
 function leaguePage(){
  const d=divOf(shownDiv)||myDiv(),zone=zones(d);
  // the table, or the play-off bracket; during the play-offs the bracket comes first
- const view=leagueView||(G.po?'bracket':'table');
+ const view=leagueView==='bracket'&&!hasBracket(d)?'table':leagueView||(G.po&&hasBracket(d)?'bracket':'table');
  if(view==='cup')return cupPage();
  if(view==='u19'&&G.jr)return jrCompetition();
- const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket'],['stats','Statistics']].map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const bar=`<div class="row">${[['table','Table'],['bracket','Playoff bracket'],['stats','Statistics']].filter(([v])=>v!=='bracket'||hasBracket(d)).map(([v,t])=>`<button data-lview="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(view==='stats')return bar+statsTable(d);
  if(view==='bracket')return bar+(G.po?playoffCard(d):bracketPreview(d));
  // an opponent you still have to choose is offered above the table too

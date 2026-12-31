@@ -11,9 +11,15 @@ function bracketParts(d){
  if(d.tier===3)return[
   {title:'Play-off',titles:['Quarterfinal','Semifinal','Final'],pick:s=>s.league===id&&!s.id.includes('-PD'),slots:[4,2,1]},
   {...down,pick:s=>s.league===id&&s.id.includes('-PD')||has(s,['B2','B3'])}];
+ if(inFive(d))return[{title:'Play-off for the Divize',titles:['1st round','2nd round'],five:true,pick:s=>s.league==='R5',slots:[4,2]}];
  return[{title:'Play-up and play-down',named:true,pick:s=>has(s,['L4','B3']),slots:[11,8,4]}];
 }
 function bracketColumns(part){
+ // both rounds of region 5 are played while the first stage elsewhere goes on
+ if(part.five)return layoutColumns(part.titles.map((title,n)=>{
+  const found=G.po.preview?[]:allSeries().filter(s=>part.pick(s)&&s.id[3]===String(n+1));
+  return{title,list:found.length?found:Array(part.slots[n]).fill(null)};
+ }));
  const cols=STAGES.map((title,n)=>{
   const built=G.po.stages[n];
   const found=built&&built.filter(part.pick);

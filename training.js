@@ -14,17 +14,32 @@ const SESSIONS={
 // Sunday first, as the calendar counts
 const DEFAULT_WEEK=['rest','recovery','sho','phy','pas','int','game'];
 const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+// Each men's team trains on its own, with its own week; the youth teams train together.
+const TRAIN_TEAMS={main:'Main team',b:'B team',c:'C team',youth:'Youth teams'};
+let trainTeam='main';
+const trainTeams=()=>Object.keys(TRAIN_TEAMS).filter(t=>t==='main'||(t==='youth'?(G.clubs[0].youth||[]).length:resIndex(t)>=0));
 // careers saved with intensity and focus get the standard week
 function training(){
- if(!G.training?.week)G.training={week:[...DEFAULT_WEEK]};
- G.training.week.forEach((k,day)=>{if(!SESSIONS[k])G.training.week[day]=DEFAULT_WEEK[day];});
+ if(!G.training?.week)G.training={...G.training,week:[...DEFAULT_WEEK]};
+ for(const t of['b','c','youth'])if(!G.training[t])G.training[t]=[...DEFAULT_WEEK];
+ for(const week of[G.training.week,G.training.b,G.training.c,G.training.youth])week.forEach((k,day)=>{if(!SESSIONS[k])week[day]=DEFAULT_WEEK[day];});
  return G.training;
 }
-const sessionKey=date=>training().week[new Date(date).getUTCDay()];
+const weekOf=t=>training()[t==='main'?'week':t];
+const sessionKey=(date,t='main')=>weekOf(t)[new Date(date).getUTCDay()];
+// the players who train as one group, and the sides they play for
+const trainSides=t=>t==='youth'?['youth',...YSIDES]:[t];
+const trainList=t=>t==='main'?G.squad:trainSides(t).flatMap(teamList);
 const mainMatchOn=date=>!!nextGame()&&date===nextDate();
-// today's session, or nothing on a match day
-const sessionOn=date=>mainMatchOn(date)||summerBreak(date)?null:SESSIONS[sessionKey(date)];
-function setSession(day,key){if(SESSIONS[key]){training().week[day]=key;save();}}
+const sideMatchOn=(kind,date)=>(kind==='b'||kind==='c'?resIndex(kind)>=0:teamList(kind).length>0)&&sideMatches(kind).some(m=>m.date===date);
+// today's session of a group, or nothing on its match day. Youth sides that play do not train that day.
+const sessionOn=(date,t='main',side=t)=>summerBreak(date)||(t==='main'?mainMatchOn(date):sideMatchOn(side,date))?null:SESSIONS[sessionKey(date,t)];
+function setSession(day,key){if(SESSIONS[key]){weekOf(trainTeam)[day]=key;save();}}
+// what each man of your teams does today: [player, his group, the session or nothing]
+const trainingToday=()=>Object.keys(TRAIN_TEAMS).flatMap(t=>trainSides(t).flatMap(side=>{
+ const list=t==='main'?G.squad:teamList(side);if(!list.length)return[];
+ const s=sessionOn(G.date,t,side);return list.map(p=>[p,t,s]);
+}));
 // the skill worked on in the session that is running; goalkeepers keep to goalkeeping
 let drillSkill=null;
 function focusOf(p){return drillSkill&&!p.gk&&p[drillSkill]<95?drillSkill:null;}
@@ -32,11 +47,14 @@ function focusOf(p){return drillSkill&&!p.gk&&p[drillSkill]<95?drillSkill:null;}
 const learnChance=p=>(p.age<=21?.25:p.age<=25?.15:.05)*(.875+G.fac.training*.125)*(1+staffPower('assistant')*.08+(p.gk?staffPower('gkcoach')*.1:0));
 const MATCH_LEARN=.5,SESSION_LEARN=.04;
 // the session of the day that has just come
+const TRAIN_COACH={main:'assistant',b:'bassist',c:'cassist',youth:'yassist'},TRAIN_GKCOACH={main:'gkcoach',b:'bgk',c:'cgk',youth:'ygk'};
 function trainDay(){
- const s=sessionOn(G.date),better=[];
- if(s&&s.develop){
+ const better=[];
+ for(const[p,t,s]of trainingToday()){
+  if(!s?.develop||isOut(p)||rating(p)>=p.pot)continue;
+  const help=(p.age<=21?.25:p.age<=25?.15:.05)*(.875+G.fac.training*.125)*(1+staffPower(TRAIN_COACH[t])*.08+(p.gk?staffPower(TRAIN_GKCOACH[t])*.1:0));
   drillSkill=s.skill||null;
-  for(const p of G.squad)if(!isOut(p)&&rating(p)<p.pot&&Math.random()<learnChance(p)*SESSION_LEARN*s.develop&&develop(p))better.push(p.name);
+  if(Math.random()<help*SESSION_LEARN*s.develop&&develop(p)&&t==='main')better.push(p.name);
   drillSkill=null;
  }
  G.lastSession={date:G.date,better};
@@ -57,11 +75,13 @@ function trainingPage(){
  const tabs=`<div class="row sub">${[['plan','Training plan'],['players','Players']].map(([v,title])=>`<button data-trainview="${v}" class="${trainView===v?'on':''}">${title}</button>`).join('')}</div>`;
  if(trainView==='players')return tabs+trainingPlayers();
  training();
- const list=G.squad,avg=Math.round(list.reduce((s,p)=>s+p.fit,0)/(list.length||1)),tired=list.filter(p=>p.fit<65).length;
+ const teams=trainTeams();if(!teams.includes(trainTeam))trainTeam='main';
+ const t=trainTeam,list=trainList(t),avg=Math.round(list.reduce((s,p)=>s+(p.fit??100),0)/(list.length||1)),tired=list.filter(p=>(p.fit??100)<65).length;
+ const who=`<div class="row chips">${teams.map(k=>`<button data-trainteam="${k}" class="${k===t?'on':''}" aria-pressed="${k===t}">${TRAIN_TEAMS[k]}</button>`).join('')}</div>`;
  const rows=Array.from({length:7},(_,k)=>{
-  const date=today()+(k+1)*DAY,day=new Date(date).getUTCDay(),key=sessionKey(date),match=mainMatchOn(date);
+  const date=today()+(k+1)*DAY,day=new Date(date).getUTCDay(),key=sessionKey(date,t),match=t==='main'?mainMatchOn(date):t!=='youth'&&sideMatchOn(t,date);
   return`<div class="trainday"><div><b>${DAY_NAMES[day]}</b><small>${dayShort(date)}</small></div><i aria-hidden="true">${match?'🏆':SESSIONS[key].icon}</i>
   <div><select data-session="${day}" aria-label="Session">${Object.entries(SESSIONS).map(([v,s])=>`<option value="${v}" ${v===key?'selected':''}>${s.name}</option>`).join('')}</select><small>${match?'Match day: this time there is no training.':SESSIONS[key].about}</small></div></div>`;}).join('');
- return`${tabs}<div class="card"><h2>Training week</h2><small>Choose a session for every day. The week repeats until you change it, and it is for your first team.</small>${rows}</div>
+ return`${tabs}${who}<div class="card"><h2>Training week <small>${TRAIN_TEAMS[t]}</small></h2><small>${t==='youth'?'All your youth teams train together. A youth team with a match that day does not train.':'Only the players of this team train here.'} The week repeats until you change it.</small>${rows}</div>
  <div class="card"><h2>Squad condition</h2><p>Average fitness <b>${avg}%</b></p><p>Players below 65% <b>${tired}</b></p></div>`;
 }

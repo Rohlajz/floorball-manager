@@ -3,7 +3,7 @@
 // phones and tablets draw rounder things with fewer faces
 const LITE=!!window.matchMedia?.('(pointer:coarse)').matches,seg=(full,lite)=>LITE||rough?lite:full;
 // people who are only seen from far away are made with fewer faces too
-let rough=false;
+let rough=false,smallFace=false;
 const SKINS=[0xf3cfb4,0xecbf9f,0xe6b592,0xf0c8aa,0xdda67f,0xecbf9f,0xe2ae8a,0xf3cfb4,0xc98d65,0x9c6646],HAIRS=[0x1d1712,0x3b2718,0x55371f,0x6b4423,0x4a2f1b,0x8a6236,0x2b1d14,0xc09a58,0x7a4a2a];
 const UP=new THREE.Vector3(0,1,0),v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // a tapered limb from one point to another
@@ -32,9 +32,9 @@ function hairline(turn){
 // Invented faces. The picture is the skin unrolled: the front is in the middle, 81.5 units are one
 // radian. Eyes sit halfway down the head, a hand's width apart, and nose and mouth follow in thirds.
 function facePicture(seed,skin,hair,beard){
- const key=['f',seed,skin,hair,beard].join();
- if(!PAINTED.has(key))PAINTED.set(key,canvas(seg(768,512),seg(384,256),g=>{
-  g.scale(seg(1.5,1),seg(1.5,1));
+ const small=smallFace,k=small?.375:seg(1.5,1),hairsOf=(full,lite)=>small?lite>>2:seg(full,lite),key=['f',seed,skin,hair,beard,small].join();
+ if(!PAINTED.has(key))PAINTED.set(key,canvas(512*k,256*k,g=>{
+  g.scale(k,k);
   const rnd=dice(seed),skinCss=css(skin),pale=skin>0xd80000,Y=v=>Math.acos(v)/Math.PI*256;
   const blob=(x,y,rx,ry,c,a=1)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();g.globalAlpha=1;};
   const glow=(x,y,rx,ry,c,a,turn=0)=>{g.save();g.translate(x,y);g.rotate(turn);g.scale(rx,ry);const s=g.createRadialGradient(0,0,0,0,0,1);s.addColorStop(0,c);s.addColorStop(.5,c+'80');s.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=s;g.fillRect(-1,-1,2,2);g.restore();g.globalAlpha=1;};
@@ -49,7 +49,7 @@ function facePicture(seed,skin,hair,beard){
   // colour that lies under the skin: warm cheeks, nose and ears, a cooler chin and jaw
   for(const s of[-1,1]){glow(256+s*46,150,34,24,red,.34);glow(256+s*128,130,30,30,red,.3);glow(256+s*70,122,26,34,deep,.16);glow(256+s*62,176,40,20,deep,.16);}
   glow(256,150,15,12,red,.34);glow(256,92,60,22,light,.3);glow(256,196,80,24,'#5b6470',pale?.12:.05);
-  for(const c of[light,deep]){const p=new Path2D();for(let i=0;i<seg(2000,700);i++){const r=rnd()*1.5+.6;p.rect(150+rnd()*212,60+rnd()*160,r,r);}g.globalAlpha=.08;g.fillStyle=c;g.fill(p);g.globalAlpha=1;}
+  for(const c of[light,deep]){const p=new Path2D();for(let i=0;i<hairsOf(2000,700);i++){const r=rnd()*1.5+.6;p.rect(150+rnd()*212,60+rnd()*160,r,r);}g.globalAlpha=.08;g.fillStyle=c;g.fill(p);g.globalAlpha=1;}
   if(pale&&rnd()<.3)for(let i=0;i<70;i++)blob(256+(rnd()+rnd()-1)*75,142+(rnd()+rnd()-1)*16,.7,.6,'#9a5a3a',.35);
   // eye sockets and the shadows beside the nose
   const gap=32+rnd()*3,eyeY=126.5,open=4.3+rnd()*1.3,tilt=(rnd()-.35)*1.8,wide=22+rnd()*5,mouth=172.5+rnd()*2;
@@ -78,7 +78,7 @@ function facePicture(seed,skin,hair,beard){
   // eyebrows, hair by hair: upright near the nose, lying down towards the temple
   const thick=2.6+rnd()*2,arch=2+rnd()*3,brow=mix(css(hair),'#1a100a',.35);
   g.strokeStyle=brow;
-  for(const s of[-1,1])for(let i=0;i<seg(230,130);i++){
+  for(const s of[-1,1])for(let i=0;i<hairsOf(230,130);i++){
    const k=rnd(),x=256+s*(gap-17+k*37),y=114.5-Math.sin(Math.min(1,k*1.35)*Math.PI*.62)*arch+(k>.72?(k-.72)*17:0)+(rnd()-.5)*2*thick*(k<.12?.75:1-k*.62),lean=.35+k*1.1,len=3+rnd()*2.2;
    g.globalAlpha=.5;g.lineWidth=.75;g.beginPath();g.moveTo(x,y);g.lineTo(x+s*Math.sin(lean)*len,y-Math.cos(lean)*len*.8);g.stroke();
   }
@@ -98,13 +98,13 @@ function facePicture(seed,skin,hair,beard){
   // beard: none, a day or two of stubble, or a short full one; it grows on the jaw, chin and lip
   if(beard){
    const full=beard===2;
-   hairs(seg(full?9000:5000,full?4500:2400),full?.9:.7,mix(css(hair),'#1a100a',.25),put=>{
+   hairs(hairsOf(full?9000:5000,full?4500:2400),full?.9:.7,mix(css(hair),'#1a100a',.25),put=>{
     const lip=rnd()<.07,far=lip?rnd()*.24:rnd(),s=rnd()<.5?-1:1,x=256+s*far*122,top=lip?164-far*8:far<.36?mouth+8+(far<.1?0:(far-.1)*8):far<.6?186-(far-.36)*46:175-(far-.6)*118,bottom=lip?mouth-5:224,y=top+Math.pow(rnd(),lip?1:1.15)*(bottom-top);
     put((full?.6:.3)*Math.min(1,(y-top)/8+.2),x,y,x+(rnd()-.5)*1.2,y+(full?2.8:1.3));
    });
   }
   // short hair grows out of the skin along the hairline, the temples and the neck
-  hairs(seg(9000,4000),1,css(hair),put=>{
+  hairs(hairsOf(9000,4000),1,css(hair),put=>{
    const x=rnd()*512,y=rnd()*190,v=Math.cos(y/256*Math.PI),over=v-hairline(Math.abs(x-256)/256)+.03+(rnd()-.5)*.07;
    if(over>0)put(Math.min(.8,.18+over*4),x,y,x+(rnd()-.5)*2,y+3.2);
   });
@@ -234,7 +234,18 @@ function mask(g,o){
 }
 const skinOf=seed=>SKINS[seed===undefined?2:seed%SKINS.length],hairOf=seed=>HAIRS[(seed>>>3||0)%(skinOf(seed)<0xd00000?2:HAIRS.length)];
 // the faces of earlier matches make room, the oldest first
-function tidyFaces(){const kept=[...PAINTED.keys()].filter(k=>k.startsWith('f,'));kept.slice(0,Math.max(0,kept.length-45)).forEach(k=>PAINTED.delete(k));}
+function tidyFaces(){const kept=[...PAINTED.keys()].filter(k=>k.startsWith('f,'));kept.slice(0,Math.max(0,kept.length-100)).forEach(k=>PAINTED.delete(k));}
+const beardOf=seed=>{const rnd=dice(seed||11);return rnd()<.45?(rnd()<.5?2:1):0;};
+// A face takes as long to paint as the rest of a figure takes to build. So it can be done beforehand,
+// in a frame of its own: true when this person's face was already there.
+let painted=null;
+function faceReady(name){
+ const seed=nameHash(name),skin=skinOf(seed),before=PAINTED.size,picture=facePicture(seed||11,skin,hairOf(seed),beardOf(seed));
+ if(PAINTED.size===before)return true;
+ // drawing it somewhere makes the browser finish the picture now
+ painted??=document.createElement('canvas').getContext('2d');painted.drawImage(picture,0,0,1,1);
+ return false;
+}
 function head(parent,at,o){
  const g=new THREE.Group();g.position.copy(at);g.position.y-=.015;g.scale.setScalar(.88);parent.add(g);
  const rnd=dice(o.seed||11),beard=rnd()<.45?(rnd()<.5?2:1):0;
