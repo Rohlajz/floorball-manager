@@ -16,7 +16,7 @@ const KEY='floorball-manager-v1',MAX=35,SKATERS=5;
 const START_SIZE=30;
 const SKILLS=['sho','pas','ctl','def','int','phy','dis'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
-let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,leagueView=null,leagueAge='men',fixturesAll=false,sure=false,nextId=1;
+let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,leagueView=null,leagueAge='men',leagueRegion=null,fixturesAll=false,sure=false,nextId=1;
 
 function makePlayer(level,gk){
  const a=()=>Math.round(clamp(level+rnd(25)-12,25,95));
@@ -37,7 +37,7 @@ const faceoffSkill=p=>p.fac??clamp(Math.round(p.ctl*.45+p.int*.3+p.phy*.25)+((p.
 const fit=p=>{const k=.75+.25*p.fit/100;const q={...p,gkp:p.gkp*k};for(const s of SKILLS)if(s!=='dis')q[s]*=k;return q;};
 
 function newGame(pick){
- setLayout('real');
+ setLayout('real');divOf('L5E').size=11;
  G={nextId:1,money:START_MONEY,eco:2,season:1,round:0,cz:1,monthly:1,news:'Welcome, coach. Check your squad and tactics, then play your first match.',
   tactics:[0,1,2].map(()=>newPlan()),squad:[],lineup:[],market:[],clubs:[],layout:'real'};
  newLedger();G.squad=roster(pick?pick.level:52);fillReserves();
@@ -65,7 +65,8 @@ function refreshMarket(){
 function autoPick(){
  G.lineup=buildLines(teamPool('main').filter(p=>!isOut(p)),p=>rating(p)*(.6+.4*p.fit/100)).map(p=>p?p.id:null);
  // with too few healthy players, the injured have to fill the gaps
- G.lineup.forEach((id,slot)=>{if(!id)G.lineup[slot]=coverFor(slot)?.id??teamPool('main').find(q=>q.gk===(slot>=GK1)&&!G.lineup.includes(q.id))?.id??null;});
+ G.lineup.forEach((id,slot)=>{if(!id)G.lineup[slot]=coverFor(slot)?.id??teamPool('main').find(q=>q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)&&!isGuest(q,'main'))?.id??null;});
+ capMain();
 }
 const starters=()=>{const pool=teamPool('main');return G.lineup.map(id=>pool.find(p=>p.id===id));};
 const ready=()=>starters().length===DRESSED&&starters().every(Boolean)&&new Set(G.lineup).size===DRESSED;
@@ -80,7 +81,7 @@ function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if
   // play-offs already under way take the new name of their first round
   for(const st of G.po?.stages||[])for(const s of st)if((s.name==='Round of 16'||s.name==='Předkolo')&&(s.league==='L1'||s.league==='L2'))s.name='Preliminary round';
   for(const st of G.po?.stages||[])for(const s of st)s.name={'Play-down, round 1':'Play-down semifinal','Play-down':'Play-down semifinal','Play-down, round 2':'Play-down final'}[s.name]||s.name.replace('Baráž','Play-down').replace('Play-out','Play-down');
- setLayout(G.layout||'old');dropLower();
+ setLayout(G.layout||'old');fitGroupFour();
  if(!G.clubs[0].div)joinPyramid();
  removeDivisionF();
  addRegions();
@@ -92,33 +93,24 @@ function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if
  if(!G.onlyReal){dropMadeUp();autoPick();if(G.listed)buildListings();}
  // a career still in its first season takes on the strengths from real results
  addRealSeats();
- if(G.byResults!==2){if(G.season===1){applyResults();G.ratingsPending=true;}G.byResults=2;}
+ if(!(G.byResults>=2)){if(G.season===1){applyResults();G.ratingsPending=true;}G.byResults=3;}
+ // careers from before last season's Národní liga results counted
+ else if(G.byResults===2){if(G.season===1)applyResults([3,4]);G.byResults=3;}
  if(!G.cz){czechNames();save();}
  addJuniors();
  addMarket();addStaff();addHall();
  G.clubs.forEach(c=>{c.ow=c.ow||0;c.ol=c.ol||0;});
+ toRealLeagues();
+ // Regional and district clubs are rated by this season's tables, once the real leagues are in place
+ if(G.byResults===3){if(G.season===1)applyResults([5,6]);G.byResults=4;}
+ if(G.byResults===4){if(G.season===1)applyResults(['L5G']);G.byResults=5;}
+ if(G.byResults===5){if(G.season===1)applyResults(['L5C']);G.byResults=6;}
+ if(G.byResults===6){if(G.season===1)applyResults(['L6E']);G.byResults=7;}
  startStats();
  // playoffs begun under the older rules start again
  if(G.po&&G.po.v!==2)G.po=null;
  if(!G.po&&G.round>=roundsTotal())startPlayoffs();else if(G.po)advancePlayoffs();save();}
 // careers from the single eight-team league move into the pyramid
-function dropLower(){
- const low=c=>/^L[56]/.test(c.div||'');
- if(!G.clubs.some(low))return;
- // the career as it was stays in the browser, in case the full game comes back
- try{localStorage.setItem(KEY+'-full',JSON.stringify(G));}catch(e){}
- const me=G.clubs[0],moved=low(me);
- // a club goes up into a Divize group and the weakest side there makes way
- const lift=(c,not)=>{
-  const o=G.clubs.filter((x,i)=>i&&x!==c&&/^L4/.test(x.div)&&x.div!==not&&!isB(x)).sort((a,b)=>a.level-b.level)[0];
-  c.div=o.div;o.div='REG';
- };
- const mine=['B','C'].map(x=>G.clubs.find(c=>!c.own&&!c.gone&&c.name===me.name+' '+x)).filter(c=>c&&low(c));
- if(moved)lift(me);
- for(const b of mine)lift(b,me.div);
- for(const c of G.clubs)if(low(c))c.div='REG';
- if(moved){newSeason();G.news=`The Regional and district leagues are not in this version. Your club now plays in the ${myDiv().name}, and the season starts again.`;}
-}
 function joinPyramid(){
  buildWorld();newSeason();addYouth();refreshMarket();
  G.news='There are now six levels of leagues. Your club starts this season in the 4th league A with the same squad, money and facilities.';
@@ -135,7 +127,7 @@ function addSkills(){
  save();
 }
 function side(i){
- if(i===0)dropCupPlayers();
+ if(i===0){dropCupPlayers();capMain();}
  const c=G.clubs[i];
  // fifteen skaters and the first goalkeeper take part
  const six=i===0?starters():resKind(i)?matchLineup(resKind(i)):buildLines(clubFit(i));
@@ -399,7 +391,7 @@ function settle(){
  let better=[];
  for(const p of teamPool('main')){
   if(mine.some(m=>m.id===p.id)){
-   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6*workload(p))*(1.5-p.phy/125)*(cup?cupMinutes(cup.m,cup.slot)/20:1))+(G.fac.medical-1)+Math.round(staffPower('physio')));
+   p.fit=Math.max(30,p.fit-Math.round((p.gk?8:tiredness(p.id)*.6*workload(p))*(1.5-p.phy/125)*(cup?cupMinutes(cup.m,cup.slot)/20:leagueMinutes(myDiv().tier)/20))+(G.fac.medical-1)+Math.round(staffPower('physio')));
    p.fit=Math.min(100,p.fit);
    if(rating(p)<p.pot&&Math.random()<learnChance(p)*MATCH_LEARN){if(develop(p))better.push(p.name);}
   }
@@ -520,14 +512,18 @@ $('office').onclick=e=>{
  else if(d.fixtures)fixturesAll=true;
  else if(d.fx)fxTeam=d.fx;
  else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
- else if(d.leagues){leagueAge=leagueView==='u19'?'u19':'men';leaguePick='league';}
+ else if(d.leagues){leagueAge=leagueView==='u19'?'u19':'men';leaguePick='league';
+  // open on the region of the league being read
+  const k=leagueView==='u19'&&G.jr?(juniorPage()[0]==='l'?(jrlPick||G.jr.reg?.k||''):''):null;
+  leagueRegion=k===null?divRegion(divOf(shownDiv)||myDiv()):k?k.slice(2)[0]:'cf';}
  else if(d.country)leaguePick='age';
- else if(d.age){leagueAge=d.age;leaguePick='league';}
- else if(d.u19){leagueView='u19';leaguePick=null;if(d.u19==='q'||d.u19==='po')jrMode=d.u19;else{jrMode='table';jrView=d.u19;}}
+ else if(d.age){leagueAge=d.age;leaguePick='league';leagueRegion=null;}
+ else if(d.lreg)leagueRegion=d.lreg;
+ else if(d.u19){leagueView='u19';leaguePick=null;if(['q','po'].includes(d.u19))jrMode=d.u19;else if(d.u19.includes('-')){jrMode='l'+d.u19[0];jrlPick=d.u19;}else{jrMode='table';jrView=d.u19;}}
  else if(d.cup){leagueView='cup';cupShown=null;leaguePick=null;}
  else if(d.cupstage!==undefined)cupShown=+d.cupstage;
  else if(d.cupview)G.cupView=d.cupview;
- else if(d.youth!==undefined||d.yview||d.teamview||d.promote||d.release||d.scout||d.callup||d.down||d.best)youthAction(d);
+ else if(d.youth!==undefined||d.yview||d.yside!==undefined||d.jmove||d.teamview||d.promote||d.release||d.scout||d.callup||d.down||d.best)youthAction(d);
  else if(d.card){card=+d.card;cardTab='overall';cardPop=null;cmp.id=0;}
  else if(d.pop!==undefined)cardPop=d.pop||null;
  else if(d.flag){const p=ownPlayer(card);if(p)setFlag(p,d.flag);}
@@ -561,6 +557,7 @@ $('office').onclick=e=>{
  else if(d.spunit)spUnit=+d.spunit;
  else if(d.jr)jrView=d.jr;
  else if(d.jrm)jrMode=d.jrm;
+ else if(d.jrl)jrlPick=d.jrl;
  else if(d.club)clubTab=d.club;
  else if(d.ticket)G.ticket=d.ticket;
  else if(d.sort)chooseSort(d.sort);

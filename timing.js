@@ -7,8 +7,12 @@ function kickoffTime(div,date,home,away){
  if(h%100<6)return MORNING[(h>>>7)%3];
  const list=div.tier<=4?EVENING:DAYTIME;return list[(h>>>7)%list.length];
 }
+// the first game of a tournament day is in the morning, the second early in the afternoon
+const tournamentTime=(r,date,home,away)=>(r%2?['12:00','13:00','14:00','15:00']:['08:00','09:00','10:00'])[(matchSeed(date,home,away)>>>7)%(r%2?4:3)];
 // a Saturday round is shared between Saturday and Sunday
 function matchDay(div,date,home,away){
+ // a whole tournament day is played on the Saturday or the Sunday, the same for every club of the league
+ if(div.tier>4)return date+((matchSeed(date,div.id,'day')>>>3)%2?DAY:0);
  if(new Date(date).getUTCDay()!==6)return date;
  const next=date+DAY;
  if((matchSeed(date,home,away)>>>3)%100<50||leagueDates(div).includes(next)||cupDates().includes(next))return date;
@@ -18,7 +22,7 @@ function matchDay(div,date,home,away){
 function roundSlot(i,r,d=divOf(G.clubs[i].div)){
  const g=fixtures(r,d.id).find(f=>f.includes(i));if(!g)return null;
  const[h,a]=g,home=G.clubs[h].name,away=G.clubs[a].name,round=leagueDates(d)[r],date=matchDay(d,round,home,away);
- return{date,time:kickoffTime(d,round,home,away),home:h===i,opp:h===i?a:h};
+ return{date,time:d.tier>4?tournamentTime(r,round,home,away):kickoffTime(d,round,home,away),home:h===i,opp:h===i?a:h};
 }
 // start of a cup or play-off game of your main team
 const matchTime=(date,home,opp)=>kickoffTime(myDiv(),date,G.clubs[home?0:opp].name,G.clubs[home?opp:0].name);

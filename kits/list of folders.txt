@@ -1,6 +1,7 @@
 TEAM KITS
 
-Each folder has home.png, away.png and goalie.png (front on the left, back on the right).
+Each folder has home.png, away.png and goalie.png (front on the left, back on the right),
+and scarf.png, the scarf the supporters hold up (768 x 128, lying flat).
 
 Superliga
   1. SC Vítkovice  ->  kits/superliga/1-sc-vitkovice/
@@ -134,3 +135,279 @@ Divize E
 
 Referees
   five colours (the game picks the one that differs from both teams)  ->  kits/referees/green.png, yellow.png, purple.png, black.png, blue.png
+
+Regionální liga mužů – skupina 1
+  ATT Gorily Plzeň B  ->  kits/regionalni-liga-muzu-skupina-1/att-gorily-plzen-b/
+  FBC Nýřany  ->  kits/regionalni-liga-muzu-skupina-1/fbc-nyrany/
+  FBC Rokycany  ->  kits/regionalni-liga-muzu-skupina-1/fbc-rokycany/
+  FBŠ Slavia Plzeň B  ->  kits/regionalni-liga-muzu-skupina-1/fbs-slavia-plzen-b/
+  FbC Plzeň B  ->  kits/regionalni-liga-muzu-skupina-1/fbc-plzen-b/
+  Florbal Tachov  ->  kits/regionalni-liga-muzu-skupina-1/florbal-tachov/
+  SK Jiskra Domažlice  ->  kits/regionalni-liga-muzu-skupina-1/sk-jiskra-domazlice/
+  T.J. Sokol Koterov  ->  kits/regionalni-liga-muzu-skupina-1/t-j-sokol-koterov/
+
+Regionální liga mužů – skupina 2 A
+  ASK Lovosice - LFP  ->  kits/regionalni-liga-muzu-skupina-2-a/ask-lovosice-lfp/
+  FBC DDM Kati Kadaň B  ->  kits/regionalni-liga-muzu-skupina-2-a/fbc-ddm-kati-kadan-b/
+  FBC Vipers Most  ->  kits/regionalni-liga-muzu-skupina-2-a/fbc-vipers-most/
+  FD Teplice B  ->  kits/regionalni-liga-muzu-skupina-2-a/fd-teplice-b/
+  FbC Jazzmani Žatec Legendy  ->  kits/regionalni-liga-muzu-skupina-2-a/fbc-jazzmani-zatec-legendy/
+  Florbal BK Real Roudnice  ->  kits/regionalni-liga-muzu-skupina-2-a/florbal-bk-real-roudnice/
+  Florbal Jirkov  ->  kits/regionalni-liga-muzu-skupina-2-a/florbal-jirkov/
+  Florbal Ústí B  ->  kits/regionalni-liga-muzu-skupina-2-a/florbal-usti-b/
+  GMS Florbal Chomutov B  ->  kits/regionalni-liga-muzu-skupina-2-a/gms-florbal-chomutov-b/
+  Sportklub Florbal Most  ->  kits/regionalni-liga-muzu-skupina-2-a/sportklub-florbal-most/
+  TJ Lokomotiva Louny  ->  kits/regionalni-liga-muzu-skupina-2-a/tj-lokomotiva-louny/
+
+Regionální liga mužů – skupina 2 B
+  FBC Liberec B  ->  kits/regionalni-liga-muzu-skupina-2-b/fbc-liberec-b/
+  FBC Panthers Liberec B  ->  kits/regionalni-liga-muzu-skupina-2-b/fbc-panthers-liberec-b/
+  FBK Gladiators Česká Lípa-Mimoň  ->  kits/regionalni-liga-muzu-skupina-2-b/fbk-gladiators-ceska-lipa-mimon/
+  Florbal Jablonec B  ->  kits/regionalni-liga-muzu-skupina-2-b/florbal-jablonec-b/
+  SC Podještědí Č. Dub  ->  kits/regionalni-liga-muzu-skupina-2-b/sc-podjestedi-c-dub/
+  T.K.S. TJ Turnov B  ->  kits/regionalni-liga-muzu-skupina-2-b/t-k-s-tj-turnov-b/
+  USK Slavia Liberec  ->  kits/regionalni-liga-muzu-skupina-2-b/usk-slavia-liberec/
+
+Regionální liga mužů – skupina 3
+  ACEMA Sparta Praha B  ->  kits/regionalni-liga-muzu-skupina-3/acema-sparta-praha-b/
+  AMIX Florbal MB U23 B  ->  kits/regionalni-liga-muzu-skupina-3/amix-florbal-mb-u23-b/
+  FAT PIPE Traverza  ->  kits/regionalni-liga-muzu-skupina-3/fat-pipe-traverza/
+  Florbal Neratovice  ->  kits/regionalni-liga-muzu-skupina-3/florbal-neratovice/
+  Florbalová akademie MB  ->  kits/regionalni-liga-muzu-skupina-3/florbalova-akademie-mb/
+  Panthers Praha Boys  ->  kits/regionalni-liga-muzu-skupina-3/panthers-praha-boys/
+  SK Alien Nation Černošice  ->  kits/regionalni-liga-muzu-skupina-3/sk-alien-nation-cernosice/
+  SK Dvojka Praha  ->  kits/regionalni-liga-muzu-skupina-3/sk-dvojka-praha/
+  SSK Future  ->  kits/regionalni-liga-muzu-skupina-3/ssk-future/
+  TJ Sokol Dobříš  ->  kits/regionalni-liga-muzu-skupina-3/tj-sokol-dobris/
+  TJ Sokol Královské Vinohrady C  ->  kits/regionalni-liga-muzu-skupina-3/tj-sokol-kralovske-vinohrady-c/
+  Tatran Střešovice B  ->  kits/regionalni-liga-muzu-skupina-3/tatran-stresovice-b/
+  Wizards Praha 10 B  ->  kits/regionalni-liga-muzu-skupina-3/wizards-praha-10-b/
+
+Regionální liga mužů – skupina 4
+  BA Sokoli Pardubice B  ->  kits/regionalni-liga-muzu-skupina-4/ba-sokoli-pardubice-b/
+  FBK Kobra Tatran Hostinné  ->  kits/regionalni-liga-muzu-skupina-4/fbk-kobra-tatran-hostinne/
+  FBŠ Všestary B  ->  kits/regionalni-liga-muzu-skupina-4/fbs-vsestary-b/
+  FbC Skuteč  ->  kits/regionalni-liga-muzu-skupina-4/fbc-skutec/
+  FbC Sokol Předměřice n/L  ->  kits/regionalni-liga-muzu-skupina-4/fbc-sokol-predmerice-n-l/
+  FbK TJ AVJ Svitavy  ->  kits/regionalni-liga-muzu-skupina-4/fbk-tj-avj-svitavy/
+  Klub SPV Slovan Pardubice  ->  kits/regionalni-liga-muzu-skupina-4/klub-spv-slovan-pardubice/
+  Orel Přelouč  ->  kits/regionalni-liga-muzu-skupina-4/orel-prelouc/
+  Orel Rtyně v Podkrkonoší B  ->  kits/regionalni-liga-muzu-skupina-4/orel-rtyne-v-podkrkonosi-b/
+  TJ Jablonné nad Orlicí  ->  kits/regionalni-liga-muzu-skupina-4/tj-jablonne-nad-orlici/
+  TJ Sokol Dvůr Králové B  ->  kits/regionalni-liga-muzu-skupina-4/tj-sokol-dvur-kralove-b/
+
+Regionální liga mužů – skupina 5 Vysočina
+  ASK Bystřice n.P.  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/ask-bystrice-n-p/
+  Andone SK Jihlava  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/andone-sk-jihlava/
+  FBK Abus Gastro Rančířov  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/fbk-abus-gastro-rancirov/
+  Florbal Erupting Dragons B  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/florbal-erupting-dragons-b/
+  Hippos Žďár nad Sázavou B  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/hippos-zdar-nad-sazavou-b/
+  PSKC Okříšky  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/pskc-okrisky/
+  Pacovští Honzíci  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/pacovsti-honzici/
+  SK Rytíři MB  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/sk-rytiri-mb/
+  Snipers Třebíč  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/snipers-trebic/
+  Spartak Pelhřimov B  ->  kits/regionalni-liga-muzu-skupina-5-vysocina/spartak-pelhrimov-b/
+
+Regionální liga mužů – skupina 5 Jižní Čechy
+  1. FbK Tábor  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/1-fbk-tabor/
+  FBC Došwich Milevsko B  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-doswich-milevsko-b/
+  FBC Dynamo Strakonice  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-dynamo-strakonice/
+  FBC Santos Jiskra Třeboň  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-santos-jiskra-trebon/
+  FBC Spartak Kaplice  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-spartak-kaplice/
+  FBC Strakonice B  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-strakonice-b/
+  FBC Štíři České Budějovice B  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-stiri-ceske-budejovice-b/
+  FbC Lišky Písek B  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/fbc-lisky-pisek-b/
+  Florbal Jindřichův Hradec B  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/florbal-jindrichuv-hradec-b/
+  SK Meťák České Budějovice  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/sk-metak-ceske-budejovice/
+  TJ Sokol Chýnov  ->  kits/regionalni-liga-muzu-skupina-5-jizni-cechy/tj-sokol-chynov/
+
+Regionální liga mužů – skupina 6
+  Aligators Sokol Bučovice B  ->  kits/regionalni-liga-muzu-skupina-6/aligators-sokol-bucovice-b/
+  Bulldogs Brno B  ->  kits/regionalni-liga-muzu-skupina-6/bulldogs-brno-b/
+  FBC Destila Slavkov  ->  kits/regionalni-liga-muzu-skupina-6/fbc-destila-slavkov/
+  FBC Sokol Ivanovice na Hané  ->  kits/regionalni-liga-muzu-skupina-6/fbc-sokol-ivanovice-na-hane/
+  Hattrick Brno B  ->  kits/regionalni-liga-muzu-skupina-6/hattrick-brno-b/
+  Hornets Brno B  ->  kits/regionalni-liga-muzu-skupina-6/hornets-brno-b/
+  Panthers Otrokovice B  ->  kits/regionalni-liga-muzu-skupina-6/panthers-otrokovice-b/
+  SVČ Luhačovice  ->  kits/regionalni-liga-muzu-skupina-6/svc-luhacovice/
+  TROOPERS C  ->  kits/regionalni-liga-muzu-skupina-6/troopers-c/
+  VSK VUT Skurut Hai Brno  ->  kits/regionalni-liga-muzu-skupina-6/vsk-vut-skurut-hai-brno/
+  Zlín Lions B  ->  kits/regionalni-liga-muzu-skupina-6/zlin-lions-b/
+
+Regionální liga mužů – skupina 7
+  FA SXMRLD Prostějov  ->  kits/regionalni-liga-muzu-skupina-7/fa-sxmrld-prostejov/
+  FBC Cannibals Lipník  ->  kits/regionalni-liga-muzu-skupina-7/fbc-cannibals-lipnik/
+  FBC Přerov U23 B  ->  kits/regionalni-liga-muzu-skupina-7/fbc-prerov-u23-b/
+  FBK Jeseník  ->  kits/regionalni-liga-muzu-skupina-7/fbk-jesenik/
+  FbC KOVO KM Frýdek-Místek  ->  kits/regionalni-liga-muzu-skupina-7/fbc-kovo-km-frydek-mistek/
+  S.K. P.E.M.A. Opava  ->  kits/regionalni-liga-muzu-skupina-7/s-k-p-e-m-a-opava/
+  SK K2 Prostějov  ->  kits/regionalni-liga-muzu-skupina-7/sk-k2-prostejov/
+  Saros Olomouc  ->  kits/regionalni-liga-muzu-skupina-7/saros-olomouc/
+  TJ Slovan Havířov  ->  kits/regionalni-liga-muzu-skupina-7/tj-slovan-havirov/
+  TJ Sokol Šenov  ->  kits/regionalni-liga-muzu-skupina-7/tj-sokol-senov/
+  Torpedo Havířov B  ->  kits/regionalni-liga-muzu-skupina-7/torpedo-havirov-b/
+
+Karlovarská a Plzeňská liga mužů
+  ATT Gorily Plzeň C  ->  kits/karlovarska-a-plzenska-liga-muzu/att-gorily-plzen-c/
+  DDM Stod  ->  kits/karlovarska-a-plzenska-liga-muzu/ddm-stod/
+  FBC Nýřany B  ->  kits/karlovarska-a-plzenska-liga-muzu/fbc-nyrany-b/
+  FBC Rokycany B  ->  kits/karlovarska-a-plzenska-liga-muzu/fbc-rokycany-b/
+  FBŠ Slavia Plzeň Nedělní Řezané  ->  kits/karlovarska-a-plzenska-liga-muzu/fbs-slavia-plzen-nedelni-rezane/
+  Florbal Sokolov  ->  kits/karlovarska-a-plzenska-liga-muzu/florbal-sokolov/
+  Florbal Tachov B  ->  kits/karlovarska-a-plzenska-liga-muzu/florbal-tachov-b/
+  SC Florbal Cheb B  ->  kits/karlovarska-a-plzenska-liga-muzu/sc-florbal-cheb-b/
+  SK Jiskra Domažlice B  ->  kits/karlovarska-a-plzenska-liga-muzu/sk-jiskra-domazlice-b/
+  SPORT CLUB Klatovy  ->  kits/karlovarska-a-plzenska-liga-muzu/sport-club-klatovy/
+  SPORT CLUB Klatovy B  ->  kits/karlovarska-a-plzenska-liga-muzu/sport-club-klatovy-b/
+  SVKI Plzeň  ->  kits/karlovarska-a-plzenska-liga-muzu/svki-plzen/
+  T.J. Sokol Sušice  ->  kits/karlovarska-a-plzenska-liga-muzu/t-j-sokol-susice/
+
+Liberecká liga mužů
+  FBC Bestie Česká Lípa C  ->  kits/liberecka-liga-muzu/fbc-bestie-ceska-lipa-c/
+  FBC Novoborsko Česká Lípa E  ->  kits/liberecka-liga-muzu/fbc-novoborsko-ceska-lipa-e/
+  FBC Panthers Liberec C  ->  kits/liberecka-liga-muzu/fbc-panthers-liberec-c/
+  FBC Šluknovsko Česká Lípa D  ->  kits/liberecka-liga-muzu/fbc-sluknovsko-ceska-lipa-d/
+  Florbal Jablonec C  ->  kits/liberecka-liga-muzu/florbal-jablonec-c/
+  SC Podještědí Č. Dub B  ->  kits/liberecka-liga-muzu/sc-podjestedi-c-dub-b/
+  SCC Semily  ->  kits/liberecka-liga-muzu/scc-semily/
+  T.K.S. Sokol Koberovy B  ->  kits/liberecka-liga-muzu/t-k-s-sokol-koberovy-b/
+  USK Slavia Liberec B  ->  kits/liberecka-liga-muzu/usk-slavia-liberec-b/
+  Vlci SFbK Frýdlant  ->  kits/liberecka-liga-muzu/vlci-sfbk-frydlant/
+
+Ústecká liga mužů
+  ASK Lovosice - LFP B  ->  kits/ustecka-liga-muzu/ask-lovosice-lfp-b/
+  FBC Vipers Most B  ->  kits/ustecka-liga-muzu/fbc-vipers-most-b/
+  FD Teplice C  ->  kits/ustecka-liga-muzu/fd-teplice-c/
+  FbK Prty  ->  kits/ustecka-liga-muzu/fbk-prty/
+  Florbal BK Real Roudnice B  ->  kits/ustecka-liga-muzu/florbal-bk-real-roudnice-b/
+  Florbal Děčín B  ->  kits/ustecka-liga-muzu/florbal-decin-b/
+  Mocní Tuleni Podbořany B  ->  kits/ustecka-liga-muzu/mocni-tuleni-podborany-b/
+  Sportklub Florbal Most B  ->  kits/ustecka-liga-muzu/sportklub-florbal-most-b/
+  TJ Lokomotiva Louny B  ->  kits/ustecka-liga-muzu/tj-lokomotiva-louny-b/
+
+PH a SČ liga mužů – skupina A
+  ACEMA Sparta Praha C  ->  kits/ph-a-sc-liga-muzu-skupina-a/acema-sparta-praha-c/
+  FBC Draci Říčany B  ->  kits/ph-a-sc-liga-muzu-skupina-a/fbc-draci-ricany-b/
+  FBC VHST Kutná Hora B  ->  kits/ph-a-sc-liga-muzu-skupina-a/fbc-vhst-kutna-hora-b/
+  FT Sokol Praha-Břevnov  ->  kits/ph-a-sc-liga-muzu-skupina-a/ft-sokol-praha-brevnov/
+  Florbal TJ Kobylisy B  ->  kits/ph-a-sc-liga-muzu-skupina-a/florbal-tj-kobylisy-b/
+  Las Plantas  ->  kits/ph-a-sc-liga-muzu-skupina-a/las-plantas/
+  Lhokamo Praha  ->  kits/ph-a-sc-liga-muzu-skupina-a/lhokamo-praha/
+  Medojedi Sedlčany  ->  kits/ph-a-sc-liga-muzu-skupina-a/medojedi-sedlcany/
+  Prague Tigers  ->  kits/ph-a-sc-liga-muzu-skupina-a/prague-tigers/
+  Sokol Benátky n/J  ->  kits/ph-a-sc-liga-muzu-skupina-a/sokol-benatky-n-j/
+  TBC Engineers Horoměřice  ->  kits/ph-a-sc-liga-muzu-skupina-a/tbc-engineers-horomerice/
+  Tatran Střešovice C  ->  kits/ph-a-sc-liga-muzu-skupina-a/tatran-stresovice-c/
+  VSK MFF UK Praha  ->  kits/ph-a-sc-liga-muzu-skupina-a/vsk-mff-uk-praha/
+
+PH a SČ liga mužů – skupina B
+  Black Angels Benfika  ->  kits/ph-a-sc-liga-muzu-skupina-b/black-angels-benfika/
+  Blue Horses Stochov  ->  kits/ph-a-sc-liga-muzu-skupina-b/blue-horses-stochov/
+  FAT PIPE Traverza B youngstars  ->  kits/ph-a-sc-liga-muzu-skupina-b/fat-pipe-traverza-b-youngstars/
+  FBK Vosy Praha  ->  kits/ph-a-sc-liga-muzu-skupina-b/fbk-vosy-praha/
+  FbC Red Dragons Hořovice  ->  kits/ph-a-sc-liga-muzu-skupina-b/fbc-red-dragons-horovice/
+  FbŠ Florbal Bohemians B  ->  kits/ph-a-sc-liga-muzu-skupina-b/fbs-florbal-bohemians-b/
+  Floorball Club Falcon BU21  ->  kits/ph-a-sc-liga-muzu-skupina-b/floorball-club-falcon-bu21/
+  IBK Kubánský Klan  ->  kits/ph-a-sc-liga-muzu-skupina-b/ibk-kubansky-klan/
+  Kanonýři Kladno B  ->  kits/ph-a-sc-liga-muzu-skupina-b/kanonyri-kladno-b/
+  Lev Lysá  ->  kits/ph-a-sc-liga-muzu-skupina-b/lev-lysa/
+  Panthers Praha C-POWER  ->  kits/ph-a-sc-liga-muzu-skupina-b/panthers-praha-c-power/
+  Sokol Rudná B  ->  kits/ph-a-sc-liga-muzu-skupina-b/sokol-rudna-b/
+  Wizards Praha 10 C  ->  kits/ph-a-sc-liga-muzu-skupina-b/wizards-praha-10-c/
+
+Královéhradecká liga mužů
+  FBC KAMAT Dobruška B  ->  kits/kralovehradecka-liga-muzu/fbc-kamat-dobruska-b/
+  FBC Trutnov Šelma B  ->  kits/kralovehradecka-liga-muzu/fbc-trutnov-selma-b/
+  FBK Draci Hořice  ->  kits/kralovehradecka-liga-muzu/fbk-draci-horice/
+  FBK Jičín B  ->  kits/kralovehradecka-liga-muzu/fbk-jicin-b/
+  FbC Sokol Chlumec nad Cidlinou  ->  kits/kralovehradecka-liga-muzu/fbc-sokol-chlumec-nad-cidlinou/
+  FbK Kostelec nad Orlicí  ->  kits/kralovehradecka-liga-muzu/fbk-kostelec-nad-orlici/
+  Florbal Hradec Králové B  ->  kits/kralovehradecka-liga-muzu/florbal-hradec-kralove-b/
+  Sokol Nová Paka  ->  kits/kralovehradecka-liga-muzu/sokol-nova-paka/
+  TJ Sokol Jaroměř B  ->  kits/kralovehradecka-liga-muzu/tj-sokol-jaromer-b/
+  Špindl Ubals TJ Spartak Vrchlabí  ->  kits/kralovehradecka-liga-muzu/spindl-ubals-tj-spartak-vrchlabi/
+
+Pardubická liga mužů
+  1. FBC Polička  ->  kits/pardubicka-liga-muzu/1-fbc-policka/
+  FBC Letohrad B  ->  kits/pardubicka-liga-muzu/fbc-letohrad-b/
+  FBK Piráti Sokol Chrudim  ->  kits/pardubicka-liga-muzu/fbk-pirati-sokol-chrudim/
+  FTC Vysoké Mýto C  ->  kits/pardubicka-liga-muzu/ftc-vysoke-myto-c/
+  FbC Titáni USK Pardubice  ->  kits/pardubicka-liga-muzu/fbc-titani-usk-pardubice/
+  FbK Orlicko-Třebovsko B  ->  kits/pardubicka-liga-muzu/fbk-orlicko-trebovsko-b/
+  HAGA Pardubice B  ->  kits/pardubicka-liga-muzu/haga-pardubice-b/
+  San Piego Excellent  ->  kits/pardubicka-liga-muzu/san-piego-excellent/
+
+Jihočeská liga mužů
+  1. FbK Tábor B  ->  kits/jihoceska-liga-muzu/1-fbk-tabor-b/
+  AK-CB Florbal Šindlovy Dvory  ->  kits/jihoceska-liga-muzu/ak-cb-florbal-sindlovy-dvory/
+  Banes Florbal Soběslav B  ->  kits/jihoceska-liga-muzu/banes-florbal-sobeslav-b/
+  FA České Budějovice B  ->  kits/jihoceska-liga-muzu/fa-ceske-budejovice-b/
+  FA České Budějovice C  ->  kits/jihoceska-liga-muzu/fa-ceske-budejovice-c/
+  FBC Došwich Milevsko C  ->  kits/jihoceska-liga-muzu/fbc-doswich-milevsko-c/
+  FBC Rytíři  ->  kits/jihoceska-liga-muzu/fbc-rytiri/
+  FBC Sokol Vodňany  ->  kits/jihoceska-liga-muzu/fbc-sokol-vodnany/
+  FBC Spartak Kaplice B  ->  kits/jihoceska-liga-muzu/fbc-spartak-kaplice-b/
+  FBC Štíři České Budějovice C  ->  kits/jihoceska-liga-muzu/fbc-stiri-ceske-budejovice-c/
+  T.J. Sokol Lišov  ->  kits/jihoceska-liga-muzu/t-j-sokol-lisov/
+  TJ Netolice 1892 Rafani  ->  kits/jihoceska-liga-muzu/tj-netolice-1892-rafani/
+  TJ Šumavan Vimperk  ->  kits/jihoceska-liga-muzu/tj-sumavan-vimperk/
+
+Liga Vysočiny mužů
+  ASK Bystřice n.P. B  ->  kits/liga-vysociny-muzu/ask-bystrice-n-p-b/
+  FBC Salamandra  ->  kits/liga-vysociny-muzu/fbc-salamandra/
+  Florbal Telč  ->  kits/liga-vysociny-muzu/florbal-telc/
+  Orel Kněžice  ->  kits/liga-vysociny-muzu/orel-knezice/
+  SK Juvenis Přibyslav  ->  kits/liga-vysociny-muzu/sk-juvenis-pribyslav/
+  Sklo Bohemia Světlá n/S  ->  kits/liga-vysociny-muzu/sklo-bohemia-svetla-n-s/
+  Snipers Třebíč B  ->  kits/liga-vysociny-muzu/snipers-trebic-b/
+  TJ Centropen Dačice B  ->  kits/liga-vysociny-muzu/tj-centropen-dacice-b/
+
+Jihomoravská liga mužů
+  Aligators F.A.T.R. Dubňany C  ->  kits/jihomoravska-liga-muzu/aligators-f-a-t-r-dubnany-c/
+  FbC Panthers Pohořelice  ->  kits/jihomoravska-liga-muzu/fbc-panthers-pohorelice/
+  Florbal Kuřim  ->  kits/jihomoravska-liga-muzu/florbal-kurim/
+  Hornets Brno C  ->  kits/jihomoravska-liga-muzu/hornets-brno-c/
+  K1 Florbal Židenice Galaxy  ->  kits/jihomoravska-liga-muzu/k1-florbal-zidenice-galaxy/
+  Orel Dolní Bojanovice + Břeclav  ->  kits/jihomoravska-liga-muzu/orel-dolni-bojanovice-breclav/
+  Shooters Beta Brno  ->  kits/jihomoravska-liga-muzu/shooters-beta-brno/
+  Sokol Brno I Gullivers B  ->  kits/jihomoravska-liga-muzu/sokol-brno-i-gullivers-b/
+  TJ Sokol Letovice  ->  kits/jihomoravska-liga-muzu/tj-sokol-letovice/
+  TROOPERS Delta  ->  kits/jihomoravska-liga-muzu/troopers-delta/
+  VSK VUT Brno - SHM Újezd u Brna B  ->  kits/jihomoravska-liga-muzu/vsk-vut-brno-shm-ujezd-u-brna-b/
+
+Zlínská liga mužů
+  FBC Slovácko  ->  kits/zlinska-liga-muzu/fbc-slovacko/
+  FBC Slušovice  ->  kits/zlinska-liga-muzu/fbc-slusovice/
+  FBK Spartak Hluk B  ->  kits/zlinska-liga-muzu/fbk-spartak-hluk-b/
+  FBK Spartak Hluk U23 C  ->  kits/zlinska-liga-muzu/fbk-spartak-hluk-u23-c/
+  FBK URUZ Valašské Meziříčí  ->  kits/zlinska-liga-muzu/fbk-uruz-valasske-mezirici/
+  FbC Orel Uherský Brod  ->  kits/zlinska-liga-muzu/fbc-orel-uhersky-brod/
+  Florbal Holešov  ->  kits/zlinska-liga-muzu/florbal-holesov/
+  SFK Kozel Počenice  ->  kits/zlinska-liga-muzu/sfk-kozel-pocenice/
+  SFK Kozel Počenice B  ->  kits/zlinska-liga-muzu/sfk-kozel-pocenice-b/
+  Zlín Lions C  ->  kits/zlinska-liga-muzu/zlin-lions-c/
+
+Moravskoslezská liga mužů
+  1. FBK Eagles Orlová B  ->  kits/moravskoslezska-liga-muzu/1-fbk-eagles-orlova-b/
+  1. FBK Sršni Rožnov B  ->  kits/moravskoslezska-liga-muzu/1-fbk-srsni-roznov-b/
+  FBC Bazinga Ostrava  ->  kits/moravskoslezska-liga-muzu/fbc-bazinga-ostrava/
+  FBC Intevo Třinec B  ->  kits/moravskoslezska-liga-muzu/fbc-intevo-trinec-b/
+  FBC Letka B  ->  kits/moravskoslezska-liga-muzu/fbc-letka-b/
+  FBC Tigers Poruba  ->  kits/moravskoslezska-liga-muzu/fbc-tigers-poruba/
+  FBC Vikings Kopřivnice B  ->  kits/moravskoslezska-liga-muzu/fbc-vikings-koprivnice-b/
+  FurtFit FBC Pirates Ostrava  ->  kits/moravskoslezska-liga-muzu/furtfit-fbc-pirates-ostrava/
+  Paskov Saurians  ->  kits/moravskoslezska-liga-muzu/paskov-saurians/
+  SK Domaslavice  ->  kits/moravskoslezska-liga-muzu/sk-domaslavice/
+  TJ Slovan Havířov B  ->  kits/moravskoslezska-liga-muzu/tj-slovan-havirov-b/
+
+Olomoucká liga mužů
+  Asper Šumperk B  ->  kits/olomoucka-liga-muzu/asper-sumperk-b/
+  FA SXMRLD Prostějov B  ->  kits/olomoucka-liga-muzu/fa-sxmrld-prostejov-b/
+  FBC Droždín  ->  kits/olomoucka-liga-muzu/fbc-drozdin/
+  FBC Falcons Šternberk B  ->  kits/olomoucka-liga-muzu/fbc-falcons-sternberk-b/
+  FBC Hranice B  ->  kits/olomoucka-liga-muzu/fbc-hranice-b/
+  FBC Mohelnice B  ->  kits/olomoucka-liga-muzu/fbc-mohelnice-b/
+  FBC Playmakers Prostějov  ->  kits/olomoucka-liga-muzu/fbc-playmakers-prostejov/
+  FBC TJ Tatran Litovel  ->  kits/olomoucka-liga-muzu/fbc-tj-tatran-litovel/
+  FBS Olomouc B  ->  kits/olomoucka-liga-muzu/fbs-olomouc-b/
+  SK K2 Dim Mak Prostějov B  ->  kits/olomoucka-liga-muzu/sk-k2-dim-mak-prostejov-b/

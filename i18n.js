@@ -1910,7 +1910,42 @@ Stairs in the stands no longer flicker, and matches wait for logos and kits~Scho
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
 Regional League~Regionální liga
-This version has no Regional or district leagues, the Divize is the lowest level~Tato verze nemá krajské ani okresní soutěže, nejnižší úrovní je divize
+Only two players and one goalkeeper from other teams can be in the lineup.~V sestavě mohou být pouze dva hráči a jeden brankář z jiných týmů.
+At most two players and one goalkeeper from your other teams can be in any match.~V každém zápase mohou nastoupit maximálně dva hráči a jeden brankář z vašich ostatních týmů.
+Players from other teams~Hráči z jiných týmů
+Only two players from other teams can be in the lineup.~V sestavě mohou být pouze dva hráči z jiných týmů.
+Youth B team~Mládežnický tým B
+Youth C team~Mládežnický tým C
+Youth B~Mládež B
+Youth C~Mládež C
+Move, promote or release him on the Youth Team page.~Přesuňte ho, povyšte ho nebo uvolněte na stránce mládežnického týmu.
+U19 B and C now work like U19, with their own lineup, tactics and matches you can watch.~Týmy U19 B a C nyní fungují stejně jako U19 – mají vlastní sestavu, taktiku a zápasy, které můžete sledovat.
+At most two players from your other teams can be in any match.~V každém zápase mohou nastoupit maximálně dva hráči z vašich ostatních týmů.
+The 2nd and 3rd junior leagues are shown as tables only.~2. a 3. juniorská liga jsou zobrazeny pouze ve formě tabulek.
+Leagues and cups: the leagues are now grouped by region, for men and U19.~Ligy a poháry: ligy jsou nyní rozděleny podle regionů, a to jak pro muže, tak pro hráče do 19 let.
+Move to another youth team~Přestoupit do jiného mládežnického týmu
+Move to~Přejít na
+Youth B and C teams now belong to their main clubs, with their own squads and leagues.~Mládežnické týmy B a C nyní patří ke svým mateřským klubům a mají vlastní kádry i ligy.
+Your juniors now play where the real club plays, the youth page shows only their competition, and each tier of leagues fits on one line.~Vaši junioři teď hrají tam, kde skutečný klub, stránka mládeže ukazuje jen jejich soutěž a každá úroveň lig se vejde na jeden řádek.
+Clubs without their own kit pictures have new drawn kits, without sponsors.~Kluby bez vlastních obrázků dresů mají nové kreslené dresy bez sponzorů.
+Basket~Koš
+Basket system: ten tournament weekends, two games for each team. The best team of a basket moves up and the last one moves down.~Košový systém: deset turnajových víkendů, každý tým hraje dva zápasy. Nejlepší tým koše postoupí o koš výš a poslední sestoupí.
+Tournament~Turnaj
+Junior 2. liga and 3. liga are in the youth competition, with real teams and the basket system in group 4.~Do mládežnické soutěže přibyly 2. a 3. liga juniorů se skutečnými týmy a košovým systémem ve skupině 4.
+Transfer round-up~Přehled přestupů
+Moves between other clubs this week: {}.~Přestupy mezi ostatními kluby v tomto týdnu: {1}.
+{} ({}) moves from {} to {}.~{1} ({2}) přestupuje z {3} do {4}.
+{} ({}) signs for {} as a free agent.~{1} ({2}) podepsal smlouvu s {3} jako volný hráč.
+Computer clubs now trade players with each other and sign free agents, with transfer news.~Počítačové kluby nyní mezi sebou obchodují s hráči a podepisují smlouvy s volnými hráči, o čemž přinášíme zprávy o přestupech.
+All Regional and district league clubs are now rated from their results~Všechny kluby regionálních a okresních lig jsou nyní hodnoceny na základě svých výsledků
+Regional group 2 B clubs are rated from their results~Hodnocení klubů skupiny 2 B regionální ligy se nyní odvíjí od jejich výsledků
+Regional group 5 South Bohemia clubs are rated from their results~Hodnocení klubů skupiny 5 regionální ligy v Jižních Čechách se nyní odvíjí od jejich výsledků
+Regional and district club ratings come from this season's results~Hodnocení regionálních a okresních klubů vychází z výsledků této sezóny
+Národní liga and Divize ratings also count last season's results where known~Hodnocení v Národní lize a Divizi zohledňuje také výsledky z minulé sezóny, jsou-li známy
+Older careers move to the real Regional and district leagues~Dříve uložené hry nyní využívají skutečné regionální a okresní ligy
+The Regional and district leagues are now as in real life. Your club plays in the {}, and the season starts again.~Regionální a okresní ligy nyní fungují stejně jako ve skutečnosti. Tvůj klub hraje v soutěži {1} a sezóna začíná nanovo.
+Regional and district leagues play two matches a day from late September to March, with their real number of matches~Krajské a okresní soutěže hrají dva zápasy denně od konce září do března, se skutečným počtem zápasů
+Every team has its own kit and scarf picture files, and the leagues have logo folders~Každý tým má vlastní obrázky dresů a šály a ligy mají složky na loga
 Regional and district matches are 3 × 15, teams change ends from Divize up, the stick follows the ball, and staff contracts can be renewed~Zápasy regionálních a krajských soutěží se hrají 3 × 15, od Divize výš si týmy mění strany, hůl sleduje míček a smlouvy realizačního týmu jdou prodloužit
 Overtime now follows the real rules of each league and the cup, and three against three shows only three a side~Prodloužení se nově řídí skutečnými pravidly každé soutěže i poháru a při hře tři na tři jsou vidět jen tři hráči z každé strany
 Regional League group 4 now has the 11 teams of this season's table.~Skupina 4 Regionální ligy má nyní 11 týmů z letošní tabulky.

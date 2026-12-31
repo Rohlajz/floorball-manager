@@ -74,12 +74,13 @@ function cupShort(label){
 let fxTeam='main';
 const fxScore=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?otMark('OT'):''}</b>`;
 function fixtureList(all){
- if(RES.includes(fxTeam)&&resIndex(fxTeam)<0)fxTeam='main';
- const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team']].filter(([k])=>!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
+ if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
+ const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
  return tabs+(fxTeam==='main'?mainFixtures(all):sideFixtures(fxTeam,all));
 }
 // every match of the B team or the youth team this season
 function sideMatches(kind){
+ if(isYSide(kind))return yMatches(kind);
  const list=[];
  if(kind!=='youth'){
   const b=resIndex(kind);if(b<0)return list;
@@ -98,7 +99,7 @@ function sideFixtures(kind,all){
  const list=sideMatches(kind);
  const at=list.findIndex(m=>!m.played),from=Math.max(0,Math.min((at<0?list.length:at)-6,list.length-12));
  const rows=(all?list:list.slice(from,from+12)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${m.time?` <small>${m.time}</small>`:''}${m.sure===false?' <small>if needed</small>':''}</td><td class="left">${teamLink(m.opp)} <small>${m.home?'home':'away'}</small></td><td>${m.done?fxScore(m.done):m.played?'–':''}</td></tr>`);
- const comp=kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
+ const comp=isYSide(kind)?jrlName(ySide(kind).k):kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
  return`<p><small>${comp}</small></p><table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
 }
 function mainFixtures(all){
@@ -166,22 +167,45 @@ const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland'];
 function seasonFixtures(){
  return`<div class="shade" data-close="1"><div class="bubble season" role="dialog" aria-label="Season fixtures"><div class="bhead"><h2>Fixtures · season ${seasonName()}</h2><button data-close="1" aria-label="Close">✕</button></div>${fixtureList(true)}</div></div>`;
 }
+// the country's leagues are split like the federation's: the nationwide ones, then each pair of regions
+// (the number is that of the region's regional and junior groups)
+const LREGIONS=[['cf','český florbal',''],
+ [4,'Královéhradecký a Pardubický kraj','HKaPA',/Králov|Pardub/],[1,'Karlovarský a Plzeňský kraj','KVaPL',/Karlovar|Plzeň/],
+ [2,'Ústecký a Liberecký kraj','USaLB',/Ústeck|Libereck/],[3,'Praha a Středočeský kraj','PHaSČ',/PH a SČ|Pražsk/],
+ [5,'Vysočina a Jihočeský kraj','VYaJČ',/Jihočesk|Vysoč/],[6,'Jihomoravský a Zlínský kraj','JMaZL',/Jihomorav|Zlín/],
+ [7,'Olomoucký a Moravskoslezský kraj','OLaMS',/Olomouc|Moravskoslez/]];
+const divRegion=v=>v.tier<5?'cf':String(v.tier===5?+(v.name.match(/skupina (\d)/)||[])[1]:(LREGIONS.find(r=>r[3]?.test(v.name))||[])[0]);
 function leaguePicker(){
  const d=divOf(shownDiv)||myDiv();
  const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
   <button class="${leaguePick==='country'?'':'on'}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
  const ages=leaguePick!=='country'?`<div class="bubble ages" role="dialog" aria-label="Age groups in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2><button data-close="1" aria-label="Close">✕</button></div>${[['men','Men'],['u19','Youth (U19)']].map(([v,t])=>`<button class="${leaguePick==='league'&&leagueAge===v?'on':''}" data-age="${v}">${t}</button>`).join('')}<button disabled>Youth (U17)<small>Not in the game yet</small></button></div>`:'';
- const men=()=>`<div class="bubble" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>Men</h2></div><div class="tier"><em>♛</em><div><button data-cup="1" class="cupbtn ${leagueView==='cup'?'on':''}">Czech Cup<small>All clubs</small></button></div></div>${[1,2,3,4].map(t=>`<div class="tier"><em>${t}</em><div>${DIVS.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`;
- const juniors=()=>{
-  const items=[...(G.jr.quali?[['q','Qualification']]:[]),['CE','CE liga'],['A','1. liga A'],['B','1. liga B'],['po','Play-off']],mine=jrGroupOf(0);
-  return`<div class="bubble" role="dialog" aria-label="Youth (U19)"><div class="bhead"><h2>Youth (U19)</h2></div>${items.map(([v,t])=>`<button class="${leagueView==='u19'&&juniorPage()===v?'on':''}" data-u19="${v}">${t}${v===mine?'<small>Your league</small>':''}</button>`).join('')}</div>`;
+ const u19=leagueAge==='u19'&&!!G.jr;
+ const mineRegion=u19?(G.jr.reg?G.jr.reg.k.slice(2)[0]:'cf'):divRegion(myDiv());
+ const regions=leaguePick!=='league'?'':`<div class="bubble regions" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${u19?'Youth (U19)':'Men'}</h2><button data-close="1" aria-label="Close">✕</button></div><div class="rlist">${LREGIONS.map(([id,name,short])=>`<button class="${leagueRegion===String(id)?'on':''}" data-lreg="${id}">${name}${short?` (${short})`:''}${String(id)===mineRegion?'<small>Your league</small>':''}</button>`).join('')}</div></div>`;
+ const region=LREGIONS.find(r=>String(r[0])===leagueRegion);
+ const tier=(label,buttons)=>buttons.length?`<div class="tier"><em>${label}</em><div>${buttons.join('')}</div></div>`:'';
+ const men=()=>{
+  const list=DIVS.filter(v=>divRegion(v)===leagueRegion),cup=leagueRegion==='cf'?tier('♛',[`<button data-cup="1" class="cupbtn ${leagueView==='cup'?'on':''}">Czech Cup<small>All clubs</small></button>`]):'';
+  return cup+[1,2,3,4,5,6].map(t=>tier(t,list.filter(v=>v.tier===t).map(v=>`<button data-div="${v.id}" class="${v===d?'on':''}">${v.name}${v===myDiv()?'<small>Your league</small>':''}</button>`))).join('');
  };
- const leagues=leaguePick!=='league'?'':leagueAge==='u19'&&G.jr?juniors():men();
- return`<div class="shade" data-close="1"><div class="bubbles${leaguePick==='league'?' deep':''}">${countries}${ages}${leagues}</div></div>`;
+ const juniors=()=>{
+  const page=juniorPage(),on=v=>leagueView==='u19'&&v?'on':'';
+  if(leagueRegion==='cf'){
+   const items=[...(G.jr.quali?[['q','Qualification']]:[]),['CE','CE liga'],['A','1. liga A'],['B','1. liga B'],['po','Play-off']],mine=G.jr.reg?'':jrGroupOf(0);
+   return items.map(([v,t])=>`<button class="${on(page===v)}" data-u19="${v}">${t}${v===mine?'<small>Your league</small>':''}</button>`).join('');
+  }
+  return['2','3'].map(n=>{
+   const keys=Object.keys(JRL).filter(k=>k[0]===n),shown=keys.includes(jrlPick)?jrlPick:keys.includes(G.jr.reg?.k)?G.jr.reg.k:keys[0];
+   return tier(n,keys.filter(k=>k.slice(2)[0]===leagueRegion).map(k=>`<button class="${on(page==='l'+n&&shown===k)}" data-u19="${k}">${jrlName(k)}${k===G.jr.reg?.k?'<small>Your league</small>':''}</button>`));
+  }).join('');
+ };
+ const leagues=region?`<div class="bubble lgs" role="dialog" aria-label="${region[1]}"><div class="bhead"><h2>${region[2]||region[1]}</h2></div>${u19?juniors():men()}</div>`:'';
+ return`<div class="shade" data-close="1"><div class="bubbles${leaguePick==='league'?' deep':''}">${countries}${ages}${regions}${leagues}</div></div>`;
 }
 // which of the junior pages is being read
 function juniorPage(){
- const mode=jrMode||(G.jr.stage?'po':jrDrawn()?'table':'q');
+ const mode=jrMode||(G.jr.reg?'l'+G.jr.reg.k[0]:G.jr.stage?'po':jrDrawn()?'table':'q');
  return mode==='table'?(jrView==='mine'?jrGroupOf(0):jrView):mode;
 }
 function leaguePage(){

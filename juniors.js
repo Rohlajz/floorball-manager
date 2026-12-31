@@ -63,7 +63,10 @@ function buildJuniors(){
  const rank=G.jr?.rank;
  if(rank&&rank.length===listed.length&&rank.every(i=>G.clubs[i])){ids=[...rank];used.clear();ids.forEach(i=>used.add(i));}
  // your club always plays
- if(!ids.includes(0)){used.delete(ids[ids.length-1]);ids[ids.length-1]=0;used.add(0);}
+ if(!jrlHome()&&!ids.includes(0)){used.delete(ids[ids.length-1]);ids[ids.length-1]=0;used.add(0);}
+ // juniors of a regional league take no part in the qualification
+ const regional=!!jrlHome();
+ if(regional)ids=ids.map(i=>i===0?-1:i);
  // a side that has left the pyramid is replaced by one that has no junior league yet
  let spare=1;
  ids.forEach((i,k)=>{if(i<0){while(used.has(spare))spare++;ids[k]=spare;used.add(spare);}});
@@ -81,11 +84,12 @@ function buildJuniors(){
  }
  const rec={};ids.forEach(i=>rec[i]={p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0});
  G.jr={season:G.season,groups:{},quali:{groups,rec,ties:null},round:0,stage:0,series:[],done:[],champion:null,second:null};
+ if(regional)jrlJoin();
 }
 const jrQualiTable=g=>[...g].sort((a,b)=>byPoints(G.jr.quali.rec[a],G.jr.quali.rec[b]));
 const jrLetter=k=>'ABCDEFGHI'[k];
 // every match of junior match day n; empty until the draw that decides it has been made
-function jrPairsAt(n){
+function jrNational(n){
  const jr=G.jr,q=jrQ();
  if(n<q){
   if(n<JR_QG)return jr.quali.groups.flatMap(g=>jrPairs(g,n));
@@ -93,10 +97,15 @@ function jrPairsAt(n){
  }
  return Object.values(jr.groups).flatMap(ids=>jrPairs(ids,n-q));
 }
-const jrLabel=n=>n>=jrQ()?'R'+(n-jrQ()+1):n<JR_QG?'Q'+(n+1):'KO'+(n-JR_QG+1);
+// your regional match shares the match days of the national juniors
+function jrPairsAt(n){
+ const own=G.jr.reg&&jrlOwnPair(n);return own?[...jrNational(n),own]:jrNational(n);
+}
+const jrLabel=n=>G.jr.reg?'R'+(n+1):n>=jrQ()?'R'+(n-jrQ()+1):n<JR_QG?'Q'+(n+1):'KO'+(n-JR_QG+1);
 // a junior result goes into the table (or the knockout tie) it belongs to
 function jrEnter(n,a,b,x,y,ot){
  const jr=G.jr;
+ if(jr.reg&&(a===0||b===0)){jr.reg.played[n]=jr.reg.played[n]||jrlOwnPair(n);jrlEnterOwn(a,b,x,y,ot);return;}
  if(n<jrQ()&&n>=JR_QG){
   const t=jr.quali.ties.find(t=>t.a===a||t.b===a);
   t.g[n-JR_QG]=t.a===a?[x,y]:[y,x];return;
@@ -129,7 +138,7 @@ function jrDraws(){
   }
   const ce=q.ties.map(t=>t.win),others=q.groups.flat().filter(i=>!ce.includes(i)).sort((a,b)=>placeOf(G.clubs[a])[0]-placeOf(G.clubs[b])[0]);
   jr.groups={CE:ce,A:others.slice(0,12),B:others.slice(12)};
-  jrNote('Qualification is over',`Our juniors will play in the ${JR_GROUPS[jrGroupOf(0)].name} this season.`);
+  if(!jr.reg)jrNote('Qualification is over',`Our juniors will play in the ${JR_GROUPS[jrGroupOf(0)].name} this season.`);
  }
 }
 const jrNote=(title,text)=>send('staff','Youth coach',title,text,{tab:'Youth',action:'Open youth'});
@@ -148,6 +157,7 @@ function jrPairs(ids,r){
 }
 function jrRound(){
  let mine='';
+ const own=G.jr.reg&&jrlOwnPair(G.jr.round);if(own)G.jr.reg.played[G.jr.round]=own;
  for(const[a,b]of jrPairsAt(G.jr.round)){
   // your own match may have been played already, or still be a day or two away
   let got=null;
@@ -159,6 +169,7 @@ function jrRound(){
   if(a===0||b===0)jrReport(G.jr.round,a||b,a===0,a===0?x:y,a===0?y:x,ot);
   if(a===0||b===0)mine=`Juniors: ${a===0?x:y}:${a===0?y:x}${ot?' OT':''} against ${G.clubs[a||b].name}.`;
  }
+ if(G.jr.reg)jrlRegDay(G.jr.round);
  G.jr.round++;jrDraws();
  if(G.jr.round===jrRounds()&&!youthWaiting())jrNextStage();
  return mine;
@@ -226,13 +237,16 @@ function jrDay(){
 }
 // the media write about every match of your juniors; n is the match day, s a play-off series
 function jrReport(n,opp,home,x,y,ot,s){
- const me=`${G.clubs[0].name} U19`,q=n!==null&&n<jrQ(),knock=q&&n>=JR_QG;
- const comp=s?'Junior play-off':knock?'Qualification knockout':q?'Qualification':JR_GROUPS[jrGroupOf(0)].name;
+ const me=`${G.clubs[0].name} U19`,reg=G.jr.reg,q=!reg&&n!==null&&n<jrQ(),knock=q&&n>=JR_QG;
+ const comp=s?'Junior play-off':knock?'Qualification knockout':q?'Qualification':reg?jrlName(reg.k):JR_GROUPS[jrGroupOf(0)].name;
  let stands='';
  if(s){const mine=s.a===0?s.wa:s.wb,theirs=s.a===0?s.wb:s.wa;stands=`The series stands ${mine}:${theirs}.`;}
  else if(knock){
   const t=G.jr.quali.ties.find(t=>t.a===0||t.b===0),sum=t.g.filter(Boolean).reduce((r,g)=>[r[0]+g[0],r[1]+g[1]],[0,0]);
   stands=`Goals over the two games: ${t.a===0?sum[0]:sum[1]}:${t.a===0?sum[1]:sum[0]}.`;
+ }else if(reg){
+  const me=reg.ids.indexOf(0),r=G.jrl.leagues[reg.k].rec[me];
+  stands=`${G.clubs[0].name} U19 are ${jrlTable().indexOf(me)+1}. in the table with ${r.pts} points from ${r.p} games.`;
  }else{
   const list=q?jrQualiTable(G.jr.quali.groups.find(g=>g.includes(0))):jrTable(jrGroupOf(0)),r=q?G.jr.quali.rec[0]:G.clubs[0].yt;
   stands=`${me} are ${list.indexOf(0)+1}. in the table with ${r.pts} points from ${r.p} games.`;
@@ -302,7 +316,7 @@ function jrRecordTable(title,ids,rec,zone){
  return`<div class="card scroll"><h2>${title}</h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${ids.map((i,k)=>{const r=rec(i);return`<tr class="${i===0?'me':''} ${zone(k,i)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table></div>`;
 }
 // your group first, then the knockout, then the other groups
-function jrQualiPage(){
+function jrQualiPage(only){
  const q=G.jr.quali,mine=q.groups.findIndex(g=>g.includes(0));
  const zone=k=>k<2?'up':k===2?'mid':'';
  const group=k=>jrRecordTable(`<span>Qualification</span> · <span>Group</span> ${jrLetter(k)}`,jrQualiTable(q.groups[k]),i=>q.rec[i],zone);
@@ -311,18 +325,23 @@ function jrQualiPage(){
   return`<tr class="${t.a===0||t.b===0?'me':''}"><td class="left">${jrTeam(t.a)}</td><td>${t.g.some(Boolean)?`<b>${sum[0]}:${sum[1]}</b>${t.so?' <small>PS</small>':''} <small>(${t.g.filter(Boolean).map(g=>g.join(':')).join(', ')})</small>`:'–'}</td><td class="left">${jrTeam(t.b)}</td></tr>`;
  };
  const ties=q.ties?`<div class="card scroll"><h2>Qualification knockout</h2><table>${q.ties.map(tie).join('')}</table><small>${jrDrawn()?'The winners play in the CE liga. PS: decided on penalty shots.':'Two games, goals added together. The twelve winners play in the CE liga.'}</small></div>`:'';
- return`<p><small>36 teams play for 12 places in the CE liga. The first two of each group and the six best third places go to the knockout.</small></p>${group(mine)}${ties}${q.groups.map((g,k)=>k===mine?'':group(k)).join('')}`;
+ return`<p><small>36 teams play for 12 places in the CE liga. The first two of each group and the six best third places go to the knockout.</small></p>${mine<0?'':group(mine)}${ties}${only?'':q.groups.map((g,k)=>k===mine?'':group(k)).join('')}`;
 }
-function jrCompetition(){
- const jr=G.jr,drawn=jrDrawn(),view=jrView==='mine'?jrGroupOf(0)||'CE':jrView;
- let mode=jrMode||(jr.stage?'po':drawn?'table':'q');
- if(mode==='q'&&!jr.quali)mode='table';
+// only: the Youth page shows just the competition your own juniors play in
+function jrCompetition(only){
+ const jr=G.jr;
+ if(only&&jr.reg)return jrlPage(jr.reg.k[0],jr.reg.k);
+ const drawn=jrDrawn(),view=only||jrView==='mine'?jrGroupOf(0)||'CE':jrView;
+ let mode=jrMode||(jr.reg?'l'+jr.reg.k[0]:jr.stage?'po':drawn?'table':'q');
+ if(mode==='q'&&!jr.quali||only&&(mode==='l2'||mode==='l3'))mode=drawn?'table':'q';
+ // the second and third junior leagues are a table and nothing else: no play-off
+ if(mode==='l2'||mode==='l3')return jrlPage(mode[1],jrlShown(mode[1]));
  const tabs=`<div class="row">${[...(jr.quali?[['q','Qualification']]:[]),['table','Tables'],['po','Playoff bracket']].map(([v,t])=>`<button data-jrm="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(mode==='po')return tabs+jrPlayoff();
  const coming=jrCalendar().find(m=>m.date>=today()&&m.n>=jr.round),next=coming?jrLine(coming):'',nextCard=next?`<div class="card">${next}</div>`:'';
- if(mode==='q')return tabs+nextCard+jrQualiPage();
+ if(mode==='q')return tabs+nextCard+jrQualiPage(only);
  if(!drawn)return tabs+nextCard+'<div class="card"><p>The CE liga and 1. liga groups are set after the qualification.</p></div>';
  const groups=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
- return tabs+groups+nextCard+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${Math.max(0,jr.round-jrQ())}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
+ return tabs+(only?'':groups)+nextCard+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${Math.max(0,jr.round-jrQ())}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
   <small>${JR_KEYS[view].map(([c,t])=>`<i class="key ${c}"></i>${t}`).join(' · ')}. No team is relegated.</small></div>`;
 }

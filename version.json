@@ -1,6 +1,10 @@
 {
- "version": "2026-12-31.1225",
+ "version": "2026-12-31.1427",
  "notes": [
-  "This version has no Regional or district leagues, the Divize is the lowest level"
+  "Youth B and C teams now belong to their main clubs, with their own squads and leagues.",
+  "Leagues and cups: the leagues are now grouped by region, for men and U19.",
+  "U19 B and C now work like U19, with their own lineup, tactics and matches you can watch.",
+  "At most two players and one goalkeeper from your other teams can be in any match.",
+  "The 2nd and 3rd junior leagues are shown as tables only."
  ]
 }

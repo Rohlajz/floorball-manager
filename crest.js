@@ -19,12 +19,12 @@ const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const TRIED=new Set(),SEARCH=new Map();
 let logoTimer=0;
 // a B team and a youth team wear the main team's logo
-const mainName=name=>name.replace(/ (B|C|U19)$/,'');
+const mainName=name=>{const n=name.replace(/ II$/,'').replace(/ (B|C|U19)$/,'');return typeof JRL_MAIN!=='undefined'&&JRL_MAIN[n]||n;};
 // the logos folder has one folder for each league, named like the kit folders. A club's logo may
 // lie in any of them (it may have moved up or down since, and the cup mixes them all), so its
 // own league is looked in first, then the rest, and last the logos folder itself
 function logoFolders(name){
- const all=DIVS.filter(d=>d.tier<=4).map(d=>logoFile(d.name));
+ const all=[...DIVS.map(d=>logoFile(d.name)),...(typeof JRL!=='undefined'?Object.keys(JRL).map(k=>logoFile(jrlName(k))):[])];
  const club=typeof G!=='undefined'&&G?.clubs?.find(c=>c.name===name),own=club&&DIVS.find(d=>d.id===club.div);
  const first=own?[logoFile(own.name)]:[];
  return[...new Set([...first,...all,''])].map(f=>f?f+'/':'');

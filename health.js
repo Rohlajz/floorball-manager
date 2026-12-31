@@ -31,7 +31,8 @@ const healthText=p=>isOut(p)?`<span class="hurtmark">${p.out.ill?'🤒':'🤕'}<
 const ownPlayers=()=>[...G.squad,...myResIds().flatMap(i=>G.clubs[i].players),...G.clubs[0].youth||[]];
 // the best healthy man left out who can stand in at this place, one of the same position first
 function coverFor(slot){
- return teamPool('main').filter(q=>!isOut(q)&&q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)).sort((a,b)=>(slot<GK1?(b.pos===POS[slot%5])-(a.pos===POS[slot%5]):0)||rating(b)-rating(a))[0]||null;
+ const pool=teamPool('main'),full=guestCount(G.lineup.map(id=>pool.find(p=>p.id===id)),'main',slot>=GK1)>=guestMax(slot>=GK1);
+ return pool.filter(q=>!(full&&isGuest(q,'main'))&&!isOut(q)&&q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)).sort((a,b)=>(slot<GK1?(b.pos===POS[slot%5])-(a.pos===POS[slot%5]):0)||rating(b)-rating(a))[0]||null;
 }
 // i is the club he plays for; only your own players are reported to your inbox
 function fallOut(p,ill,match,i=0,what0){

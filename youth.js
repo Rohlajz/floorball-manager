@@ -7,6 +7,7 @@ const YOUTH_MIN={gk:2,skaters:15},youthSize=i=>!i?{gk:3,skaters:17}:noYouth(i)?{
 const noYouth=i=>divOf(G.clubs[i]?.div)?.tier>4;
 const youthSpare=p=>G.clubs[0].youth.filter(q=>!q.gk===!p.gk).length>(p.gk?YOUTH_MIN.gk:YOUTH_MIN.skaters);
 let youthClub=0; // whose youth team is shown under the league table
+let youthSide='';
 let youthView='youth'; // which team the page shows: 'youth' or 'b'
 
 function makeYouth(level,gk){
@@ -30,7 +31,8 @@ function addYouth(){
 function youthStrength(c){
  const best=gk=>c.youth.filter(p=>p.gk===gk).map(rating).sort((a,b)=>b-a);
  // your own juniors are as strong as the first line and goalkeeper you (or the coach) put out
- const own=c===G.clubs[0]&&G.teamLines?matchLineup('youth'):null;
+ const at=G.teamLines&&c.jrSet&&G.jr?ySideAt(G.clubs.indexOf(c)):null;
+ const own=G.teamLines&&(c===G.clubs[0]||at)?matchLineup(at||'youth'):null;
  const now=s=>own[s]?rating(fit({...own[s],fit:own[s].fit??100})):25;
  const six=own?[0,1,2,3,4,GK1].map(now):[...best(false).slice(0,5),best(true)[0]||25];
  return six.reduce((s,r)=>s+r,0)/6;
@@ -52,7 +54,7 @@ function youthRound(){
  reserveTiring();
  reserveRound();
  G.clubs.forEach((c,i)=>{
-  const chance=i===0?(.3+G.fac.academy*.07)*(1+staffPower('youth')*.07+staffPower('yassist')*.04):.35;
+  const chance=i===0||jrlOwnSide(i)?(.3+G.fac.academy*.07)*(1+staffPower('youth')*.07+staffPower('yassist')*.04):.35;
   for(const p of c.youth){
    if(rating(p)<p.pot&&Math.random()<chance*.3*(i===0&&p.gk?1+staffPower('ygk')*.1:1))develop(p);
    if(i===0)for(const[role,skill,odds]of[['yfit','phy',.01],['yanalyst','int',.01]])
@@ -70,15 +72,16 @@ function youthNewSeason(){
    // other clubs age their first team and move up their best juniors
    if(realOnly(c)){c.players=c.players.filter(p=>++p.age<=33);callUp(i,c.players);}
    else c.players.forEach((p,k)=>{if(++p.age>33&&!p.fromMain){c.players[k]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});}});
-   for(const p of[...c.youth].sort((a,b)=>rating(b)-rating(a)).slice(0,3)){
+   for(const p of jrlOwnSide(i)?[]:[...c.youth].sort((a,b)=>rating(b)-rating(a)).slice(0,3)){
     const weakest=c.players.filter(q=>q.gk===p.gk&&!q.fromMain&&!q.fromYouth).sort((a,b)=>rating(a)-rating(b))[0];
     if(weakest&&rating(p)>rating(weakest)){c.players[c.players.indexOf(weakest)]=p;c.youth=c.youth.filter(q=>q!==p);}
    }
   }
-  if(i===0)grown=c.youth.filter(p=>p.age>YOUTH_AGE);
+  const mine=!i||jrlOwnSide(i);
+  if(mine)grown.push(...c.youth.filter(p=>p.age>YOUTH_AGE));
   c.youth=c.youth.filter(p=>p.age<=YOUTH_AGE);
-  if(i&&noYouth(i))c.youth=[];
-  fillYouth(c,i);
+  if(!mine&&noYouth(i))c.youth=[];
+  fillYouth(c,i,mine&&i?YOUTH_MIN:youthSize(i));
  });
  return graduate(grown);
 }
@@ -102,7 +105,12 @@ function graduate(players){
 function youthScreen(){
  const tabs=`<div class="row sub">${[['b','B team'],['c','C team'],['youth','Youth Team'],['comp','Youth competition']].filter(([v])=>v!=='c'||resIndex('c')>=0).map(([v,t])=>`<button data-yview="${v}" class="${youthView===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(RES.includes(youthView))return tabs+(resIndex(youthView)<0?`<div class="card"><h2>${resName(youthView)}</h2><p>${G.clubs[0].name} has no ${resName(youthView)} in the leagues.</p></div>`:reserveCards(youthView));
- if(youthView==='comp')return tabs+jrCompetition();
+ // your club's junior squads, divided like the men's first, B and C teams
+ yEnsure();
+ const sides=youthView==='comp'||youthClub===0?jrlOwnSides():[];
+ const side=sides.find(s=>s.x===youthSide);
+ const sideRow=sides.length?`<div class="row sub">${[{x:''},...sides].map(s=>`<button data-yside="${s.x}" class="${(side?.x||'')===s.x?'on':''}">U19${s.x?' '+s.x:''}</button>`).join('')}</div>`:'';
+ if(youthView==='comp')return tabs+sideRow+(side?jrlPage(side.k[0],side.k):jrCompetition(true));
  // a B team has no page of its own: it is shown with its main club
  const i=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,c=G.clubs[i];
  const action=p=>i===0
@@ -110,12 +118,17 @@ function youthScreen(){
   :`<td>${youthWord(youthInterest(p,i).m)}</td><td>${turnedDown(p)?'<small>Offer refused</small>':`<button data-scout="${p.id}" ${budget().transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button>`}</td>`;
  if(i===0){
   const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)?'':'disabled'}>Release</button>`;
-  return`${tabs}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection('youth',act)}`;
+  if(side){
+   const kind='y'+side.x.toLowerCase(),d=G.clubs[side.i];
+   const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&jrlCanMove(side.i,0,p.id,true)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${jrlCanMove(side.i,0,p.id,true)?'':'disabled'}>Release</button>`;
+   return`${tabs}${sideRow}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 ${side.x} <small>${d.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(d))}</small></h2><small>${jrlName(side.k)}</small><br><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection(kind,act)}<div class="card scroll"><h2>Move to another youth team</h2>${jrlSquadTable(side.i,jrlMoveButtons)}</div>`;
+  }
+  return`${tabs}${sideRow}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection('youth',act)}${sides.length?`<div class="card scroll"><h2>Move to another youth team</h2>${jrlSquadTable(0,jrlMoveButtons)}</div>`:''}`;
  }
- return`${tabs}${jrCompetition()}
+ return`${tabs}${jrCompetition(true)}
  <div class="card scroll"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2>
  <table><tr><th>Player</th><th>Age</th><th title="Current rating">Now</th><th title="Potential rating">Pot</th>${i===0?'':'<th>Interest</th>'}<th></th></tr>${[...c.youth].sort((a,b)=>potRange(b)[1]-potRange(a)[1]).map(p=>`<tr><td><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}${p.gk?'':' '+p.hand}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td>${action(p)}</tr>`).join('')}</table></div>
- <small>${i===0?'Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.':'Signing a player from another club puts him in your youth team.'} Click a team in the league to see its players.</small>`;
+ <small>${i===0?'Youth players earn no wage. Promote them to use them in matches; they leave at 20 if you do not.':'Signing a player from another club puts him in your youth team.'} Click a team in the league to see its players.</small>${jrlSides(i).map(s=>jrlSideCard(i,s,jrlSideClub(s,i))).join('')}`;
 }
 // ---- signing another club's junior: he has to want to come, and his club has to let him ----
 // how much his club needs him: 2 one of its best, 1 a regular, 0 on the fringe
@@ -164,14 +177,19 @@ function youthAction(d){
  const mine=G.clubs[0];
  if(d.teamview){const[kind,view]=d.teamview.split('|');teamView[kind]=view;}
  else if(d.yview){youthView=d.yview;youthClub=0;}
+ else if(d.yside!==undefined)youthSide=d.yside;
+ else if(d.jmove){const[id,to]=d.jmove.split(':').map(Number);jrlMove(id,to);}
  else if(d.youth!==undefined){if(tab==='Leagues')tab='Youth';youthClub=+d.youth;youthView='youth';}
  else if(d.best)pickBest(d.best);
  else if(d.callup)callUpReserve(+d.callup);
  else if(d.down)sendDown(+d.down,d.kind);
- else if(d.promote){
-  const p=mine.youth.find(q=>q.id==d.promote);if(G.squad.length>=MAX||!youthSpare(p))return;
-  mine.youth=mine.youth.filter(q=>q!==p);G.squad.push(p);p.fit=100;
- }else if(d.release){const p=mine.youth.find(q=>q.id==d.release);if(p&&youthSpare(p)){mine.youth=mine.youth.filter(q=>q!==p);tidyLineup();}}
+ else if(d.promote||d.release){
+  const id=+(d.promote||d.release),club=[mine,...YSIDES.map(k=>G.clubs[yIndex(k)]).filter(Boolean)].find(c=>c.youth.some(q=>q.id===id));
+  const p=club?.youth.find(q=>q.id===id);
+  if(!p||!(club===mine?youthSpare(p):jrlCanMove(G.clubs.indexOf(club),0,id,true))||d.promote&&G.squad.length>=MAX)return;
+  club.youth=club.youth.filter(q=>q!==p);
+  if(d.promote){if(G.squad.some(q=>q.num===p.num))p.num=0;G.squad.push(p);p.fit=100;numberAll();}else tidyLineup();
+ }
  else if(d.scout){
   const from=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,p=G.clubs[from].youth.find(q=>q.id==d.scout);
   if(p)signYouth(p,from);
@@ -241,9 +259,9 @@ function reserveCards(kind){
 // ---- lineups of the youth team and the B team ----
 // A hired coach picks them and keeps them up to date. You are the head coach: a place you fill
 // yourself stays yours, whatever he thinks. Without a coach the lineup only changes when you change it.
-const COACH_OF={youth:'youth',b:'bcoach',c:'ccoach'};
+const COACH_OF={youth:'youth',yb:'youth',yc:'youth',b:'bcoach',c:'ccoach'};
 const teamCoach=kind=>G.staff?.[COACH_OF[kind]];
-const teamList=kind=>kind==='main'?G.squad:kind==='youth'?G.clubs[0].youth||[]:resIndex(kind)<0?[]:G.clubs[resIndex(kind)].players;
+const teamList=kind=>isYSide(kind)?yList(kind):kind==='main'?G.squad:kind==='youth'?G.clubs[0].youth||[]:resIndex(kind)<0?[]:G.clubs[resIndex(kind)].players;
 // ---- which of your teams a player may play for ----
 // He belongs to one team and takes a place in its squad; the others he is allowed in can field him too.
 // every combination of your teams; the card shows those whose teams you have
@@ -321,11 +339,37 @@ function setTeams(p,teams){
  p.teams=teams;
  tidyLineup();
 }
+// ---- at most two skaters and one goalkeeper from your other teams in any match ----
+const GUEST_MAX=2,GUEST_GK=1,guestMax=gk=>gk?GUEST_GK:GUEST_MAX;
+const isGuest=(p,kind)=>!!p&&(homeTeam(p)||yKindOf(p)||kind)!==kind;
+const guestCount=(list,kind,gk)=>list.filter(p=>isGuest(p,kind)&&!!p.gk===!!gk).length;
+// takes a place in the guest quota; false when that quota is already used up
+function guestSeat(used,p,kind){
+ if(!isGuest(p,kind))return true;
+ const k=p.gk?1:0;if(used[k]>=guestMax(k))return false;
+ used[k]++;return true;
+}
+let guestRefused=false;
+function guestLine(list,kind){
+ const warn=guestRefused;guestRefused=false;
+ return`<p class="guests${warn?' warn':''}"><span>Players from other teams</span>: <b>${guestCount(list,kind)}/${GUEST_MAX}</b> · <span>Goalkeepers</span>: <b>${guestCount(list,kind,true)}/${GUEST_GK}</b>${warn?` <small>Only two players and one goalkeeper from other teams can be in the lineup.</small>`:''}</p>`;
+}
+// takes the extra ones out of the first-team lineup and puts your own in
+function capMain(){
+ const pool=teamPool('main'),find=id=>pool.find(p=>p.id===id),used=[0,0];
+ G.lineup.forEach((id,slot)=>{
+  if(guestSeat(used,find(id),'main'))return;
+  G.lineup[slot]=null;
+  const q=coverFor(slot)||pool.find(q=>q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)&&!isGuest(q,'main'));
+  G.lineup[slot]=q?.id??null;
+ });
+}
 // fills the open places: goalkeepers first, then skaters in their own positions, then whoever is left
-function fillPlaces(out,list){
+function fillPlaces(out,list,kind){
+ const seats=[0,0];out.forEach((p,i)=>{if(!guestSeat(seats,p,kind))out[i]=null;});
  const used=new Set(out.filter(Boolean).map(p=>p.id));
  const free=list.filter(p=>!used.has(p.id)).sort((a,b)=>rating(b)*(.6+.4*(b.fit??100)/100)-rating(a)*(.6+.4*(a.fit??100)/100));
- const take=(slot,test)=>{const i=free.findIndex(test);if(!out[slot]&&i>=0)out[slot]=free.splice(i,1)[0];};
+ const take=(slot,test)=>{if(out[slot])return;const i=free.findIndex(p=>test(p)&&!(isGuest(p,kind)&&seats[p.gk?1:0]>=guestMax(p.gk)));if(i>=0){out[slot]=free.splice(i,1)[0];guestSeat(seats,out[slot],kind);}};
  for(let s=GK1;s<DRESSED;s++)take(s,p=>p.gk);
  for(let s=0;s<GK1;s++)take(s,p=>!p.gk&&p.pos===POS[s%5]);
  for(let s=0;s<GK1;s++)take(s,p=>!p.gk);
@@ -337,8 +381,9 @@ function teamLineup(kind){
  const out=Array(DRESSED).fill(null);
  // your own choices come first
  for(const[slot,id]of Object.entries(t.mine)){const p=find(id);if(p)out[slot]=p;else if(!pool.some(q=>q.id===id))delete t.mine[slot];}
- if(teamCoach(kind)||!t.ids)fillPlaces(out,list);
+ if(teamCoach(kind)||!t.ids)fillPlaces(out,list,kind);
  else t.ids.forEach((id,slot)=>{const p=find(id);if(!out[slot]&&p&&!out.includes(p))out[slot]=p;});
+ const used=[0,0];out.forEach((p,i)=>{if(!guestSeat(used,p,kind))out[i]=null;});
  t.ids=out.map(p=>p?p.id:null);
  return out;
 }
@@ -346,10 +391,12 @@ function teamLineup(kind){
 const matchLineup=kind=>{
  // on a clashing day the first-team men are away with their own side
  const free=p=>!(bBusy[kind]&&withMain(p))&&!(kind==='youth'&&(jrBusy.main&&withMain(p)||jrBusy.b&&myBList().includes(p))),pool=teamPool(kind).filter(free);
- return fillPlaces(fillPlaces(teamLineup(kind).map(p=>p&&free(p)?p:null),pool.filter(p=>!isOut(p))),pool);
+ return fillPlaces(fillPlaces(teamLineup(kind).map(p=>p&&free(p)?p:null),pool.filter(p=>!isOut(p)),kind),pool,kind);
 };
 function pickPlace(kind,slot,id){
  const out=teamLineup(kind),t=G.teamLines[kind],was=out[slot]?.id??null,from=t.ids.indexOf(id);
+ const newcomer=teamPool(kind).find(p=>p.id===id);
+ if(from<0&&isGuest(newcomer,kind)&&!isGuest(out[slot],kind)&&guestCount(out,kind,newcomer.gk)>=guestMax(newcomer.gk)){guestRefused=true;return;}
  for(const[s,q]of Object.entries(t.mine))if(q===id)delete t.mine[s];
  t.mine[slot]=id;
  // the man he replaces takes the place the newcomer had
@@ -363,7 +410,7 @@ function lineupNote(kind){
 }
 const pickBest=kind=>{(G.teamLines||(G.teamLines={}))[kind]=null;teamLineup(kind);};
 // laid out like your first team's Squad page: the lineup as on the floor, the squad beside it
-const teamView={youth:'lineup',b:'lineup',c:'lineup'};
+const teamView={yb:'lineup',yc:'lineup',youth:'lineup',b:'lineup',c:'lineup'};
 // as on the Squad page: the lineup, and each line's tactics
 function teamSection(kind,action){
  const view=teamView[kind];
@@ -373,7 +420,7 @@ function teamPage(kind,action){
  const list=teamPool(kind),own=teamList(kind);teamLineup(kind);
  const t=G.teamLines[kind],team={kind,list,ids:t.ids,mine:teamCoach(kind)?t.mine:null};
  const row=(line,pos)=>`<div class="five" style="--n:${pos.length}">${pos.map(p=>lineCard(p,slotAt(line,p),team)).join('')}</div>`;
- let cards='<div class="card lines">';
+ let cards='<div class="card lines">'+guestLine(t.ids.map(id=>list.find(p=>p.id===id)),kind);
  for(let l=0;l<LINES;l++)cards+=`<h3>Line ${l+1}</h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
  cards+=`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1,team)}${lineCard('GK 2',GK1+1,team)}</div></div>`;
  placeIds=t.ids;
@@ -385,11 +432,11 @@ function teamPage(kind,action){
 // tired juniors and reserves recover overnight like everybody else
 function reserveDay(){
  const share=level=>recoveryShare(G.fac.medical)+staffPower(level)*.004;
- for(const[kind,doctor]of[['youth','ydoctor'],['b','bdoctor'],['c','cdoctor']])for(const p of teamList(kind))p.fit=Math.min(100,(p.fit??100)+Math.ceil((100-(p.fit??100))*share(doctor)));
+ for(const[kind,doctor]of[['youth','ydoctor'],['yb','ydoctor'],['yc','ydoctor'],['b','bdoctor'],['c','cdoctor']])for(const p of teamList(kind))p.fit=Math.min(100,(p.fit??100)+Math.ceil((100-(p.fit??100))*share(doctor)));
 }
 // and a match takes it out of those who played it
 function reserveTiring(){
- for(const[kind,physio]of[['youth','yphysio'],['b','bphysio'],['c','cphysio']]){
+ for(const[kind,physio]of[['youth','yphysio'],['yb','yphysio'],['yc','yphysio'],['b','bphysio'],['c','cphysio']]){
   const out=matchLineup(kind);
   out.forEach((p,slot)=>{
    if(!p||slot>GK1)return;

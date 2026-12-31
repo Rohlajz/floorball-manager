@@ -213,6 +213,7 @@ html.inmatch,html.inmatch body,html.inmatch #match{overscroll-behavior:none}
 .moodbar i{display:block;height:100%;border-radius:6px}.moodbar i.good{background:#3fbf6f}.moodbar i.fair{background:#ffc400}.moodbar i.bad{background:#d8392f}
 .moodparts{display:flex;flex-wrap:wrap;gap:4px 18px}
 .tickets em.up{color:#3fbf6f}.tickets em.down{color:#ff6a5f}
+.guests{margin:0 0 8px}.guests.warn{color:#ff6b6b}
 </style>
 <style>
 :root{--bg:#0b111b;--panel:#131c2b;--panel2:#1a2537;--line:#ffffff12;--text:#e8eef7;--muted:#8b9bb4;--accent:#ffc400;--ink:#10151f;--win:#2fbf71;--loss:#f0554b}
@@ -388,6 +389,17 @@ button.news{width:100%;text-align:left;background:none;border:0;border-bottom:1p
 .tier button small{display:block;font-size:11px;font-weight:600;color:var(--accent)}
 .tier button.on small{color:var(--ink)}
 @media(max-width:700px){.tier>div{padding:0!important}}
+/* leagues and cups: the windows open towards the right, and the last one is wide enough for a tier a line */
+.rlist button{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.rlist button small{display:block;font-weight:400}
+.bubbles.deep{width:100%;flex-wrap:nowrap;justify-content:flex-end}
+.bubbles.deep>.bubble:first-child{flex:0 0 150px}.bubbles.deep>.bubble.ages{flex:0 0 160px}
+.bubbles.deep>.bubble.regions{flex:0 1 250px;width:auto;max-height:calc(100vh - 24px);overflow:auto}
+.bubbles.deep>.bubble.lgs{flex:1 1 0;min-width:0;width:auto;max-width:760px;max-height:calc(100vh - 24px);overflow:auto}
+.bubbles.deep .tier>div{flex-wrap:nowrap;justify-content:stretch;overflow-x:auto;padding:0!important}
+.bubbles.deep .tier button{flex:1 0 72px;min-width:0;padding:8px 4px;font-size:12px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
+@media(max-width:900px){.bubbles.deep>.bubble:first-child{display:none}.bubbles.deep>.bubble.ages{flex-basis:96px;padding:12px 8px}}
+@media(min-width:900px){.bubbles.deep .tier>div{gap:5px}.bubbles.deep .tier button{flex:1 1 0;font-size:11px;padding:8px 1px}}
+@media(max-width:600px){.bubbles.deep{flex-wrap:wrap}.bubbles.deep>.bubble.ages{flex:0 0 100%;padding:14px 16px}.bubbles.deep>.bubble.regions,.bubbles.deep>.bubble.lgs{flex:0 0 100%;max-height:none}.bubbles.deep>.bubble.ages{display:flex;gap:6px;flex-wrap:wrap}.bubbles.deep>.bubble.ages .bhead{width:100%}.bubbles.deep>.bubble.ages>button{flex:1;width:auto;margin-top:0;font-size:12px}.bubbles.deep .rlist button{margin-top:4px;padding:6px 10px;font-size:12px}}
 .crest{vertical-align:middle;margin-right:7px;flex:none}
 .logo.own{background:none;width:54px;height:54px}.logo.own .crest{margin:0}
 .versus .crest{margin:0 auto;display:block}
@@ -515,32 +527,33 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="report"></div>
 <script>(()=>{let box,n=0;const say=m=>{if(n++>7)return;if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7a1620;color:#fff;font:14px/1.5 monospace;padding:12px 14px;border-radius:10px;white-space:pre-wrap';box.textContent='The game hit a problem:';(document.body||document.documentElement).appendChild(box);}box.textContent+='\n'+m;};const file=u=>String(u||'').split('/').pop().split('?')[0];addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')say('File did not load: '+file(t.src));else if(t===window)say(e.message+'  ('+file(e.filename)+', line '+e.lineno+')');},true);})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2026-12-31.1225"></script>
-<script src="celebrate.js?v=2026-12-31.1225"></script>
-<script src="view3d.js?v=2026-12-31.1225"></script>
-<script src="figures.js?v=2026-12-31.1225"></script>
-<script src="arena.js?v=2026-12-31.1225"></script>
-<script src="crest.js?v=2026-12-31.1225"></script><script src="teams.js?v=2026-12-31.1225"></script><script src="halls.js?v=2026-12-31.1225"></script><script src="hall3d.js?v=2026-12-31.1225"></script>
-<script src="squad.js?v=2026-12-31.1225"></script>
-<script src="tactics.js?v=2026-12-31.1225"></script>
-<script src="special.js?v=2026-12-31.1225"></script>
-<script src="kitfonts.js?v=2026-12-31.1225"></script><script src="matchkit.js?v=2026-12-31.1225"></script>
-<script src="numbers.js?v=2026-12-31.1225"></script>
-<script src="youth.js?v=2026-12-31.1225"></script>
-<script src="juniors.js?v=2026-12-31.1225"></script>
-<script src="league.js?v=2026-12-31.1225"></script>
-<script src="playoffs.js?v=2026-12-31.1225"></script>
-<script src="cup.js?v=2026-12-31.1225"></script>
-<script src="bracket.js?v=2026-12-31.1225"></script>
-<script src="finance.js?v=2026-12-31.1225"></script><script src="market.js?v=2026-12-31.1225"></script><script src="negotiate.js?v=2026-12-31.1225"></script><script src="facilities.js?v=2026-12-31.1225"></script><script src="rosters.js?v=2026-12-31.1225"></script><script src="card.js?v=2026-12-31.1225"></script><script src="inbox.js?v=2026-12-31.1225"></script><script src="pages.js?v=2026-12-31.1225"></script><script src="xlsx.js?v=2026-12-31.1225"></script><script src="faces.js?v=2026-12-31.1225"></script><script src="settings.js?v=2026-12-31.1225"></script><script src="ratings.js?v=2026-12-31.1225"></script><script src="results.js?v=2026-12-31.1225"></script><script src="setup.js?v=2026-12-31.1225"></script><script src="staff.js?v=2026-12-31.1225"></script><script src="sponsors.js?v=2026-12-31.1225"></script><script src="overview.js?v=2026-12-31.1225"></script><script src="scouting.js?v=2026-12-31.1225"></script><script src="hall.js?v=2026-12-31.1225"></script><script src="contracts.js?v=2026-12-31.1225"></script><script src="deals.js?v=2026-12-31.1225"></script><script src="goals.js?v=2026-12-31.1225"></script><script src="staffdeals.js?v=2026-12-31.1225"></script><script src="replay.js?v=2026-12-31.1225"></script><script src="training.js?v=2026-12-31.1225"></script>
-<script src="health.js?v=2026-12-31.1225"></script>
-<script src="news.js?v=2026-12-31.1225"></script>
-<script src="timing.js?v=2026-12-31.1225"></script>
-<script src="sidematch.js?v=2026-12-31.1225"></script>
-<script src="injury.js?v=2026-12-31.1225"></script>
-<script src="precontract.js?v=2026-12-31.1225"></script>
-<script src="club.js?v=2026-12-31.1225"></script>
-<script src="i18n.js?v=2026-12-31.1225"></script>
-<script src="update.js?v=2026-12-31.1225"></script>
+<script src="engine.js?v=2026-12-31.1427"></script>
+<script src="celebrate.js?v=2026-12-31.1427"></script>
+<script src="view3d.js?v=2026-12-31.1427"></script>
+<script src="figures.js?v=2026-12-31.1427"></script>
+<script src="arena.js?v=2026-12-31.1427"></script>
+<script src="crest.js?v=2026-12-31.1427"></script><script src="teams.js?v=2026-12-31.1427"></script><script src="halls.js?v=2026-12-31.1427"></script><script src="hall3d.js?v=2026-12-31.1427"></script>
+<script src="squad.js?v=2026-12-31.1427"></script>
+<script src="tactics.js?v=2026-12-31.1427"></script>
+<script src="special.js?v=2026-12-31.1427"></script>
+<script src="kitfonts.js?v=2026-12-31.1427"></script><script src="matchkit.js?v=2026-12-31.1427"></script>
+<script src="numbers.js?v=2026-12-31.1427"></script>
+<script src="youth.js?v=2026-12-31.1427"></script>
+<script src="juniors.js?v=2026-12-31.1427"></script><script src="jrlower.js?v=2026-12-31.1427"></script>
+<script src="yside.js?v=2026-12-31.1427"></script>
+<script src="league.js?v=2026-12-31.1427"></script>
+<script src="playoffs.js?v=2026-12-31.1427"></script>
+<script src="cup.js?v=2026-12-31.1427"></script>
+<script src="bracket.js?v=2026-12-31.1427"></script>
+<script src="finance.js?v=2026-12-31.1427"></script><script src="market.js?v=2026-12-31.1427"></script><script src="negotiate.js?v=2026-12-31.1427"></script><script src="facilities.js?v=2026-12-31.1427"></script><script src="rosters.js?v=2026-12-31.1427"></script><script src="card.js?v=2026-12-31.1427"></script><script src="inbox.js?v=2026-12-31.1427"></script><script src="pages.js?v=2026-12-31.1427"></script><script src="xlsx.js?v=2026-12-31.1427"></script><script src="faces.js?v=2026-12-31.1427"></script><script src="settings.js?v=2026-12-31.1427"></script><script src="ratings.js?v=2026-12-31.1427"></script><script src="results.js?v=2026-12-31.1427"></script><script src="setup.js?v=2026-12-31.1427"></script><script src="staff.js?v=2026-12-31.1427"></script><script src="sponsors.js?v=2026-12-31.1427"></script><script src="overview.js?v=2026-12-31.1427"></script><script src="scouting.js?v=2026-12-31.1427"></script><script src="hall.js?v=2026-12-31.1427"></script><script src="contracts.js?v=2026-12-31.1427"></script><script src="deals.js?v=2026-12-31.1427"></script><script src="goals.js?v=2026-12-31.1427"></script><script src="staffdeals.js?v=2026-12-31.1427"></script><script src="replay.js?v=2026-12-31.1427"></script><script src="training.js?v=2026-12-31.1427"></script>
+<script src="health.js?v=2026-12-31.1427"></script>
+<script src="news.js?v=2026-12-31.1427"></script>
+<script src="timing.js?v=2026-12-31.1427"></script>
+<script src="sidematch.js?v=2026-12-31.1427"></script>
+<script src="injury.js?v=2026-12-31.1427"></script>
+<script src="precontract.js?v=2026-12-31.1427"></script>
+<script src="club.js?v=2026-12-31.1427"></script>
+<script src="i18n.js?v=2026-12-31.1427"></script>
+<script src="update.js?v=2026-12-31.1427"></script>
 </body>
 </html>

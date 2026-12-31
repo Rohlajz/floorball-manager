@@ -71,7 +71,7 @@ function releaseExpired(){
 }
 // new terms for your own player: no fee, starts next season
 function startRenew(id){
- const p=ownPlayer(id);if(!p||p.loan||p.pre||teamOf(p)==='youth'||brokenOff(id))return;
+ const p=ownPlayer(id);if(!p||p.loan||p.pre||teamOf(p)==='youth'||isYSide(teamOf(p))||brokenOff(id))return;
  const b=bidFor(id),had=b&&(b.ask||b);
  card=null;talk={kind:'renew',id,wage:had?had.pay:wage(p),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }

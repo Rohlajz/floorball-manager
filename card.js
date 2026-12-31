@@ -128,9 +128,9 @@ function picksBlock(p,mine){
 let cardTab='overall',cardPop=null; // the small window open over the card
 // your players: first team, B team and youth
 const reservePlayers=()=>myResIds().flatMap(i=>G.clubs[i].players);
-const myPlayers=()=>[...G.squad,...reservePlayers(),...G.clubs[0].youth];
+const myPlayers=()=>[...G.squad,...reservePlayers(),...myJuniors()];
 const ownPlayer=id=>myPlayers().find(p=>p.id===id);
-const teamOf=p=>G.squad.includes(p)?'first':reservePlayers().includes(p)?RES.find(k=>teamList(k).includes(p)):G.clubs[0].youth.includes(p)?'youth':'';
+const teamOf=p=>G.squad.includes(p)?'first':reservePlayers().includes(p)?RES.find(k=>teamList(k).includes(p)):G.clubs[0].youth.includes(p)?'youth':yKindOf(p)||'';
 // every team keeps enough players to play
 function canLeave(p){
  const team=teamOf(p);if(!team||p.loan)return false;
@@ -149,6 +149,7 @@ function cardButtons(p){
  const button=(label,attr,can=true,cls='')=>`<button class="${cls}" ${can?attr:'disabled'}>${label}</button>`;
  const bar=(renew,offers,loan,move,release,notes,send='')=>`<div class="cfoot">${notes.filter(Boolean).map(n=>`<small>${n}</small>`).join('')}<div class="cbtns">${renew}${send}${offers}${loan}${move}${release}</div></div>`;
  const team=teamOf(p);
+ if(isYSide(team))return bar('','','','','',['Move, promote or release him on the Youth Team page.','Youth players have no contract to renew.']);
  if(team&&!p.loan){
   const can=canLeave(p),talks=brokenOff(p.id),youth=team==='youth';
   const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':''].filter(Boolean).join(' · ');
@@ -206,7 +207,7 @@ function cmpList(){
  if(cmp.from==='youth')return G.clubs[0].youth;
  return G.clubs[cmp.club]?.players||[];
 }
-const teamName=p=>{const t=teamOf(p);if(t)return t==='youth'?`${G.clubs[0].name} youth`:G.clubs[t==='first'?0:resIndex(t)].name;
+const teamName=p=>{const t=teamOf(p);if(t)return t==='youth'||isYSide(t)?`${G.clubs[0].name} youth`:G.clubs[t==='first'?0:resIndex(t)].name;
  const c=G.clubs.find((c,i)=>i&&(c.players?.includes(p)||c.youth?.includes(p)));return c?c.name+(c.youth?.includes(p)?' youth':''):'Free agent';};
 const teamBadge=p=>{const n=teamName(p);return n==='Free agent'?n:`${crest(n.replace(/ youth$/,''),16)}${n}`;};
 // the card's own player in yellow, the one he is measured against in blue
@@ -315,7 +316,7 @@ function cardAction(kind){
 }
 const CARD_TABS=[['overall','Overall'],['progress','Progress'],['career','Career']];
 function contractText(p,listed){
- if(G.clubs[0].youth.includes(p))return'Youth player, no contract';
+ if(myJuniors().includes(p))return'Youth player, no contract';
  if(listed&&listed.club===null||(G.market||[]).includes(p))return'No contract';
  const end=contractEnd(p),left=end-seasonYear(),ours=preSigned().some(x=>x.id===p.id);
  if(ours)return`Until ${end} <small>joins us next season</small>`;

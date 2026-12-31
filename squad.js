@@ -85,7 +85,8 @@ function lineCard(label,slot,team){
  }
 function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
- let h='<div class="card lines">';
+ capMain();
+ let h='<div class="card lines">'+guestLine(starters(),'main');
  for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
  return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
 }
@@ -96,7 +97,8 @@ function rotateKeepers(){
 }
 // choosing a player who already has a place swaps the two
 function setSlot(slot,id){
- const from=G.lineup.indexOf(id);
+ const from=G.lineup.indexOf(id),pool=teamPool('main'),find=id=>pool.find(p=>p.id===id);
+ if(id&&from<0&&isGuest(find(id),'main')&&!isGuest(find(G.lineup[slot]),'main')&&guestCount(G.lineup.map(find),'main',find(id).gk)>=guestMax(find(id).gk)){guestRefused=true;return;}
  if(id&&from>=0)G.lineup[from]=G.lineup[slot];
  G.lineup[slot]=id;
 }
@@ -146,7 +148,7 @@ if(document.addEventListener){
   // a finger on a name scrolls the page; the dotted grip drags
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();
-  const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth,...RES.flatMap(teamList)].find(q=>q.id===+from.dataset.drag);
+  const number=from.classList.contains('shirt'),p=[...G.squad,...myJuniors(),...RES.flatMap(teamList)].find(q=>q.id===+from.dataset.drag);
   if(p)drag={p,number,id:e.pointerId,box:from.closest('#plans .window'),sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
  });
  document.addEventListener('pointermove',e=>{

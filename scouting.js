@@ -28,7 +28,7 @@ function scoutFind(role,job){
  G.clubs.forEach((c,i)=>{
   const tier=i&&divOf(c.div).tier;
   if(!i||myResIds().includes(i)&&!youth||!youth&&tooHigh(i)||(job.league!=='all'?String(tier)!==job.league:tier<mine-Math.floor(q/2)))return;
-  for(const p of(youth?c.youth:c.players)||[]){
+  for(const p of(youth?jrlOwnSide(G.clubs.indexOf(c))?[]:c.youth:c.players)||[]){
    if(own.has(p.id)||seen.has(p.id)||(!youth&&(p.age<18||rating(p)>cap))||(job.pos!=='all'&&(job.pos==='GK'?!p.gk:p.pos!==job.pos))||(wanted&&!wanted(p)))continue;
    list.push({p,club:i,score:(kind?kind.score(p):rating(p)+p.pot)+Math.random()*(70-q*12)+(tier!==mine?q*2:0)});
   }

@@ -49,7 +49,7 @@ const TRAIN_SORTS={pos:{of:p=>POSITION_ORDER.indexOf(p.pos),first:1},rating:{of:
 function sortTraining(key){trainSort={key,dir:trainSort.key===key?-trainSort.dir:TRAIN_SORTS[key].first};}
 function trainingPlayers(){
  const{key,dir}=trainSort,of=TRAIN_SORTS[key].of;
- const list=[...G.squad,...RES.flatMap(teamList),...teamList('youth')].sort((a,b)=>(of(a)-of(b))*dir||rating(b)-rating(a));
+ const list=[...G.squad,...RES.flatMap(teamList),...teamList('youth'),...YSIDES.flatMap(teamList)].sort((a,b)=>(of(a)-of(b))*dir||rating(b)-rating(a));
  const head=(k,title)=>`<th aria-sort="${k===key?(dir>0?'ascending':'descending'):'none'}"><button class="trainhead ${k===key?'on':''}" data-trainsort="${k}"><span>${title}</span><i aria-hidden="true">${k===key?(dir>0?'▲':'▼'):''}</i></button></th>`;
  return`<div class="card scroll"><h2>Players <small>${list.length}</small></h2><table class="trainlist"><tr><th class="left">Player</th>${head('pos','Position')}${head('rating','Rating')}${head('age','Age')}${head('fit','Fitness')}</tr>${list.map(p=>`<tr><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button></td><td>${p.pos}</td><td><b class="${grade(rating(p))}">${rating(p)}</b></td><td>${p.age}</td><td>${fitBar(p.fit??100)}<small>${p.fit??100}%</small></td></tr>`).join('')}</table></div>`;
 }

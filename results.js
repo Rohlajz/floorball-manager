@@ -19,6 +19,30 @@ const RESULTS={
 };
 // Lower leagues: 2026/27 tables on ceskyflorbal.cz, [games, points]
 const NOW={
+// Regional and district leagues: 2026/27 tables on ceskyflorbal.cz, read 31 December 2026;
+// the last few tables came as screenshots.
+ L5A:{'FBC Nýřany':[10,21],'FBC Rokycany':[11,21],'T.J. Sokol Koterov':[10,19],'ATT Gorily Plzeň B':[11,18],'FBŠ Slavia Plzeň B':[10,15],'Florbal Tachov':[11,13],'FbC Plzeň B':[10,10],'SK Jiskra Domažlice':[11,9]},
+ L5B:{'Florbal Ústí B':[12,33],'ASK Lovosice - LFP':[10,24],'Florbal BK Real Roudnice':[12,22],'TJ Lokomotiva Louny':[10,22],'FBC Vipers Most':[12,20],'FD Teplice B':[12,16],'GMS Florbal Chomutov B':[10,15],'Sportklub Florbal Most':[10,12],'Florbal Jirkov':[12,12],'FBC DDM Kati Kadaň B':[10,4],'FbC Jazzmani Žatec Legendy':[10,0]},
+ L5C:{'FBC Panthers Liberec B':[10,30],'Florbal Jablonec B':[10,20],'SC Podještědí Č. Dub':[10,15],'T.K.S. TJ Turnov B':[10,15],'USK Slavia Liberec':[10,12],'FBK Gladiators Česká Lípa-Mimoň':[10,11],'FBC Liberec B':[10,2]}, // from the user's screenshot
+ L5D:{'Florbalová akademie MB':[14,37],'Panthers Praha Boys':[12,30],'Florbal Neratovice':[14,29],'Wizards Praha 10 B':[12,28],'Tatran Střešovice B':[14,24],'FAT PIPE Traverza':[12,23],'ACEMA Sparta Praha B':[12,22],'AMIX Florbal MB U23 B':[12,19],'TJ Sokol Dobříš':[14,12],'SK Alien Nation Černošice':[12,11],'TJ Sokol Královské Vinohrady C':[14,9],'SK Dvojka Praha':[12,6],'SSK Future':[14,2]},
+ L5E:{'BA Sokoli Pardubice B':[8,24],'FbK TJ AVJ Svitavy':[8,21],'FBK Kobra Tatran Hostinné':[10,18],'Orel Rtyně v Podkrkonoší B':[10,18],'FbC Sokol Předměřice n/L':[10,17],'Klub SPV Slovan Pardubice':[10,16],'FBŠ Všestary B':[8,12],'Orel Přelouč':[8,9],'TJ Jablonné nad Orlicí':[10,8],'TJ Sokol Dvůr Králové B':[8,4],'FbC Skuteč':[10,3]},
+ L5F:{'FBK Abus Gastro Rančířov':[10,25],'Spartak Pelhřimov B':[10,22],'SK Rytíři MB':[10,22],'Snipers Třebíč':[10,21],'ASK Bystřice n.P.':[12,21],'PSKC Okříšky':[10,14],'Andone SK Jihlava':[9,11],'Pacovští Honzíci':[9,11],'Hippos Žďár nad Sázavou B':[12,6],'Florbal Erupting Dragons B':[12,3]},
+ L5G:{'1. FbK Tábor':[12,30],'FbC Lišky Písek B':[12,29],'SK Meťák České Budějovice':[12,23],'TJ Sokol Chýnov':[14,22],'FBC Spartak Kaplice':[12,18],'FBC Strakonice B':[12,18],'FBC Došwich Milevsko B':[12,16],'FBC Santos Jiskra Třeboň':[14,15],'FBC Štíři České Budějovice B':[14,13],'Florbal Jindřichův Hradec B':[12,13],'FBC Dynamo Strakonice':[14,13]}, // from the user's screenshot
+ L5H:{'TROOPERS C':[8,22],'Hattrick Brno B':[10,18],'VSK VUT Skurut Hai Brno':[8,15],'Hornets Brno B':[7,14],'Aligators Sokol Bučovice B':[9,13],'FBC Sokol Ivanovice na Hané':[10,13],'Bulldogs Brno B':[6,11],'Panthers Otrokovice B':[10,11],'FBC Destila Slavkov':[10,11],'Zlín Lions B':[10,9],'SVČ Luhačovice':[8,7]},
+ L5I:{'FA SXMRLD Prostějov':[10,25],'FBC Přerov U23 B':[10,22],'TJ Slovan Havířov':[8,20],'FBC Cannibals Lipník':[8,14],'FbC KOVO KM Frýdek-Místek':[10,14],'SK K2 Prostějov':[10,13],'TJ Sokol Šenov':[8,12],'FBK Jeseník':[10,12],'Saros Olomouc':[8,11],'S.K. P.E.M.A. Opava':[8,4],'Torpedo Havířov B':[10,3]},
+ L6A:{'Florbal Sokolov':[10,28],'SPORT CLUB Klatovy':[12,27],'FBC Rokycany B':[10,24],'Florbal Tachov B':[10,20],'ATT Gorily Plzeň C':[10,19],'SK Jiskra Domažlice B':[10,18],'SC Florbal Cheb B':[11,17],'FBŠ Slavia Plzeň Nedělní Řezané':[11,14],'DDM Stod':[12,13],'FBC Nýřany B':[12,13],'T.J. Sokol Sušice':[10,7],'SPORT CLUB Klatovy B':[12,4],'SVKI Plzeň':[12,1]},
+ L6B:{'Florbal Jablonec C':[8,21],'FBC Panthers Liberec C':[10,17],'FBC Bestie Česká Lípa C':[8,15],'FBC Šluknovsko Česká Lípa D':[8,13],'Vlci SFbK Frýdlant':[6,12],'SCC Semily':[10,12],'T.K.S. Sokol Koberovy B':[8,11],'USK Slavia Liberec B':[8,10],'FBC Novoborsko Česká Lípa E':[8,6],'SC Podještědí Č. Dub B':[6,3]},
+ L6C:{'TJ Lokomotiva Louny B':[12,35],'ASK Lovosice - LFP B':[12,30],'Florbal Děčín B':[12,19],'FD Teplice C':[12,15],'Sportklub Florbal Most B':[12,15],'FBC Vipers Most B':[12,14],'Florbal BK Real Roudnice B':[12,14],'Mocní Tuleni Podbořany B':[12,11],'FbK Prty':[12,9]},
+ L6D:{'Prague Tigers':[14,38],'TBC Engineers Horoměřice':[14,28],'FBC Draci Říčany B':[12,26],'Florbal TJ Kobylisy B':[14,25],'ACEMA Sparta Praha C':[12,22],'FBC VHST Kutná Hora B':[14,22],'Tatran Střešovice C':[12,22],'VSK MFF UK Praha':[12,20],'Las Plantas':[14,13],'Lhokamo Praha':[12,12],'FT Sokol Praha-Břevnov':[12,11],'Sokol Benátky n/J':[14,8],'Medojedi Sedlčany':[12,5]},
+ L6E:{'Black Angels Benfika':[12,24],'FbC Red Dragons Hořovice':[12,23],'Blue Horses Stochov':[12,23],'Wizards Praha 10 C':[12,19],'Panthers Praha C-POWER':[12,19],'FAT PIPE Traverza B youngstars':[12,19],'IBK Kubánský Klan':[10,17],'FbŠ Florbal Bohemians B':[10,16],'Floorball Club Falcon BU21':[10,16],'FBK Vosy Praha':[12,12],'Kanonýři Kladno B':[10,10],'Lev Lysá':[10,9],'Sokol Rudná B':[10,9]}, // from the user's screenshot
+ L6F:{'FbC Sokol Chlumec nad Cidlinou':[8,24],'FBK Jičín B':[10,22],'Florbal Hradec Králové B':[12,22],'TJ Sokol Jaroměř B':[8,20],'Špindl Ubals TJ Spartak Vrchlabí':[8,16],'FBK Draci Hořice':[10,11],'FBC Trutnov Šelma B':[10,9],'Sokol Nová Paka':[10,9],'FBC KAMAT Dobruška B':[10,9],'FbK Kostelec nad Orlicí':[10,2]},
+ L6G:{'San Piego Excellent':[10,24],'FbC Titáni USK Pardubice':[10,19],'FBC Letohrad B':[10,16],'1. FBC Polička':[10,16],'HAGA Pardubice B':[10,14],'FTC Vysoké Mýto C':[10,11],'FbK Orlicko-Třebovsko B':[10,11],'FBK Piráti Sokol Chrudim':[10,9]},
+ L6H:{'FBC Rytíři':[12,31],'TJ Šumavan Vimperk':[12,31],'FBC Sokol Vodňany':[12,22],'AK-CB Florbal Šindlovy Dvory':[10,22],'FA České Budějovice B':[12,22],'1. FbK Tábor B':[10,19],'FBC Došwich Milevsko C':[14,16],'FA České Budějovice C':[10,15],'FBC Štíři České Budějovice C':[10,13],'FBC Spartak Kaplice B':[10,9],'T.J. Sokol Lišov':[14,9],'Banes Florbal Soběslav B':[10,9],'TJ Netolice 1892 Rafani':[10,1]},
+ L6I:{'Florbal Telč':[12,27],'ASK Bystřice n.P. B':[12,22],'SK Juvenis Přibyslav':[12,21],'TJ Centropen Dačice B':[11,20],'Snipers Třebíč B':[12,14],'Sklo Bohemia Světlá n/S':[12,13],'FBC Salamandra':[11,12],'Orel Kněžice':[12,12]},
+ L6J:{'K1 Florbal Židenice Galaxy':[12,35],'Shooters Beta Brno':[12,25],'Orel Dolní Bojanovice + Břeclav':[12,24],'Hornets Brno C':[10,18],'Florbal Kuřim':[10,18],'FbC Panthers Pohořelice':[12,14],'TROOPERS Delta':[10,13],'Aligators F.A.T.R. Dubňany C':[10,12],'Sokol Brno I Gullivers B':[10,12],'TJ Sokol Letovice':[12,9],'VSK VUT Brno - SHM Újezd u Brna B':[10,0]},
+ L6K:{'FBK Spartak Hluk B':[10,29],'Zlín Lions C':[8,21],'Florbal Holešov':[10,19],'SFK Kozel Počenice':[10,17],'FBK URUZ Valašské Meziříčí':[10,15],'FBK Spartak Hluk U23 C':[12,12],'FbC Orel Uherský Brod':[8,9],'SFK Kozel Počenice B':[10,9],'FBC Slovácko':[10,7],'FBC Slušovice':[8,6]},
+ L6L:{'Paskov Saurians':[10,19],'FBC Letka B':[10,19],'FBC Vikings Kopřivnice B':[8,17],'FurtFit FBC Pirates Ostrava':[8,16],'FBC Intevo Třinec B':[6,15],'1. FBK Eagles Orlová B':[8,14],'1. FBK Sršni Rožnov B':[8,12],'FBC Tigers Poruba':[6,11],'FBC Bazinga Ostrava':[10,8],'SK Domaslavice':[8,3],'TJ Slovan Havířov B':[8,1]},
+ L6M:{'Asper Šumperk B':[10,23],'FBC Mohelnice B':[8,20],'FBC TJ Tatran Litovel':[10,18],'FBC Droždín':[10,16],'FA SXMRLD Prostějov B':[8,12],'FBS Olomouc B':[8,11],'SK K2 Dim Mak Prostějov B':[8,11],'FBC Hranice B':[8,10],'FBC Playmakers Prostějov':[10,10],'FBC Falcons Šternberk B':[10,4]},
  L2:{'TJ Sokol Královské Vinohrady':[18,38],'FBŠ Slavia Plzeň':[18,34],'ASK Orka Stará Boleslav':[18,33],'Torpedo Havířov':[18,33],'FBC Vikings Kopřivnice':[18,30],'Wizards Praha 10':[17,29],'BUTCHIS':[17,28],'Zlín Lions':[18,25],'FBS Olomouc':[18,24],'BLACK ANGELS':[18,23],'Asper Šumperk':[18,20],'Florbal Respect Hradec Králové':[18,20],'Panthers Otrokovice':[18,20],'TJ Znojmo':[18,18]},
  L3W:{'Florbal TJ Kobylisy':[15,33],'GMS Florbal Chomutov':[15,31],'Florbal Děčín':[15,26],'Panthers Praha':[15,26],'FBC Došwich Milevsko':[15,25],'FBC Draci Říčany':[15,24],'FAT PIPE Start98':[15,24],'FbC Lišky Písek':[15,21],'FBC VHST Kutná Hora':[15,17],'Kralupy Wolves':[15,16],'ATT Gorily Plzeň':[15,14],'Floorball Club Falcon':[15,13]},
  L3E:{'Sokol Brno I Gullivers':[15,40],'FBC Přerov':[15,32],'Florbal Primátor Náchod':[15,28],'Spartak Pelhřimov':[15,28],'FTC Vysoké Mýto':[15,27],'FBC Intevo Třinec':[15,24],'TROOPERS':[15,18],'Florbal Litomyšl':[15,17],'FBC Letka':[15,15],'Hornets Brno':[15,15],'1. FBK Eagles Orlová':[15,14],'FBK Spartak Hluk':[15,12]},
@@ -31,6 +55,14 @@ const NOW={
 // 2025/26 1. liga (Czech Wikipedia), for clubs still in it. A season one level
 // higher or lower counts for 1.2 points a game more or less.
 const LAST2={'ASK Orka Stará Boleslav':56/26,'TJ Znojmo':47/26,'FBC Vikings Kopřivnice':45/26,'BUTCHIS':42/26,'Torpedo Havířov':42/26,'FBS Olomouc':41/26,'FBŠ Slavia Plzeň':40/26,'Florbal Respect Hradec Králové':37/26,'Asper Šumperk':33/26,'TJ Sokol Královské Vinohrady':15/26+1.2};
+// 2025/26, [league level then, games, points]. Národní east: the final table on a club website. National
+// west: only the final order is known (Czech Wikipedia), so each place takes the points of the same place
+// in the east. Clubs relegated from the 1. liga: ceskyflorbal.cz.
+const PREV=Object.fromEntries([
+ ...['Zlín Lions','Florbal Primátor Náchod','FBC Intevo Třinec','TROOPERS','Spartak Pelhřimov','FBC Přerov','Florbal Litomyšl','Hornets Brno','FBC Letka','TJ Sokol Jaroměř','Z.F.K. Petrovice','FBK Atlas Blansko',
+  'Wizards Praha 10','BLACK ANGELS','Panthers Praha','FBC Draci Říčany','Florbal Děčín','FBC VHST Kutná Hora','ATT Gorily Plzeň','Floorball Club Falcon','Florbal TJ Kobylisy','FAT PIPE Start98','T.B.C. Králův Dvůr','FBC Štíři České Budějovice']
+  .map((name,i)=>[name,[3,22,[59,52,49,39,36,32,29,28,27,19,17,9][i%12]]]),
+ ['Sokol Brno I Gullivers',[2,26,29]],['GMS Florbal Chomutov',[2,26,24]],['FbC Lišky Písek',[2,26,21]]]);
 // points per game, this season counting for 60%, turned into an average player rating
 function resultLevel(name,div){
  const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),ppg=([games,points])=>points/games;
@@ -40,13 +72,15 @@ function resultLevel(name,div){
   return Math.round((last===null?ppg(r.now):.4*last+.6*ppg(r.now))/3*22+62);
  }
  if(!NOW[div]||!has(NOW[div],name))return null;
- const now=ppg(NOW[div][name]),last=div==='L2'&&has(LAST2,name)?LAST2[name]:null;
+ const now=ppg(NOW[div][name]),tier=divOf(div).tier,prev=has(PREV,name)&&PREV[name];
+ const last=div==='L2'&&has(LAST2,name)?LAST2[name]:prev?prev[2]/prev[1]+1.2*(tier-prev[0]):null;
  return Math.round(LEVEL[divOf(div).tier]+((last===null?now:.4*last+.6*now)-1.5)*7);
 }
 // moves each squad so that its average rating matches the club's results
-function applyResults(){
- G.byResults=2;
+function applyResults(only){
+ G.byResults=3;
  G.clubs.forEach((c,i)=>{
+  if(only&&(!i||myResIds().includes(i)||!only.includes(divOf(c.div).tier)&&!only.includes(c.div)))return;
   const level=c.own?null:resultLevel(c.name,c.div);if(level===null)return;
   if(i){c.level=level;c.form=level-LEVEL[divOf(c.div).tier];}
   // Superliga squads are real people; lower leagues are made-up players

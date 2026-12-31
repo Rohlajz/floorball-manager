@@ -182,6 +182,8 @@ const KITS={'Tatran Střešovice':{home:['#cf1420','#111111'],away:['#fbfbfb','#
  '1. SC Vítkovice':{home:['#14248c','#ffffff'],away:['#dcf51e','#141a3c'],goalie:['#121318','#2a9be8'],
   art:{Home:{shorts:'#0e1652',trim:()=>sidePanels('#ffffff')},Away:{shorts:'#dcf51e',trim:()=>sidePanels('#141a3c')}}}};
 function kitsOf(name){
+ // a junior side with a name of its own wears its club's colours
+ if(typeof JRL_MAIN!=='undefined')name=JRL_MAIN[name]||name;
  const known=KITS[name],[a,b]=hallColours(name);
  const home=known?known.home:[a,b],away=known?known.away:['#ffffff',a];
  // the goalkeeper has to stand out from both
@@ -266,12 +268,45 @@ function kitPlayer(list,keeper,name){
  // Tatran's goalie kit is Kříž's, as in the photo, while he is at the club
  return keeper&&name==='Tatran Střešovice'&&fit.find(p=>p.name.endsWith(' Kříž'))||fit[0];
 }
+// The kits the game draws itself: one of six cuts for each club, the same one home and away, in
+// the manner of the real shirts, with no sponsors on them.
+let kitClips=0;
+function kitDesign(name,label,body,trim,back){
+ const goalie=label==='Goalie',style=nameHash(name)%6,neck=back?KIT_BACK:KIT_NECK;
+ const accent=kitNear(body,trim)?inkOn(body):trim,pale=inkOn(body)==='#fff'?'#fff':'#000';
+ const mirror=d=>`<g transform="translate(100 0) scale(-1 1)">${d}</g>`,both=d=>d+mirror(d);
+ const collar=kitLine(`M63 6${neck}`,accent,3.2);
+ let under='',over='';
+ if(goalie){
+  // keepers: coloured sleeves or a band round each, both with a coloured yoke
+  if(style%2)under=both(kitFill('M17 13 4 86l14 3 7-49-1-30Z',accent))+both(kitFill('M20 11 37 6l-7 22Z',trim));
+  else under=both(kitLine('M6 42l17 3',accent,2.6))+kitFill('M34 8Q50 22 66 8L63 6Q50 16 37 6Z',accent);
+ }else if(style===0){// arrows down the shoulders
+  under=both([0,1,2,3,4].map(i=>kitLine(`M${32-i*5.8} ${8+i*5.4}l-.4 5.4-5.2-.6`,accent,1.9)).join(''));
+ }else if(style===1){// fine waves all over, the shoulders in the second colour
+  under=[...Array(13)].map((_,i)=>`<path d="M0 ${30+i*6.4}q6-4 12 0${'t12 0'.repeat(8)}" fill="none" stroke="${pale}" stroke-width=".8" opacity=".22"/>`).join('')
+   +both(kitFill('M0 0H40L24 26 0 46Z',accent));
+ }else if(style===2){// a field of triangles
+  const tri=[];for(let r=0;r<7;r++)for(let c=0;c<9;c++){const x=c*13-6,y=r*17,o=((r*5+c*3+style)%5)*.055;
+   tri.push(`<path d="M${x} ${y}h13l-6.5 17Z" fill="#fff" opacity="${o.toFixed(3)}"/><path d="M${x+6.5} ${y+17}l6.5-17 6.5 17Z" fill="#000" opacity="${(.24-o).toFixed(3)}"/>`);}
+  under=tri.join('');
+ }else if(style===3){// raglan sleeves
+  under=both(kitFill('M37 6 17 13 3 40l15 8 5-10Q26 20 37 6Z',accent));
+ }else if(style===4){// a skyline along the hem
+  under=kitFill('M10 120V98h9v-8l3-9 3 9v12h8v-7l5-6 5 6v4h6V84l2-8 2 8v15h7v-5h9v8h5V82l3-7 3 7v16h12v22Z',accent==='#fff'?'#e8ebf2':'#111')
+   +kitFill('M30 0 8 100h22ZM70 0l22 100H70Z','rgba(255,255,255,.08)');
+ }else{// broad side panels and sleeve ends
+  over=sidePanels(accent);
+ }
+ const id=`kc${++kitClips}-${nameHash(name+label+back).toString(36)}`;
+ return{clip:id,under,over:over+collar};
+}
 function kitSvg(name,label,[body,trim],art,player,back){
  const tatran=name==='Tatran Střešovice';
- const goalie=label==='Goalie',[main,hall,local1,local2]=kitSponsors(name);
+ const goalie=label==='Goalie';
  const shape=(goalie?GOALIE_SHIRT:KIT_SHIRT).replace(KIT_NECK,back?KIT_BACK:KIT_NECK),neck=back?KIT_BACK:KIT_NECK;
- const legs=goalie?GOALIE_PANTS:KIT_SHORTS,lower=art?.shorts||(goalie?body:trim);
- const ink=inkOn(body),low=inkOn(lower),edge=d=>kitLine(d,'#aab2c2',.8);
+ const legs=goalie?GOALIE_PANTS:KIT_SHORTS,lower=art?.shorts||(goalie||(nameHash(name)>>3)%2?body:'#141418');
+ const ink=inkOn(body),low=inkOn(lower),edge=d=>kitLine(d,'#aab2c2',.8),design=art?null:kitDesign(name,label,body,trim,back);
  const lines=(rows,width)=>rows.map(([t,y,size])=>kitMark(t,50,y,size,width,ink,800)).join('');
  // his number from the squad numbers
  const num=player?.num||(goalie?1:10);
@@ -282,14 +317,38 @@ function kitSvg(name,label,[body,trim],art,player,back){
  }else{
   const own=tatran?TATRAN_NAMES[label]:null;
   print=kitText(String(num),37,32,8,11,ink)+kitBadge(name,56,23)+(own?lines(own.shirt,41)+own.shorts.map(([t,x,y])=>kitMark(t,x,y,5,22,low,800)).join('')
-   :`${kitLines(main,50,50,9,41,ink,900)}${kitText(hall,50,74,7,38,ink)}${kitText(local1,50,86,6,34,ink,700)}${kitText(local2,50,97,6,34,ink,700)}`);
+   :'');
  }
- return`<svg class="kit" viewBox="0 0 100 186" aria-hidden="true">${kitFill(legs,lower)}${goalie?'':art?.hem?art.hem():''}${edge(legs)}${kitFill(shape,body)}${art?art.trim(neck,back):(goalie?'':sidePanels(trim))+kitLine(`M63 6${neck}`,trim,3.2)}
+ // badges on the shorts, as on the real ones
+ const small=!art&&!back?`<g transform="translate(29 143) scale(.62)">${kitBadge(name,0,0)}</g>`:'';
+ return`<svg class="kit" viewBox="0 0 100 186" aria-hidden="true">${kitFill(legs,lower)}${goalie?'':art?.hem?art.hem():''}${edge(legs)}${small}${kitFill(shape,body)}${design?`<clipPath id="${design.clip}"><path d="${shape}"/></clipPath><g clip-path="url(#${design.clip})">${design.under}</g>${design.over}`:art.trim(neck,back)}
  ${print}${edge(shape)}</svg>`;
 }
 
 // Website copy only: pictures in kits/<league>/<team>/ replace the drawn kit.
-const KIT_FOLDERS={'1-liga':'ask-orka-stara-boleslav asper-sumperk black-angels butchis fbc-vikings-koprivnice fbs-olomouc fbs-slavia-plzen florbal-respect-hradec-kralove panthers-otrokovice tj-sokol-kralovske-vinohrady tj-znojmo torpedo-havirov wizards-praha-10 zlin-lions',
+const KIT_FOLDERS={'regionalni-liga-muzu-skupina-1':'att-gorily-plzen-b fbc-nyrany fbc-plzen-b fbc-rokycany fbs-slavia-plzen-b florbal-tachov sk-jiskra-domazlice t-j-sokol-koterov',
+ 'regionalni-liga-muzu-skupina-2-a':'ask-lovosice-lfp fbc-ddm-kati-kadan-b fbc-jazzmani-zatec-legendy fbc-vipers-most fd-teplice-b florbal-bk-real-roudnice florbal-jirkov florbal-usti-b gms-florbal-chomutov-b sportklub-florbal-most tj-lokomotiva-louny',
+ 'regionalni-liga-muzu-skupina-2-b':'fbc-liberec-b fbc-panthers-liberec-b fbk-gladiators-ceska-lipa-mimon florbal-jablonec-b sc-podjestedi-c-dub t-k-s-tj-turnov-b usk-slavia-liberec',
+ 'regionalni-liga-muzu-skupina-3':'acema-sparta-praha-b amix-florbal-mb-u23-b fat-pipe-traverza florbal-neratovice florbalova-akademie-mb panthers-praha-boys sk-alien-nation-cernosice sk-dvojka-praha ssk-future tatran-stresovice-b tj-sokol-dobris tj-sokol-kralovske-vinohrady-c wizards-praha-10-b',
+ 'regionalni-liga-muzu-skupina-4':'ba-sokoli-pardubice-b fbc-skutec fbc-sokol-predmerice-n-l fbk-kobra-tatran-hostinne fbk-tj-avj-svitavy fbs-vsestary-b klub-spv-slovan-pardubice orel-prelouc orel-rtyne-v-podkrkonosi-b tj-jablonne-nad-orlici tj-sokol-dvur-kralove-b',
+ 'regionalni-liga-muzu-skupina-5-vysocina':'andone-sk-jihlava ask-bystrice-n-p fbk-abus-gastro-rancirov florbal-erupting-dragons-b hippos-zdar-nad-sazavou-b pacovsti-honzici pskc-okrisky sk-rytiri-mb snipers-trebic spartak-pelhrimov-b',
+ 'regionalni-liga-muzu-skupina-5-jizni-cechy':'1-fbk-tabor fbc-doswich-milevsko-b fbc-dynamo-strakonice fbc-lisky-pisek-b fbc-santos-jiskra-trebon fbc-spartak-kaplice fbc-stiri-ceske-budejovice-b fbc-strakonice-b florbal-jindrichuv-hradec-b sk-metak-ceske-budejovice tj-sokol-chynov',
+ 'regionalni-liga-muzu-skupina-6':'aligators-sokol-bucovice-b bulldogs-brno-b fbc-destila-slavkov fbc-sokol-ivanovice-na-hane hattrick-brno-b hornets-brno-b panthers-otrokovice-b svc-luhacovice troopers-c vsk-vut-skurut-hai-brno zlin-lions-b',
+ 'regionalni-liga-muzu-skupina-7':'fa-sxmrld-prostejov fbc-cannibals-lipnik fbc-kovo-km-frydek-mistek fbc-prerov-u23-b fbk-jesenik s-k-p-e-m-a-opava saros-olomouc sk-k2-prostejov tj-slovan-havirov tj-sokol-senov torpedo-havirov-b',
+ 'karlovarska-a-plzenska-liga-muzu':'att-gorily-plzen-c ddm-stod fbc-nyrany-b fbc-rokycany-b fbs-slavia-plzen-nedelni-rezane florbal-sokolov florbal-tachov-b sc-florbal-cheb-b sk-jiskra-domazlice-b sport-club-klatovy sport-club-klatovy-b svki-plzen t-j-sokol-susice',
+ 'liberecka-liga-muzu':'fbc-bestie-ceska-lipa-c fbc-novoborsko-ceska-lipa-e fbc-panthers-liberec-c fbc-sluknovsko-ceska-lipa-d florbal-jablonec-c sc-podjestedi-c-dub-b scc-semily t-k-s-sokol-koberovy-b usk-slavia-liberec-b vlci-sfbk-frydlant',
+ 'ustecka-liga-muzu':'ask-lovosice-lfp-b fbc-vipers-most-b fbk-prty fd-teplice-c florbal-bk-real-roudnice-b florbal-decin-b mocni-tuleni-podborany-b sportklub-florbal-most-b tj-lokomotiva-louny-b',
+ 'ph-a-sc-liga-muzu-skupina-a':'acema-sparta-praha-c fbc-draci-ricany-b fbc-vhst-kutna-hora-b florbal-tj-kobylisy-b ft-sokol-praha-brevnov las-plantas lhokamo-praha medojedi-sedlcany prague-tigers sokol-benatky-n-j tatran-stresovice-c tbc-engineers-horomerice vsk-mff-uk-praha',
+ 'ph-a-sc-liga-muzu-skupina-b':'black-angels-benfika blue-horses-stochov fat-pipe-traverza-b-youngstars fbc-red-dragons-horovice fbk-vosy-praha fbs-florbal-bohemians-b floorball-club-falcon-bu21 ibk-kubansky-klan kanonyri-kladno-b lev-lysa panthers-praha-c-power sokol-rudna-b wizards-praha-10-c',
+ 'kralovehradecka-liga-muzu':'fbc-kamat-dobruska-b fbc-sokol-chlumec-nad-cidlinou fbc-trutnov-selma-b fbk-draci-horice fbk-jicin-b fbk-kostelec-nad-orlici florbal-hradec-kralove-b sokol-nova-paka spindl-ubals-tj-spartak-vrchlabi tj-sokol-jaromer-b',
+ 'pardubicka-liga-muzu':'1-fbc-policka fbc-letohrad-b fbc-titani-usk-pardubice fbk-orlicko-trebovsko-b fbk-pirati-sokol-chrudim ftc-vysoke-myto-c haga-pardubice-b san-piego-excellent',
+ 'jihoceska-liga-muzu':'1-fbk-tabor-b ak-cb-florbal-sindlovy-dvory banes-florbal-sobeslav-b fa-ceske-budejovice-b fa-ceske-budejovice-c fbc-doswich-milevsko-c fbc-rytiri fbc-sokol-vodnany fbc-spartak-kaplice-b fbc-stiri-ceske-budejovice-c t-j-sokol-lisov tj-netolice-1892-rafani tj-sumavan-vimperk',
+ 'liga-vysociny-muzu':'ask-bystrice-n-p-b fbc-salamandra florbal-telc orel-knezice sk-juvenis-pribyslav sklo-bohemia-svetla-n-s snipers-trebic-b tj-centropen-dacice-b',
+ 'jihomoravska-liga-muzu':'aligators-f-a-t-r-dubnany-c fbc-panthers-pohorelice florbal-kurim hornets-brno-c k1-florbal-zidenice-galaxy orel-dolni-bojanovice-breclav shooters-beta-brno sokol-brno-i-gullivers-b tj-sokol-letovice troopers-delta vsk-vut-brno-shm-ujezd-u-brna-b',
+ 'zlinska-liga-muzu':'fbc-orel-uhersky-brod fbc-slovacko fbc-slusovice fbk-spartak-hluk-b fbk-spartak-hluk-u23-c fbk-uruz-valasske-mezirici florbal-holesov sfk-kozel-pocenice sfk-kozel-pocenice-b zlin-lions-c',
+ 'moravskoslezska-liga-muzu':'1-fbk-eagles-orlova-b 1-fbk-srsni-roznov-b fbc-bazinga-ostrava fbc-intevo-trinec-b fbc-letka-b fbc-tigers-poruba fbc-vikings-koprivnice-b furtfit-fbc-pirates-ostrava paskov-saurians sk-domaslavice tj-slovan-havirov-b',
+ 'olomoucka-liga-muzu':'asper-sumperk-b fa-sxmrld-prostejov-b fbc-drozdin fbc-falcons-sternberk-b fbc-hranice-b fbc-mohelnice-b fbc-playmakers-prostejov fbc-tj-tatran-litovel fbs-olomouc-b sk-k2-dim-mak-prostejov-b',
+ '1-liga':'ask-orka-stara-boleslav asper-sumperk black-angels butchis fbc-vikings-koprivnice fbs-olomouc fbs-slavia-plzen florbal-respect-hradec-kralove panthers-otrokovice tj-sokol-kralovske-vinohrady tj-znojmo torpedo-havirov wizards-praha-10 zlin-lions',
  'divize-a':'fbc-barracudas-slany fbc-ceska-lipa-b fbc-ddm-kati-kadan fbc-panthers-liberec fd-teplice florbal-jablonec mocni-tuleni-podborany sc-florbal-cheb sk-bivoj-litvinov sk-slavia-praha-florbal t-k-s-sokol-koberovy t-k-s-tj-turnov',
  'divize-b':'banes-florbal-sobeslav fa-ceske-budejovice fbc-plzen fbc-stiri-ceske-budejovice fbc-strakonice fbs-florbal-bohemians florbal-jindrichuv-hradec olymp-florbal sk-florbal-benesov sokol-rudna t-b-c-kraluv-dvur tj-centropen-dacice',
  'divize-c':'fbc-kamat-dobruska fbc-pitbulls-kolin fbc-trutnov-selma fbk-jicin fbs-vsestary florbal-primator-nachod-b haga-pardubice ibk-holice orel-rtyne-v-podkrkonosi tj-sokol-dvur-kralove tj-sokol-jaromer tj-sokol-kralovske-vinohrady-b',
@@ -311,6 +370,7 @@ function kitShipped(url){
  return Promise.all([kitMade,fetch(url,{cache:'no-cache'}).then(r=>r.arrayBuffer())]).then(([made,file])=>made[url]===byteHash(new Uint8Array(file))).catch(()=>false);
 }
 function kitBase(name,label){
+ if(typeof JRL_MAIN!=='undefined')name=JRL_MAIN[name]||name;
  const team=logoFile(name),league=Object.keys(KIT_FOLDERS).find(l=>KIT_FOLDERS[l].split(' ').includes(team))
   ||logoFile(divOf(G.clubs.find(c=>c.name===name).div).name);
  return`kits/${league}/${team}/${label.toLowerCase()}`;

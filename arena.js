@@ -257,17 +257,34 @@ function supporters(parent,seats,count,size,scale){
 // clubs whose supporters have a scarf of their own: woven in blocks, with fringes at the ends
 const SCARVES={'1. SC Vítkovice':{colour:'#1b2fb4',pale:'#eeeeea',text:'1992',file:'kits/superliga/1-sc-vitkovice/scarf.png'}};
 const scarfCloths=new Map();
-function scarfCloth(name){
- if(scarfCloths.has(name))return scarfCloths.get(name);
- const s=SCARVES[name],c=document.createElement('canvas');c.width=768;c.height=128;
- const x=c.getContext('2d');x.font='900 56px Inter,"Segoe UI",sans-serif';x.textAlign='center';x.textBaseline='middle';
+// on the website every other club has one too, in its own colours, from kits/<league>/<team>/scarf.png
+function scarfOf(name,body,trim){
+ if(SCARVES[name])return SCARVES[name];
+ if(window.claude||!location.protocol.startsWith('http')||typeof G==='undefined'||!G.clubs.some(c=>c.name===name))return null;
+ return{colour:body,pale:trim,text:name,wide:true,file:kitBase(name,'scarf')+'.png'};
+}
+// the drawn scarf: blocks in turn, with a short word in the pale ones or the club's name along the middle
+function drawScarf(x,w,h,s){
+ x.textAlign='center';x.textBaseline='middle';
  for(let i=0;i<5;i++){
-  const w=c.width/5,left=i*w;x.fillStyle=i%2?s.colour:s.pale;x.fillRect(left,0,w+1,c.height);
-  if(i%2)continue;
-  x.save();x.translate(left+w/2,c.height/2);x.rotate(Math.PI/2);x.fillStyle=s.colour;x.fillText(s.text,0,0,c.height-14);x.restore();
+  const part=w/5,left=i*part;x.fillStyle=i%2?s.colour:s.pale;x.fillRect(left,0,part+1,h);
+  if(i%2||s.wide)continue;
+  x.save();x.translate(left+part/2,h/2);x.rotate(Math.PI/2);x.font='900 56px Inter,"Segoe UI",sans-serif';x.fillStyle=s.colour;x.fillText(s.text,0,0,h-14);x.restore();
  }
- const map=new THREE.CanvasTexture(c);scarfCloths.set(name,map);
- // the website has a picture of the real scarf
+ if(!s.wide)return;
+ x.fillStyle=s.pale;x.fillRect(0,h*.24,w,h*.52);x.fillStyle=s.colour;x.fillRect(0,h*.2,w,h*.04);x.fillRect(0,h*.76,w,h*.04);
+ // a colour too pale to read is written in black
+ const c=new THREE.Color(s.colour),p=new THREE.Color(s.pale),lum=v=>.3*v.r+.59*v.g+.11*v.b;
+ x.fillStyle=Math.abs(lum(c)-lum(p))<.25?(lum(p)>.5?'#111111':'#ffffff'):s.colour;
+ x.font='900 54px Inter,"Segoe UI",sans-serif';x.fillText(s.text.toUpperCase(),w/2,h/2+2,w-24);
+}
+function scarfCloth(name,s){
+ const key=name+s.colour+s.pale;
+ if(scarfCloths.has(key))return scarfCloths.get(key);
+ const c=document.createElement('canvas');c.width=768;c.height=128;
+ const x=c.getContext('2d');drawScarf(x,c.width,c.height,s);
+ const map=new THREE.CanvasTexture(c);scarfCloths.set(key,map);
+ // the website has a picture of the club's scarf, which may be a changed one
  if(!window.claude&&location.protocol.startsWith('http')){const img=new Image();img.onload=()=>{x.drawImage(img,0,0,c.width,c.height);map.needsUpdate=true;};img.src=s.file;}
  return map;
 }
@@ -279,7 +296,7 @@ function scarfPiece(long,wide,from,to,upright,at){
  g.rotateY(Math.PI/2);g.translate(...at);return g;
 }
 function kitFans(parent,list,raised,body,trim,size,amp,own){
- const scarf=SCARVES[own];
+ const scarf=scarfOf(own,body,trim);
  if(!list.length)return;
  const[shirt,skin,hair,legs,dark]=fanShape(true,raised);
  const box=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g;};
@@ -314,7 +331,7 @@ function kitFans(parent,list,raised,body,trim,size,amp,own){
  parts.splice(0,parts.length,[all,null],...parts.filter(([,c])=>c===scarf&&scarf));
  const o=new THREE.Object3D();
  for(const[geo,colour]of parts){
-  const look=colour===scarf?new THREE.MeshLambertMaterial({map:scarfCloth(own),side:THREE.DoubleSide}):colour===null?new THREE.MeshLambertMaterial({vertexColors:true}):paint(colour);
+  const look=colour&&colour===scarf?new THREE.MeshLambertMaterial({map:scarfCloth(own,scarf),side:THREE.DoubleSide}):colour===null?new THREE.MeshLambertMaterial({vertexColors:true}):paint(colour);
   const mesh=new THREE.InstancedMesh(geo,jumpy(look,amp),list.length);
   list.forEach((p,i)=>{
    const k=size*(.95+(i*37%10)/80);
