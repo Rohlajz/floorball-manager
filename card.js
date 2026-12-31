@@ -58,7 +58,7 @@ function careerTable(p){
  const{list,total}=careerList(p);
  const cells=r=>[r.z,r.g,r.a,r.g+r.a,r.tm].map(v=>`<td>${v}</td>`).join('');
  const heads=[['GP','Matches played'],['G','Goals'],['A','Assists'],['PTS','Points'],['PIM','Penalty minutes']];
- return`${list.length?'':`<small>${p.real?'No matches in this career yet.':'No senior matches yet.'}</small>`}<div class="scroll"><table class="career"><tr><th>Season</th><th>Team</th>${heads.map(([h,t])=>`<th title="${t}">${h}</th>`).join('')}</tr>${list.map(r=>`<tr><td>${seasonName(r.season)}</td><td>${r.team}</td>${cells(r)}</tr>`).join('')}<tr class="season"><td colspan="2">Career total</td>${cells(total)}</tr></table></div>`;
+ return`${list.length?'':`<small>${p.real?'No matches in this career yet.':'No senior matches yet.'}</small>`}<div class="scroll"><table class="career"><tr><th>Season</th><th>Team</th>${heads.map(([h,t])=>`<th title="${t}">${h}</th>`).join('')}</tr>${list.map(r=>`<tr><td>${seasonName(r.season)}</td><td>${r.team}</td>${cells(r)}</tr>`).join('')}<tr class="season"><td>Career total</td><td></td>${cells(total)}</tr></table></div>`;
 }
 // ---- how his rating has moved ----
 const monthNow=()=>{const d=new Date(today());return d.getUTCFullYear()*12+d.getUTCMonth();};

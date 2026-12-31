@@ -33,7 +33,8 @@ function yPair(kind,r){
 // the opponent's club, with a squad to put on the floor
 function yOpponent(k,n){
  const i=jrlClub(JRL_TEAMS[k][n].name,new Set()),c=G.clubs[i];
- c.youth=c.youth||[];c.yt=c.yt||emptyRecord();fillYouth(c,i,YOUTH_MIN);
+ c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
+ const before=c.youth.length;fillYouth(c,i,YOUTH_MIN);if(i>0&&c.youth.length>before)capYouth(i);
  if(i>0&&c.gone&&!c.jrSet){
   c.jrSet=true;const d=Math.round(32+JRL_TEAMS[k][n].s*5-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}

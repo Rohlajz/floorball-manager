@@ -133,6 +133,7 @@ function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if
  if(G.byResults===4){if(G.season===1)applyResults(['L5G']);G.byResults=5;}
  if(G.byResults===5){if(G.season===1)applyResults(['L5C']);G.byResults=6;}
  if(G.byResults===6){if(G.season===1)applyResults(['L6E']);G.byResults=7;}
+ if(!G.youthCap){capAllYouth(false);G.youthCap=1;}
  startStats();
  // playoffs begun under the older rules start again
  if(G.po&&G.po.v!==2)G.po=null;

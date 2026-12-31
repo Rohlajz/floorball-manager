@@ -51,6 +51,23 @@ function balanceYouth(own){
   }
  });
 }
+// A youth team is at least three points weaker than its club's main team, measured by the best fifteen
+// skaters and goalkeeper of each. Bohemians are the exception: their juniors lead the CE liga.
+const YOUTH_GAP=3,YOUTH_FREE=['FbŠ Florbal Bohemians'];
+function bestAverage(list){
+ const top=(gk,n)=>list.filter(p=>!!p.gk===gk).map(rating).sort((a,b)=>b-a).slice(0,n),l=[...top(false,15),...top(true,1)];
+ return l.reduce((s,r)=>s+r,0)/(l.length||1);
+}
+function capYouth(i){
+ const c=G.clubs[i],men=i?c.players:G.squad;
+ if(c.gone||!c.youth?.length||!men?.length||YOUTH_FREE.includes(c.name))return;
+ for(let n=0;n<3;n++){
+  const over=Math.ceil(bestAverage(c.youth)-bestAverage(men)+YOUTH_GAP-1e-9);if(over<=0)return;
+  for(const p of c.youth)setRating(p,Math.max(15,rating(p)-over),p.pot-over);
+ }
+}
+// your own juniors only at the start of a career: later they are as good as you make them
+const capAllYouth=own=>G.clubs.forEach((c,i)=>{if(i||own)capYouth(i);});
 const WEST=['Prague','Central Bohemia','South Bohemia','Plzeň','Karlovy Vary','Ústí nad Labem','Liberec'];
 let jrView='mine',jrMode=null;
 
@@ -71,7 +88,7 @@ function buildJuniors(){
  let spare=1;
  ids.forEach((i,k)=>{if(i<0){while(used.has(spare))spare++;ids[k]=spare;used.add(spare);}});
  G.clubs.forEach(c=>c.yt={p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0});
- balanceYouth(!G.jrBal);G.jrBal=1;
+ const starting=!G.jrBal;balanceYouth(starting);G.jrBal=1;
  // nine groups of four: one of the nine best in each, the others join the nearest group
  const groups=ids.slice(0,9).map(i=>[i]),km=(a,b)=>journey(placeOf(G.clubs[a]),placeOf(G.clubs[b])).km;
  for(let pot=1;pot<4;pot++){
@@ -85,6 +102,7 @@ function buildJuniors(){
  const rec={};ids.forEach(i=>rec[i]={p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0});
  G.jr={season:G.season,groups:{},quali:{groups,rec,ties:null},round:0,stage:0,series:[],done:[],champion:null,second:null};
  if(regional)jrlJoin();
+ capAllYouth(starting);G.youthCap=1;
 }
 const jrQualiTable=g=>[...g].sort((a,b)=>byPoints(G.jr.quali.rec[a],G.jr.quali.rec[b]));
 const jrLetter=k=>'ABCDEFGHI'[k];
