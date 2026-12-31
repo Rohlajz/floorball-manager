@@ -111,6 +111,31 @@ function squadWindow(i){
  ${squadButtons(i).replace(`data-squad="${kind}"`,`data-squad="${kind}" aria-pressed="true"`)}
  <div class="scroll"><table class="tc-squad"><tr><th>#</th><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th>${stats?'<th title="Games this season">GP</th><th title="Points this season">PTS</th>':youth?'<th title="Potential">Pot</th>':'<th title="Potential">Pot</th><th>Value</th>'}<th>Status</th></tr>${list.map(row).join('')}</table></div></div></div>`;
 }
+// the page of a junior team: its hall and kits are its club's
+let teamYouth=null;
+function openJunior(d){
+ if(d.uteam!==undefined){teamShown=+d.uteam;teamYouth={};}
+ else{
+  const[k,n]=d.jteam.split('|'),team=JRL_TEAMS[k][+n].name;
+  const own=G.jr.reg?.k===k&&jrlIsOwn(team),side=jrlSides(0).find(s=>s.k===k&&s.n===+n);
+  teamShown=own?0:side?jrlSideClub(side,0):yOpponent(k,+n);teamYouth={k,n:+n,team};
+ }
+ squadShown=null;
+}
+function youthCard(i){
+ const c=G.clubs[i],{k,n,team}=teamYouth,name=team||c.name+' U19',club=mainName(c.name),t=TEAMS[club]||TEAMS[c.name]||{};
+ const list=squadOrder(c.youth||[]),r=k?G.jrl?.leagues[k]?.rec[n]:c.yt;
+ const tile=(a,b,small='')=>`<div><small>${a}</small><b>${b}</b>${small?` <span>${small}</span>`:''}</div>`;
+ const row=p=>`<tr><td class="left">${face(p,28)}<button class="name" data-card="${p.id}">${p.name}</button></td><td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}${p.gk?'':`<small>${p.hand}</small>`}</span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td><td>${potText(p)}</td></tr>`;
+ return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${name}">
+ <div class="tc-head">${crest(club,54)}<div><h2>${name}</h2><small>${t.town?t.town+' · ':''}${k?jrlName(k):'Youth (U19)'}</small></div><button data-close="1" aria-label="Close">✕</button></div>
+ ${kitRow(club,list)}
+ <div class="tc-tiles">${tile('Points',r?.pts??0,`(${r?.p??0} games)`)}${tile('Score',(r?.gf??0)+':'+(r?.ga??0))}${tile('Strength',list.length?Math.round(youthStrength(c)):'–')}${tile('Players',list.length)}</div>
+ <div class="tc-tiles">${tile('Stadium',hallName(i))}${tile('Capacity',clubCapacity(i))}</div>
+ ${hall3d(i)}
+ <div class="scroll"><table class="tc-squad"><tr><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th><th title="Potential">Pot</th></tr>${list.map(row).join('')}</table></div>
+ ${i&&c.div!=='REG'?`<div class="row tc-buttons"><button class="blue" data-youth="${i}">Youth page</button></div>`:''}</div></div>`;
+}
 function teamCard(i){
  const c=G.clubs[i],t=TEAMS[c.name]||{town:c.town},mine=!i,d=divOf(c.div);
  const list=squadOrder(mine?G.squad:c.players);
@@ -122,7 +147,7 @@ function teamCard(i){
  const link=m=>`<tr><td>${compTag(m.label)}</td><td title="${m.label}">${[/^(Czech )?Cup/.test(m.label)?cupShort(m.label):m.label,m.date?dayShort(m.date):''].filter(Boolean).join(' · ')}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
  const last=pastGames(i).slice(-5),next=nextGames(i);
  const games=(title,rows,none)=>`<section><h3>${title}</h3>${rows.length?`<table>${rows.join('')}</table>`:`<small>${none}</small>`}</section>`;
- const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':'l'}">${m.x}:${m.y}${m.ot?' OT':''}</b>`}</td></tr>`),'No matches played yet.')}
+ const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':'l'}">${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`}</td></tr>`),'No matches played yet.')}
  ${games('Next 5 matches',next.map(m=>link(m)+'</tr>'),G.po&&!G.po.done?'Out of the play-offs.':'No matches left this season.')}</div>`;
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${c.name}">
  <div class="tc-head">${crest(c.name,54)}<div><h2>${c.name}</h2><small>${mine?'Your club · ':''}${t.town||'Town not known'} · ${d.name} · strength ${strength} (${whole}) · ${place}. place, ${c.pts} pts</small></div><button data-close="1" aria-label="Close">✕</button></div>
@@ -183,7 +208,7 @@ const KITS={'Tatran Střešovice':{home:['#cf1420','#111111'],away:['#fbfbfb','#
   art:{Home:{shorts:'#0e1652',trim:()=>sidePanels('#ffffff')},Away:{shorts:'#dcf51e',trim:()=>sidePanels('#141a3c')}}}};
 function kitsOf(name){
  // a junior side with a name of its own wears its club's colours
- if(typeof JRL_MAIN!=='undefined')name=JRL_MAIN[name]||name;
+ name=mainName(name);
  const known=KITS[name],[a,b]=hallColours(name);
  const home=known?known.home:[a,b],away=known?known.away:['#ffffff',a];
  // the goalkeeper has to stand out from both
@@ -405,5 +430,5 @@ function kitFile(name,label){
 
 function kitRow(name,list){
  const k=kitsOf(name);
- return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?kitPicture(file,label,kitPrint(name,label,p)):[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div><small>${name==='Tatran Střešovice'||kitFile(name,'Home')?'Sponsor names from your photos':'Made-up sponsors'}${k.keeper?'':` · ${k.known?'goalie':'real kit'} colours not confirmed`}</small>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
+ return`<div class="tc-kits"><div class="kits">${k.list.map(([label,c])=>{const p=kitPlayer(list,label==='Goalie',name),file=kitFile(name,label);return`<figure><div>${file?kitPicture(file,label,kitPrint(name,label,p)):[false,true].map(back=>kitSvg(name,label,c,k.art[label],p,back)).join('')}</div><figcaption>${label}</figcaption></figure>`;}).join('')}</div>${name==='Tatran Střešovice'?sponsorLogoBox():''}</div>`;
 }

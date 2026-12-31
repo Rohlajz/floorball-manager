@@ -78,7 +78,7 @@ function cupResolve(){
  if(slot===CUP_FINAL){
   if(!c.games[slot][0])return;
   c.champion=cupWinner(c.games[slot][0]);
-  headline('Czech Cup',`${G.clubs[c.champion].name} win the Czech Cup`,`The final in Prostějov finished ${c.games[slot][0].x}:${c.games[slot][0].y}${otMark(c.games[slot][0].ot?'OT':'')}`,
+  headline('Czech Cup',`${G.clubs[c.champion].name} win the Czech Cup`,`The final in Prostějov finished ${c.games[slot][0].x}:${c.games[slot][0].y}${otMark(otKind(c.games[slot][0].ot))}`,
    [`${G.clubs[c.games[slot][0].a].name} played ${G.clubs[c.games[slot][0].b].name} in the final.`,'The cup holders are the pride of their town tonight.']);
   return;
  }
@@ -138,7 +138,7 @@ function cupPage(){
  cupEnsure();
  const c=G.cup,now=Math.min(c.slot,CUP_FINAL),stage=cupShown??(now<3?0:now);
  const name=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
- const score=m=>m.x===undefined?'–':`<b>${m.x}:${m.y}${m.ot?' OT':''}</b>`;
+ const score=m=>m.x===undefined?'–':`<b>${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`;
  const tabs=[[0,'Groups'],...CUP_ROUNDS.map((r,i)=>[i,r[0]]).slice(3)];
  const mine=cupMine();
  const status=c.champion!==null?`Winner: <b>${G.clubs[c.champion].name}</b>`:mine?`Your next cup match: <b>${mine.label}</b> against ${G.clubs[mine.opp].name}, ${dayLong(mine.date)}`

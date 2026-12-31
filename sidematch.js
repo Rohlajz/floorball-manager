@@ -162,7 +162,7 @@ function sideSettle(){
  settled=true;jrBusy={};document.documentElement.classList.remove('inmatch');
  const{kind,m}=sideNow,[x,y]=score;
  delete sideState().live;
- sideApply(kind,m,{x,y,ot:overtime>0});
+ sideApply(kind,m,{x,y,ot:endedBy()});
  G.news=`${SIDE_NAMES[kind]} ${x>y?'won':'lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[m.opp].name}.`;
  save();render();
 }

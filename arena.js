@@ -436,6 +436,7 @@ function seatCrowd(model,share,club){
 }
 // the home club's hall, the same model as on its team card, sized to the full rink
 function homeHall(root,venue,colours){
+ venue=hallClub(venue);
  const c=G.clubs[venue],facts={...HALL_FACTS[hallName(venue)],match:true};
  const model=buildHall(clubCapacity(venue),hallColours(c.name),facts).children[0];
  model.position.set(0,0,0);model.scale.set(W/U/40,1.2,H/U/20);

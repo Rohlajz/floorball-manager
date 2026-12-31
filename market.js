@@ -13,12 +13,18 @@ function listOne(i){
  const p=pool[rnd(pool.length)];
  G.listed.push({id:p.id,club:i,loan:p.age<=23?Math.random()<.65:Math.random()<.2});
 }
+// a man his club only meant to lend can still be bought, but it wants more than for one it put up for sale
+const LOAN_ONLY_PRICE=1.75;
+function setDealKind(entry,kind){
+ if(kind==='sale'&&entry.loan&&!entry.asked&&!entry.scouted)entry.lent=true;
+ entry.loan=kind==='loan';
+}
 // everyone who can be signed right now
 function offers(){
  const free=G.market.map(p=>({p,type:'free',club:null,price:value(p)}));
  const listed=(G.listed||[]).flatMap(l=>{
   const c=G.clubs[l.club],p=myResIds().includes(l.club)?null:c.players.find(q=>q.id===l.id);
-  return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.scouted?1.5:1.15)/10)*10}]:[];
+  return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.lent?LOAN_ONLY_PRICE:l.scouted?1.5:1.15)/10)*10}]:[];
  });
  return[...free,...listed];
 }

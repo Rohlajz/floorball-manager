@@ -77,13 +77,14 @@ function bClash(r,kind='b'){
 }
 // set while a round is being played, so the B team does without the first-team men
 let bBusy={};
+// one line for each of your teams that plays this weekend: its name and how far it has to go
+const travelText=min=>!min?'no travel':min<60?`travelling ${min} minutes`:`travelling ${durationText(min)}`;
 function kickLines(){
  const k=nextKick();if(!k||!k.time)return'';
- const road=k.min?`<span>travel ${durationText(k.min)}</span> · <span>${k.km} km</span> · <span>leave at ${clockOf(minutesOf(k.time)-k.min-60)}</span>`:'<span>no travel</span>';
- const n=nextGame(),lines=!n.series&&!n.cup?RES.map(k=>[k,bMatches(G.round,k)]).filter(x=>x[1].length):[];
- const second=lines.map(([kind,b])=>b.map(m=>`<small class="kick"><span>${resName(kind)}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span></small>`).join('')
-  +`<small class="kick">${bClash(G.round,kind)?`Your first-team players cannot also play for the ${resName(kind)} this time.`:'Your first-team players can play both matches.'}</small>`).join('');
- return`<small class="kick"><span>Match start ${k.time}</span> · ${road}</small>${second}${!n.series&&!n.cup?jrLines(G.round):''}`;
+ const n=nextGame(),league=!n.series&&!n.cup;
+ const teams=[['A team',[k]],...league?RES.map(x=>[resName(x),bMatches(G.round,x)]):[],['Juniors',league?jrMatches(G.round):[]]];
+ // each match with its day after the team's name
+ return teams.map(([name,list])=>list.map(m=>`<small class="kick"><span>${name}</span> (<span>${dayShort(m.date)}</span>) - <span>${travelText(m.min)}</span></small>`).join('')).join('');
 }
 // your juniors' matches so far known: the groups of a later stage are not drawn yet
 function jrCalendar(){
@@ -117,4 +118,3 @@ function jrLine(m){
  return`<small class="kick"><span>Juniors</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span> · <span>${m.home?'home':'away'}</span>${m.min?` · <span>travel ${durationText(m.min)}</span>`:''}</small>`
   +(guests?'<small class="kick">Players from your older teams cannot play for the juniors this time.</small>':'');
 }
-const jrLines=r=>jrMatches(r).map(jrLine).join('');

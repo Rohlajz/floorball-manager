@@ -55,7 +55,7 @@ function dress(fresh){
   const wanted=pulled[t]&&own===5?'6v5':facing?'5v6':own+(extra&&pulled[t]?1:0)+'v'+other,kind=specials[t]?.[wanted]?wanted:null;
   const down=(own<other||facing)&&!pulled[t];
   if(kind!==kinds[t]){kinds[t]=kind;since[t]=played;}
-  const unit=kind&&specials[t][kind][Math.floor((played-since[t])/SHIFT)%2];
+  const unit=kind&&specials[t][kind][Math.floor((played-since[t])/SHIFT)%specials[t][kind].length];
   // the penalty bench shows the players who are really there
   for(const p of on)if(p.out){const n=penalties.find(n=>n.t===t&&!n.even&&n.slot===p.i),who=n&&squad.find(q=>q.name===n.name);if(who)Object.assign(p,who);}
   on.filter(p=>!p.out).forEach((p,k)=>{
@@ -1234,7 +1234,11 @@ function startShot(t,who,text){
  shot={t,p,keeper,wait:1.6,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
  state='shot';msg=text;note=1.8;cornerNext=null;
 }
-function shooters(t){return lineups[t].filter(p=>!p.gk).map((p,i)=>({...p,i:i%5})).sort((a,b)=>b.sho+b.ctl-a.sho-a.ctl);}
+// your chosen five shoot in their order; a side without one sends its best hands
+function shooters(t){
+ const all=lineups[t].filter(p=>!p.gk).map((p,i)=>({...p,i:i%5})),five=(specials[t]?.so||[]).map(i=>all[i]).filter(Boolean);
+ return five.length?five:all.sort((a,b)=>b.sho+b.ctl-a.sho-a.ctl);
+}
 function nextShootout(){
  const t=shootout.turn,list=shooters(t),p=list[shootout.tries[t]%list.length];
  setup(t);startShot(t,p,'Penalty shots: '+p.name);

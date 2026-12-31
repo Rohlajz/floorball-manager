@@ -1910,6 +1910,51 @@ Stairs in the stands no longer flicker, and matches wait for logos and kits~Scho
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
 Regional League~Regionální liga
+Coach~Trenér
+Doctor~Lékař
+Youth doctor~Lékař mládeže
+Sign him for~Podepsat pro
+The C team is well below what he is looking for.~C-tým je hluboko pod tím, co hledá.
+He would rather work with a higher team.~Raději by pracoval u vyššího týmu.
+He is glad to start with this team.~Rád u tohoto týmu začne.
+Picks the lineup · player development +{}%~Vybírá sestavu · rozvoj hráčů +{1} %
+{} does not want to work with that team.~{1} u tohoto týmu pracovat nechce.
+You choose his team when you negotiate, and a signed one replaces whoever has that job. The better he is, the bigger the club and the higher the team he wants.~Tým vyberete při jednání a podepsaný člen nahradí toho, kdo má tuto funkci. Čím je lepší, tím větší klub a vyšší tým chce.
+In the staff market each person is listed by his job, and you choose the team when you negotiate.~Na trhu je u každého jen jeho funkce a tým vyberete při jednání.
+He would replace {}.~Nahradil by ho: {1}.
+Every new career now starts with the same team and player ratings.~Každá nová kariéra nyní začíná se stejným hodnocením týmů a hráčů.
+Away at a more important match at the same time~Ve stejnou dobu hraje důležitější zápas
+Players away at a more important match are now marked red.~Hráči, kteří hrají důležitější zápas, jsou nyní červeně.
+A team~A-tým
+travelling {} minutes~cesta {1} minut
+travelling {}~cesta {1}
+The next match card now lists only each team and its travel time.~Karta příštího zápasu nyní ukazuje jen týmy a dobu cesty.
+Scouts are now shown only under Scouting.~Skauti se nyní zobrazují jen v sekci Skauting.
+A team and C team staff can switch jobs, but they are more likely to say no.~Členové týmu A a C mohou přejít k druhému týmu, ale spíš odmítnou.
+Signed as {}~Podepsán jako {1}
+As {}~Jako {1}
+This is not the job he was looking for, so he is more likely to say no.~Tuhle práci nehledal, takže spíš odmítne.
+{} does not want to take a different job from the one he was looking for.~{1} nechce vzít jinou práci, než jakou hledal.
+Staff can be sorted by tapping Role, Stars, Rating or Wage.~Realizační tým seřadíte klepnutím na Funkce, Hvězdy, Hodnocení nebo Plat.
+You can choose the five players for penalty shootouts in Special formations.~Ve speciálních formacích si můžete vybrat pět hráčů na trestná střílení po remíze.
+4 v 4 and 3 v 3 now have three units, also in overtime.~4 na 4 a 3 na 3 mají nyní tři formace, i v prodloužení.
+Junior teams have their own team pages, and B and C teams share their main club's stadium and kits.~Juniorské týmy mají vlastní stránky a týmy B a C používají halu a dresy svého hlavního klubu.
+Players offered only on loan can now be bought too, for a higher price, but the club or the player may refuse.~Hráče nabízené jen na hostování lze nyní i koupit, za vyšší cenu, ale klub nebo hráč mohou odmítnout.
+Shootout~Rozstřel
+Penalty shootout~Rozstřel trestných střílení
+Shooter {}~Střelec {1}
+Drag a player from the table onto a card. The first one shoots first.~Přetáhněte hráče z tabulky na kartu. První v pořadí střílí jako první.
+Used whenever the floor is not 5 v 5 with both goalkeepers. The units take turns at every line change: two, or three at 4 v 4 and 3 v 3.~Použije se vždy, když se nehraje 5 na 5 s oběma brankáři. Formace se střídají při každém střídání: dvě, při 4 na 4 a 3 na 3 tři.
+Youth page~Stránka mládeže
+His club meant to lend him, so it wants more to sell him.~Jeho klub ho chtěl jen půjčit, takže za prodej chce víc.
+His club has refused to sell him.~Jeho klub ho odmítl prodat.
+He has refused a transfer.~Přestup odmítl.
+{} will not sell {}~{1} neprodá hráče {2}
+{} turns down a transfer~{1} odmítá přestup
+{} have thought it over and will only lend {}. They are not selling him.~{1} si to rozmysleli a hráče {2} pouze zapůjčí. Neprodají ho.
+{} does not want to leave {} for good. A loan is still possible.~{1} nechce z klubu {2} odejít natrvalo. Hostování je stále možné.
+B and C teams can no longer be chosen for a new career.~Týmy B a C již nelze zvolit pro novou kariéru.
+Games decided by a shootout are now marked SO instead of OT.~Zápasy rozhodnuté v nájezdech se nyní označují zkratkou SO namísto OT.
 Only two players and one goalkeeper from other teams can be in the lineup.~V sestavě mohou být pouze dva hráči a jeden brankář z jiných týmů.
 At most two players and one goalkeeper from your other teams can be in any match.~V každém zápase mohou nastoupit maximálně dva hráči a jeden brankář z vašich ostatních týmů.
 Players from other teams~Hráči z jiných týmů

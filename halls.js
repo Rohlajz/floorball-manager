@@ -29,14 +29,21 @@ const CROWD_NAMES=Object.keys(REAL_CROWDS),crowdTier=name=>{const k=CROWD_NAMES.
 // a club that goes up or down draws more or fewer people than it did in its real league
 const crowdBase=c=>{const tier=divOf(c.div).tier,r=realCrowd(c);return r?r*TIER_CROWD[tier]/TIER_CROWD[crowdTier(c.name)]:TIER_CROWD[tier];};
 const HALL_SIZE={1:1500,2:900,3:550,4:350,5:250,6:180};
+// B, C and second junior sides play where the main club does
+function hallClub(i){
+ const name=G.clubs[i].name,main=mainName(name);if(main===name)return i;
+ const at=G.clubs.findIndex(c=>!c.gone&&c.name===main);return at>=0?at:i;
+}
 function hallName(i){
+ i=hallClub(i);
  const c=G.clubs[i];
- if(realHall(c.name))return realHall(c.name)[0];
- const town=(TEAMS[c.name]||c).town;
- return'Sports hall '+(town||c.name);
+ const main=mainName(c.name),h=realHall(c.name)||realHall(main);if(h)return h[0];
+ const town=(TEAMS[c.name]||TEAMS[main]||c).town;
+ return'Sports hall '+(town||main);
 }
 // your own hall is the one you build; the others grow with league and strength
 function clubCapacity(i){
+ i=hallClub(i);
  if(!i)return capacity();
  const c=G.clubs[i],tier=divOf(c.div).tier;
  const h=realHall(c.name);if(h&&h[1])return h[1];

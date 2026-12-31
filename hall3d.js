@@ -2,7 +2,7 @@
 // capacity. HALL_FACTS holds what could be read about the real hall (not seen in pictures); whatever is
 // missing there, above all which sides have stands, is made up by the game.
 let mini=null;
-const hall3d=i=>`<figure class="hall3d" data-hall="${i}"></figure>`;
+const hall3d=i=>`<figure class="hall3d" data-hall="${hallClub(i)}"></figure>`;
 // The two main colours of a picture, from its RGBA pixels. Strong colours count for more than
 // white, black and grey, so a white background does not win.
 function mainColours(px){

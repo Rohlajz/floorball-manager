@@ -1,0 +1,18 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 3 LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  ACEMA Sparta Praha  ->  acema-sparta-praha.png
+  AMIX Florbal MB U23  ->  amix-florbal-mb-u23.png
+  FAT PIPE Traverza  ->  fat-pipe-traverza.png
+  Florbal Neratovice  ->  florbal-neratovice.png
+  Florbalová akademie MB  ->  florbalova-akademie-mb.png
+  Panthers Praha Boys  ->  panthers-praha-boys.png
+  SK Alien Nation Černošice  ->  sk-alien-nation-cernosice.png
+  SK Dvojka Praha  ->  sk-dvojka-praha.png
+  SSK Future  ->  ssk-future.png
+  TJ Sokol Dobříš  ->  tj-sokol-dobris.png
+  TJ Sokol Královské Vinohrady  ->  tj-sokol-kralovske-vinohrady.png
+  Tatran Střešovice  ->  tatran-stresovice.png
+  Wizards Praha 10  ->  wizards-praha-10.png

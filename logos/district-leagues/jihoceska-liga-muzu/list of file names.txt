@@ -1,0 +1,17 @@
+﻿JIHOČESKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  1. FbK Tábor  ->  1-fbk-tabor.png
+  AK-CB Florbal Šindlovy Dvory  ->  ak-cb-florbal-sindlovy-dvory.png
+  Banes Florbal Soběslav  ->  banes-florbal-sobeslav.png
+  FA České Budějovice  ->  fa-ceske-budejovice.png
+  FBC Došwich Milevsko  ->  fbc-doswich-milevsko.png
+  FBC Rytíři  ->  fbc-rytiri.png
+  FBC Sokol Vodňany  ->  fbc-sokol-vodnany.png
+  FBC Spartak Kaplice  ->  fbc-spartak-kaplice.png
+  FBC Štíři České Budějovice  ->  fbc-stiri-ceske-budejovice.png
+  T.J. Sokol Lišov  ->  t-j-sokol-lisov.png
+  TJ Netolice 1892 Rafani  ->  tj-netolice-1892-rafani.png
+  TJ Šumavan Vimperk  ->  tj-sumavan-vimperk.png

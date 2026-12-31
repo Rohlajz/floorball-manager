@@ -55,7 +55,7 @@ function heroCard(){
  // the series score reads like the clubs beside it: home side first
  let middle='<span>vs</span>';
  if(s&&need(s)>1){const me=s.a===0?s.wa:s.wb,them=s.a===0?s.wb:s.wa;middle=`<span class="seriesscore" title="Games won in the series"><b>${next.home?me:them} : ${next.home?them:me}</b><small>series</small></span>`;}
- return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}`}`:next.cup?`Czech Cup · ${next.cup.label} · 3 × ${cupMinutes(next.cup.m,next.cup.slot)} min`:`Next match · Round ${G.round+1}`} · ${dayLong(nextDate())} · ${next.neutral&&next.cup?'Prostějov':next.home?'home':'away'}</small>
+ return`<div class="card hero"><small>${s?`${s.name} · ${need(s)===1?'one deciding game':`game ${s.wa+s.wb+1}`}`:next.cup?`Czech Cup · ${next.cup.label} · 3 × ${cupMinutes(next.cup.m,next.cup.slot)} min`:''}${s||next.cup?` · ${dayLong(nextDate())} · ${next.neutral&&next.cup?'Prostějov':next.home?'home':'away'}`:''}</small>
  ${kickLines()}
  <div class="versus">${next.home?mine:theirs}${middle}${next.home?theirs:mine}</div>
  ${weekStrip()}
@@ -72,7 +72,7 @@ function cupShort(label){
 }
 // whose fixtures are shown: the main team, the B team or the youth team
 let fxTeam='main';
-const fxScore=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?otMark('OT'):''}</b>`;
+const fxScore=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${otMark(otKind(r.ot))}</b>`;
 function fixtureList(all){
  if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
  const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;

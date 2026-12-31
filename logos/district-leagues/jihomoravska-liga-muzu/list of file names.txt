@@ -1,0 +1,16 @@
+﻿JIHOMORAVSKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  Aligators F.A.T.R. Dubňany  ->  aligators-f-a-t-r-dubnany.png
+  FbC Panthers Pohořelice  ->  fbc-panthers-pohorelice.png
+  Florbal Kuřim  ->  florbal-kurim.png
+  Hornets Brno  ->  hornets-brno.png
+  K1 Florbal Židenice Galaxy  ->  k1-florbal-zidenice-galaxy.png
+  Orel Dolní Bojanovice + Břeclav  ->  orel-dolni-bojanovice-breclav.png
+  Shooters Beta Brno  ->  shooters-beta-brno.png
+  Sokol Brno I Gullivers  ->  sokol-brno-i-gullivers.png
+  TJ Sokol Letovice  ->  tj-sokol-letovice.png
+  TROOPERS Delta  ->  troopers-delta.png
+  VSK VUT Brno - SHM Újezd u Brna  ->  vsk-vut-brno-shm-ujezd-u-brna.png

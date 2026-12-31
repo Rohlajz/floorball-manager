@@ -274,8 +274,9 @@ function simulate(a,b){
  let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
  const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
- record(a,b,x,y,ot);logGame(a,b,x,y,ot);creditGame(a,x);creditGame(b,y);
- return ot?Math.random()<.35?'SO':'OT':'';
+ const end=ot?Math.random()<.35?'SO':'OT':'';
+ record(a,b,x,y,end);logGame(a,b,x,y,end);creditGame(a,x);creditGame(b,y);
+ return end;
 }
 // moves clubs between divisions and returns what happened to yours
 // ---- where clubs are ----
@@ -612,4 +613,5 @@ function buildWorld(){
   }
  }
  realNames();
+ if(fixedStart)G.clubs.forEach((c,i)=>{if(i){c.form=startForm(c.name);c.level=LEVEL[divOf(c.div).tier]+c.form;}});
 }

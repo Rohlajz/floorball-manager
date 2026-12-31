@@ -22,7 +22,7 @@ function contractsPage(){
  const by=CONTRACT_ORDER[contractSort.key],players=[...G.squad].sort((a,b)=>by(a,b)*contractSort.turn||a.name.localeCompare(b.name,'cs'));
  const staff=Object.entries(G.staff).sort((a,b)=>a[1].until-b[1].until);
  const staffRows=staff.map(([k,m])=>{const ends=m.until<=G.season,key=staffKey(k,m.id);
-  return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${STAFF[k].name}</td><td>${staffGrade(m)}</td><td>${eur(staffPay(k,m))}</td><td>Season ${seasonName(m.until)}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
+  return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${fullName(k)}</td><td>${staffGrade(m)}</td><td>${eur(staffPay(k,m))}</td><td>Season ${seasonName(m.until)}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
  const actions=p=>{
   if(p.loan)return'<small>On loan from '+p.loan.from+'</small>';
   if(p.pre)return`<small>Joins ${p.pre} next season</small>`;

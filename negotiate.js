@@ -159,7 +159,7 @@ function talkWindow({name,sub,badge,asks,fields,years,note,deals='',extra='',sen
 function dealButtons(o){
  const s=signing(o.p),now=o.type==='loan'?'loan':'sale',why={sale:now==='sale'?'':s.noSale,loan:now==='loan'?'':s.noLoan};
  const button=(kind,label)=>`<button data-deal="${kind}" class="${now===kind?'on':''}" aria-pressed="${now===kind}" ${why[kind]?'disabled':''}>${label}</button>`;
- const notes=[why.sale,why.loan].filter(Boolean);
+ const notes=[why.sale,why.loan,s.lent&&!why.sale?'His club meant to lend him, so it wants more to sell him.':''].filter(Boolean);
  return`<div class="deals">${button('sale',o.club===null?'Sign':'Transfer')}${button('loan','Loan')}</div>${notes.map(n=>`<small>${n}</small>`).join('')}`;
 }
 // switching starts from the other deal's price and wage; offers already refused still count
@@ -167,7 +167,7 @@ function switchDeal(kind){
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o||(o.type==='loan')===(kind==='loan'))return;
  const s=signing(o.p);if(kind==='loan'?s.noLoan:s.noSale)return;
  const entry=G.listed.find(l=>l.id===talk.id);if(!entry)return;
- entry.loan=kind==='loan';
+ setDealKind(entry,kind);
  const next=offers().find(o=>o.p.id===talk.id);
  Object.assign(talk,{fee:next.price,wage:offerWage(next),msg:''});
 }

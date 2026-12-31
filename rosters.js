@@ -32,9 +32,9 @@ function realSquad(name,level){
 function applyRosters(){
  G.clubs.forEach((c,i)=>{
   if(!ROSTERS[c.name]||c.own)return;
-  if(i){c.players=realSquad(c.name,c.level);topUp(c.players,c.level);return;}
-  const level=Math.round(G.squad.reduce((s,p)=>s+rating(p),0)/G.squad.length)+3;
-  G.squad=realSquad(c.name,level);topUp(G.squad,level);G.reserves=false;fillReserves();
+  if(i){fixed('squad|'+c.name,()=>{c.players=realSquad(c.name,c.level);topUp(c.players,c.level);});return;}
+  const level=LEVEL[divOf(c.div).tier]+startForm(c.name);
+  fixed('squad|'+c.name,()=>{G.squad=realSquad(c.name,level);topUp(G.squad,level);G.core=G.squad.length;G.reserves=false;fillReserves();});
  });
 }
 // Superliga clubs with a real squad carry no made-up first-team players; youth teams stay as they are

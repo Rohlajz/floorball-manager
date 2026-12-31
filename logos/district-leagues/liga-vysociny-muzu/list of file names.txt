@@ -1,0 +1,13 @@
+﻿LIGA VYSOČINY MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  ASK Bystřice n.P.  ->  ask-bystrice-n-p.png
+  FBC Salamandra  ->  fbc-salamandra.png
+  Florbal Telč  ->  florbal-telc.png
+  Orel Kněžice  ->  orel-knezice.png
+  SK Juvenis Přibyslav  ->  sk-juvenis-pribyslav.png
+  Sklo Bohemia Světlá n/S  ->  sklo-bohemia-svetla-n-s.png
+  Snipers Třebíč  ->  snipers-trebic.png
+  TJ Centropen Dačice  ->  tj-centropen-dacice.png

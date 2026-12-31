@@ -9,7 +9,9 @@ const SPECIAL={
  '4v5':defend('Penalty kill 4 v 5',4,'Box'),'3v5':defend('Penalty kill 3 v 5',3,'Triangle'),'3v4':defend('Penalty kill 3 v 4',3,'Triangle'),
  '4v4':level('4 v 4',4,'Box'),'3v3':level('3 v 3',3,'Triangle'),'6v5':attack('Goalkeeper pulled 6 v 5',6,'2-2-2'),
  '5v6':defend('Their net is empty 5 v 6',5,'2-1-2')};
-const SPECIAL_GROUPS=[['Power play',['5v4','5v3','4v3']],['Penalty kill',['4v5','3v5','3v4']],['Even',['4v4','3v3']],['Empty net',['6v5','5v6']]];
+const unitsOf=kind=>SPECIAL[kind].type==='level'?3:2;
+const sitName=k=>k==='so'?'Penalty shots':k.replace('v',' v ');
+const SPECIAL_GROUPS=[['Power play',['5v4','5v3','4v3']],['Penalty kill',['4v5','3v5','3v4']],['Even',['4v4','3v3']],['Empty net',['6v5','5v6']],['Shootout',['so']]];
 const formationsOf=kind=>Object.keys(SHAPES).filter(f=>SHAPES[f].length===SPECIAL[kind].size);
 const roleWants=(kind,formation)=>({3:formation==='Triangle'?['LD','LW','RW']:['LD','RD','C'],4:formation==='Diamond'?['LD','LW','RW','C']:['LD','RD','LW','RW'],5:POS,6:['LD','RD','LW','RW','C','C']})[SPECIAL[kind].size];
 let lineView='lines',spKind='5v4',spUnit=0;
@@ -17,7 +19,11 @@ function specialPlans(){
  if(!G.special)G.special={};
  // careers with only a power play and a penalty kill keep them
  for(const[was,now]of[['pp','5v4'],['pk','4v5']])if(G.special[was]){G.special[now]=G.special[was];delete G.special[was];}
- for(const[kind,s]of Object.entries(SPECIAL))if(!G.special[kind])G.special[kind]=[0,1].map(()=>({...s.fresh,ids:[]}));
+ for(const[kind,s]of Object.entries(SPECIAL)){
+  const list=G.special[kind]||(G.special[kind]=[]);
+  while(list.length<unitsOf(kind))list.push({...s.fresh,ids:[]});
+ }
+ if(!G.special.so)G.special.so={ids:[]};
  return G.special;
 }
 const skill=(p,kind)=>{const t=SPECIAL[kind].type,a=p.sho+p.pas+p.ctl,d=p.def+p.int+p.phy;return t==='attack'?a:t==='defend'?d:a+d;};
@@ -41,11 +47,26 @@ function unitPlayers(kind,plans,list){
 // for the match engine: places in the list of fifteen dressed skaters; "own" is your club
 function specialFor(skaters,own){
  const plans=own?specialPlans():null,out={};
+ // your five for a shootout, in the order they shoot
+ if(own)out.so=shootoutFive(skaters.slice(0,GK1)).map(p=>skaters.indexOf(p));
  for(const[kind,s]of Object.entries(SPECIAL)){
-  const list=skaters.slice(0,GK1),two=plans?plans[kind]:[0,1].map(()=>({...s.fresh,ids:[]}));
+  const list=skaters.slice(0,GK1),two=plans?plans[kind]:Array.from({length:unitsOf(kind)},()=>({...s.fresh,ids:[]}));
   out[kind]=unitPlayers(kind,two,list).map((unit,u)=>({formation:two[u].formation,[s.extra[0]]:two[u][s.extra[0]],ids:unit.map(p=>list.indexOf(p))}));
  }
  return out;
+}
+// the chosen shooters in order, the empty places filled with the best hands left
+const shotSkill=p=>p.sho+p.ctl;
+function shootoutFive(list){
+ const ids=specialPlans().so.ids,chosen=Array.from({length:5},(_,k)=>list.find(p=>p.id===ids[k]));
+ const spare=list.filter(p=>!chosen.includes(p)).sort((a,b)=>shotSkill(b)-shotSkill(a));
+ return chosen.map(p=>p||spare.shift()).filter(Boolean);
+}
+const sitRow=lead=>`<div class="row sits">${lead}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>`<button data-spsit="${k}" class="${k===spKind&&!lead.includes('class="on"')?'on':''}" aria-pressed="${k===spKind}">${sitName(k)}</button>`).join('')}</span>`).join('')}</div>`;
+function shootoutCards(lead,list){
+ const five=shootoutFive(list);
+ return`${sitRow(lead)}<div class="row"><small>Drag a player from the table onto a card. The first one shoots first.</small></div>
+ <div class="squadgrid spgrid"><div><div class="card lines"><h2>Penalty shootout</h2><div class="pitch">${[[0,1,2],[3,4]].map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>unitCard(five[k],`so|0|${k}`,`Shooter ${k+1}`)).join('')}</div>`).join('')}</div></div></div>${unitTable(list)}</div>`;
 }
 const myDressed=()=>starters().slice(0,GK1).filter(Boolean);
 // the places of a formation as rows on screen: the front of the team on top, left to right
@@ -69,12 +90,14 @@ function unitCard(p,at,role){
 function specialCards(lead=''){
  const list=myDressed(),plans=specialPlans();
  if(list.length<6)return'<small>Fill your lineup first.</small>';
+ if(spKind==='so')return shootoutCards(lead,list);
+ spUnit=Math.min(spUnit,unitsOf(spKind)-1);
  const s=SPECIAL[spKind],plan=plans[spKind][spUnit],unit=unitPlayers(spKind,plans[spKind],list)[spUnit],[key,label]=s.extra;
  const tab=(attr,v,text,on)=>`<button data-${attr}="${v}" class="${on?'on':''}" aria-pressed="${on}">${text}</button>`;
  const pick=(field,value,values,name)=>`<label class="plan"><span>${name}</span><select data-sp="${spKind}|${spUnit}|${field}">${values.map(v=>`<option${v===value?' selected':''}>${v}</option>`).join('')}</select></label>`;
  const rows=formationRows(plan.formation);
- return`<div class="row sits">${lead}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>tab('spsit',k,k.replace('v',' v '),k===spKind)).join('')}</span>`).join('')}</div>
- <div class="row">${[0,1].map(u=>tab('spunit',u,'Unit '+(u+1),u===spUnit)).join('')}<small>Drag a player from the table onto a card. Dragging one card onto another swaps them.</small></div>
+ return`${sitRow(lead)}
+ <div class="row">${Array.from({length:unitsOf(spKind)},(_,u)=>u).map(u=>tab('spunit',u,'Unit '+(u+1),u===spUnit)).join('')}<small>Drag a player from the table onto a card. Dragging one card onto another swaps them.</small></div>
  <div class="squadgrid spgrid"><div><div class="card lines"><h2>${s.title} · unit ${spUnit+1}</h2>${pick('formation',plan.formation,formationsOf(spKind),'Formation')}${pick(key,plan[key],Object.keys(TACTIC[key][1]),label)}
  <div class="pitch">${rows.map(row=>`<div class="five" style="--n:${row.length}">${row.map(k=>unitCard(unit[k],`${spKind}|${spUnit}|${k}`,roleName(rows,k,plan.formation))).join('')}</div>`).join('')}</div></div></div>${unitTable(list)}</div>`;
 }
@@ -86,10 +109,10 @@ function unitTable(list,normal){
   return`<tr ${drag}><td><span class="grip" ${drag} title="Drag onto a card">⠿</span><button class="name" ${inPanel?'':`data-card="${p.id}"`} ${drag}>${name}</button> <small>${p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit)}</td></tr>`;
  }).join('')}</table></div></div>`;
 }
-const specialScreen=()=>`<div class="row"><button data-spauto="1">Pick best units</button><small>Used whenever the floor is not 5 v 5 with both goalkeepers. The two units take turns at every line change.</small></div>${specialCards()}`;
+const specialScreen=()=>`<div class="row"><button data-spauto="1">Pick best units</button><small>Used whenever the floor is not 5 v 5 with both goalkeepers. The units take turns at every line change: two, or three at 4 v 4 and 3 v 3.</small></div>${specialCards()}`;
 // puts a player on a place; two places of one unit trade players
 function setSpecial(at,id){
- const[kind,u,k]=at.split('|'),plan=specialPlans()[kind][+u],ids=unitPlayers(kind,specialPlans()[kind],myDressed())[+u].map(p=>p.id),from=ids.indexOf(id);
+ const[kind,u,k]=at.split('|'),so=kind==='so',plan=so?specialPlans().so:specialPlans()[kind][+u],ids=(so?shootoutFive(myDressed()):unitPlayers(kind,specialPlans()[kind],myDressed())[+u]).map(p=>p.id),from=ids.indexOf(id);
  if(from>=0)ids[from]=ids[+k];
  ids[+k]=id;plan.ids=ids;
 }
@@ -146,7 +169,7 @@ function plansBody(){
  const normal=`<span><small>Normal</small>${tab('planset','5v5','5 v 5',planSet==='5v5')}</span>`;
  const squad=()=>sideNow?teamPage(sideNow.kind,()=>'')
   :planSet==='5v5'
-  ?`<div class="row sits">${normal}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>tab('spsit',k,k.replace('v',' v '),false)).join('')}</span>`).join('')}</div><small>Drag a player from the table onto a card, or one card onto another, to swap them.</small>${normalLines(myDressed())}`
+  ?`<div class="row sits">${normal}${SPECIAL_GROUPS.map(([name,kinds])=>`<span><small>${name}</small>${kinds.map(k=>tab('spsit',k,sitName(k),false)).join('')}</span>`).join('')}</div><small>Drag a player from the table onto a card, or one card onto another, to swap them.</small>${normalLines(myDressed())}`
   :specialCards(normal);
  const tactics=()=>`<div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(planSheet()[l])}${['mentality','press','shoot'].map(k=>`<label class="plan"><span>${TACTIC[k][0]}</span>${pickList(l,k)}</label><small>${TACTIC[k][1][planSheet()[l][k]]}</small>`).join('')}</div>`).join('')}</div>`;
  $('plans').innerHTML=`<div class="window" role="dialog" aria-modal="true" aria-label="Squad and Lineups"><button class="close" data-shut="1" aria-label="Close">✕</button><h2>Squad and Lineups</h2><small>${timeOut?'Timeout: make your changes, then close the window to play on.':sideNow?'The match waits while this window is open. Your changes are kept for the next match too.':'The match waits while this window is open. Changes here count for this match only.'}</small>

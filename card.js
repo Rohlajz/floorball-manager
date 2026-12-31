@@ -180,10 +180,10 @@ function signing(p){
  const common=tooHigh(club)?'He is not interested: his league is too far above yours.':G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
  if(!listed&&club<0)return{noSale:'He cannot be signed.',noLoan:'He cannot be loaned.'};
  // a man his club has not put up itself (or only a scout has found) can be asked for either way
- const free=listed?.type==='free',open=!entry||entry.asked||entry.scouted;
+ const free=listed?.type==='free',open=!entry||entry.asked||entry.scouted,lent=!!entry&&!open&&(entry.loan||entry.lent)&&!entry.refused;
  return{club,
-  noSale:common||(!free&&!open&&entry.loan?'His club offers him on loan only.':''),
-  noLoan:common||(free?'He has no club to loan him from.':loans()>=MAX_LOANS?'Your loan limit is reached.':!open?(entry.loan?'':'His club only wants to sell him.'):p.age>23?'His club will not loan him out.':'')};
+  lent,noSale:common||(entry?.refused?(entry.refused==='club'?'His club has refused to sell him.':'He has refused a transfer.'):''),
+  noLoan:common||(free?'He has no club to loan him from.':loans()>=MAX_LOANS?'Your loan limit is reached.':!open?(lent||entry.refused?'':'His club only wants to sell him.'):p.age>23?'His club will not loan him out.':'')};
 }
 // opens the talks; a player his club has not listed costs more
 function signFromCard(kind){
@@ -193,6 +193,7 @@ function signFromCard(kind){
  if(s.club>0){
   if(!entry){entry={id:p.id,club:s.club,scouted:true,asked:true};G.listed.push(entry);}
   if(entry.asked||entry.scouted)entry.loan=kind==='loan';
+  else setDealKind(entry,kind);
  }
  teamShown=squadShown=null;startTalks(p.id);
 }
@@ -249,7 +250,7 @@ function cardWindow(p){
  if(cardPop==='compare')return`<div class="shade sub"><div class="player pop wide" role="dialog" aria-label="Compare ${p.name}"><div class="phead"><h2>Compare ${p.name}</h2><button data-pop="" aria-label="Close">✕</button></div>${compareBody(p)}</div></div>`;
  if(cardPop==='teams'){
   if(!homeTeam(p))return'';
-  const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0||(k==='b'&&resIndex('c')<0))).map(t=>{const why=teamsBlock(p,t),on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}" ${why?'disabled':''}><b>${TEAM_TITLES[t.join()]}</b>${why?`<small>${why}</small>`:''}</button>`;}).join('');
+  const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0||(k==='b'&&resIndex('c')<0))).filter(t=>t.join()===now||!teamsBlock(p,t)).map(t=>{const on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}"><b>${TEAM_TITLES[t.join()]}</b></button>`;}).join('');
   return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${choices}</div></div>`;
  }
  const team=teamOf(p);

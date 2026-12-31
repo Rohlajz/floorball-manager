@@ -93,6 +93,20 @@ function bidOffer(b){
  const entry=(G.listed||[]).find(l=>l.id===b.id);if(entry)entry.loan=b.kind==='loan';
  return offers().find(o=>o.p.id===b.id);
 }
+// fixed for each player and season, so asking again changes nothing; a rich offer can still sway his club
+function refusesSale(o,want,mine){
+ const entry=(G.listed||[]).find(l=>l.id===o.p.id);if(o.type!=='sale'||!entry?.lent)return'';
+ const luck=n=>((o.p.id*n+G.season*3)%10+10)%10;
+ if(luck(7)<3&&mine<1.3)return'club';
+ return want.m>1.35||luck(3)<2?'player':'';
+}
+function turnDownSale(b,o,who){
+ dropBid(b);
+ const entry=G.listed.find(l=>l.id===o.p.id);entry.loan=true;entry.lent=false;entry.refused=who;
+ const club=G.clubs[o.club].name;
+ send('transfer','Club secretary',who==='club'?`${club} will not sell ${o.p.name}`:`${o.p.name} turns down a transfer`,
+  who==='club'?`${club} have thought it over and will only lend ${o.p.name}. They are not selling him.`:`${o.p.name} does not want to leave ${club} for good. A loan is still possible.`);
+}
 function breakOff(b,name){
  dropBid(b);G.broken=G.broken||{};G.broken[b.id]=brokenKey();
  send('transfer','Club secretary',`Talks with ${name} break off`,'Three offers were not enough. You can try again after the next match.');
@@ -187,6 +201,8 @@ function decide(b){
   if(s>=1&&s>score){best=r;score=s;}
  }
  if(best&&score>mine){dropBid(b);joinRival(o,best);return;}
+ // a man offered on loan only: his club may not part with him, and he may not want to leave for good
+ const no=refusesSale(o,want,mine);if(no){turnDownSale(b,o,no);return;}
  const verdict=says(mine);
  if(verdict==='yes')return conclude(b,o);
  const p=o.p,club=o.club===null?p.name:G.clubs[o.club].name,loan=o.type==='loan';

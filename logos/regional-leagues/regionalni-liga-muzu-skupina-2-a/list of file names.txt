@@ -1,0 +1,16 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 2 A LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  ASK Lovosice - LFP  ->  ask-lovosice-lfp.png
+  FBC DDM Kati Kadaň  ->  fbc-ddm-kati-kadan.png
+  FBC Vipers Most  ->  fbc-vipers-most.png
+  FD Teplice  ->  fd-teplice.png
+  FbC Jazzmani Žatec Legendy  ->  fbc-jazzmani-zatec-legendy.png
+  Florbal BK Real Roudnice  ->  florbal-bk-real-roudnice.png
+  Florbal Jirkov  ->  florbal-jirkov.png
+  Florbal Ústí  ->  florbal-usti.png
+  GMS Florbal Chomutov  ->  gms-florbal-chomutov.png
+  Sportklub Florbal Most  ->  sportklub-florbal-most.png
+  TJ Lokomotiva Louny  ->  tj-lokomotiva-louny.png

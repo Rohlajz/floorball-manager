@@ -1,0 +1,16 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 6 LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  Aligators Sokol Bučovice  ->  aligators-sokol-bucovice.png
+  Bulldogs Brno  ->  bulldogs-brno.png
+  FBC Destila Slavkov  ->  fbc-destila-slavkov.png
+  FBC Sokol Ivanovice na Hané  ->  fbc-sokol-ivanovice-na-hane.png
+  Hattrick Brno  ->  hattrick-brno.png
+  Hornets Brno  ->  hornets-brno.png
+  Panthers Otrokovice  ->  panthers-otrokovice.png
+  SVČ Luhačovice  ->  svc-luhacovice.png
+  TROOPERS  ->  troopers.png
+  VSK VUT Skurut Hai Brno  ->  vsk-vut-skurut-hai-brno.png
+  Zlín Lions  ->  zlin-lions.png

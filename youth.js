@@ -17,8 +17,10 @@ function makeYouth(level,gk){
 // your academy decides how good your newcomers are
 const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*2+Math.round(scoutPower()*2):0);
 function fillYouth(c,i,size=youthSize(i)){
+ fixed(`youth|${c.name}|${c.youth.length}`,()=>{
  while(c.youth.filter(p=>p.gk).length<size.gk)c.youth.push(makeYouth(youthLevel(i),true));
  while(c.youth.filter(p=>!p.gk).length<size.skaters)c.youth.push(Object.assign(makeYouth(youthLevel(i)),{pos:rarest(c.youth)}));
+ });
 }
 const emptyRecord=()=>({p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
 // also gives youth teams to careers saved before they existed
@@ -179,7 +181,7 @@ function youthAction(d){
  else if(d.yview){youthView=d.yview;youthClub=0;}
  else if(d.yside!==undefined)youthSide=d.yside;
  else if(d.jmove){const[id,to]=d.jmove.split(':').map(Number);jrlMove(id,to);}
- else if(d.youth!==undefined){if(tab==='Leagues')tab='Youth';youthClub=+d.youth;youthView='youth';}
+ else if(d.youth!==undefined){teamShown=null;if(tab==='Leagues')tab='Youth';youthClub=+d.youth;youthView='youth';}
  else if(d.best)pickBest(d.best);
  else if(d.callup)callUpReserve(+d.callup);
  else if(d.down)sendDown(+d.down,d.kind);
@@ -405,7 +407,7 @@ function pickPlace(kind,slot,id){
 }
 // who is in charge
 function lineupNote(kind){
- const m=teamCoach(kind),title=STAFF[COACH_OF[kind]].name.toLowerCase().replace(/^([bc]) team/,(m,x)=>x.toUpperCase()+' team');
+ const m=teamCoach(kind),title=fullName(COACH_OF[kind]).replace(/^(?!B |C )./,x=>x.toLowerCase());
  return m?`<b>${m.name}</b> (${title}) picks this lineup and keeps it up to date. A place you fill yourself (✔) stays as you set it.`:`No ${title} hired: the lineup stays as you set it. Hire one under Staff to have it picked for you.`;
 }
 const pickBest=kind=>{(G.teamLines||(G.teamLines={}))[kind]=null;teamLineup(kind);};
@@ -416,15 +418,24 @@ function teamSection(kind,action){
  const view=teamView[kind];
  return`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-teamview="${kind}|${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>${view==='tactics'?tacticsScreen(kind):teamPage(kind,action)}`;
 }
+// who of this team's pool is away at a more important match at the same time as its next one
+function awayFor(kind){
+ if(kind==='youth'){
+  const m=G.jr&&jrCalendar().find(m=>m.date>=today()&&m.n>=G.jr.round),c=m?jrClash(m):{};
+  return p=>!!(c.main&&withMain(p)||c.b&&myBList().includes(p));
+ }
+ const n=nextGame(),clash=RES.includes(kind)&&!G.po&&!n?.cup&&bClash(G.round,kind);
+ return p=>!!(clash&&withMain(p));
+}
 function teamPage(kind,action){
  const list=teamPool(kind),own=teamList(kind);teamLineup(kind);
- const t=G.teamLines[kind],team={kind,list,ids:t.ids,mine:teamCoach(kind)?t.mine:null};
+ const t=G.teamLines[kind],team={kind,list,ids:t.ids,mine:teamCoach(kind)?t.mine:null,away:awayFor(kind)};
  const row=(line,pos)=>`<div class="five" style="--n:${pos.length}">${pos.map(p=>lineCard(p,slotAt(line,p),team)).join('')}</div>`;
  let cards='<div class="card lines">'+guestLine(t.ids.map(id=>list.find(p=>p.id===id)),kind);
  for(let l=0;l<LINES;l++)cards+=`<h3>Line ${l+1}</h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
  cards+=`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1,team)}${lineCard('GK 2',GK1+1,team)}</div></div>`;
  placeIds=t.ids;
- const rows=sorted(list).map(p=>`<tr class="${t.ids.includes(p.id)?'me':''}" data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.gk?'':p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit??100)}</td><td>${own.includes(p)?action(p):`<small>${G.squad.includes(p)?'Main team':teamList('b').includes(p)?'B team':'Youth team'}</small>`}</td></tr>`).join('');
+ const rows=sorted(list).map(p=>`<tr class="${t.ids.includes(p.id)?'me':''}${isOut(p)||team.away(p)?' hurt':''}"${team.away(p)?' title="Away at a more important match at the same time"':''} data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.gk?'':p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit??100)}</td><td>${own.includes(p)?action(p):`<small>${G.squad.includes(p)?'Main team':teamList('b').includes(p)?'B team':'Youth team'}</small>`}</td></tr>`).join('');
  const table=`<table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th><th></th></tr>${rows}</table>`;
  placeIds=null;
  return`<div class="row"><button data-best="${kind}">Pick best lineup</button><small>${lineupNote(kind)}</small></div><div class="squadgrid">${cards}<div><div class="card scroll">${table}</div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. Click a name to see the player card.</small>`;

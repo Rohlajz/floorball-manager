@@ -9,12 +9,14 @@ function newsDay(n){
  return t>today()?Date.UTC(y-1,m-1,d):t;
 }
 const freshNews=()=>(G.media||[]).filter(n=>today()-newsDay(n)<7*DAY);
+// how a level game was settled: results keep 'SO', 'OT' or (from older saves) just true
+const otKind=v=>v==='SO'?'SO':v?'OT':'';
 const otMark=kind=>kind?`<em class="ot">${kind}</em>`:'';
 const tablePlace=i=>table(G.clubs[i].div).indexOf(G.clubs[i])+1;
 // where a club stands, once it has played
 const standingLine=i=>{const c=G.clubs[i],place=tablePlace(i);return c&&c.p&&place?`${c.name} are ${place}. in the table with ${c.pts} points from ${c.p} games.`:'';};
 const goalsLine=(who,n)=>`Goals by ${who}: ${n}.`;
-const newsResults=n=>n.results?`<span class="nres">${n.results.map(([a,b,x,y,ot])=>`<span><span class="home"><span class="${x>y?'won':''}">${a}</span>${crest(a,24)}</span><b>${x}:${y}${otMark(ot)}</b><span>${crest(b,24)}<span class="${y>x?'won':''}">${b}</span></span></span>`).join('')}</span>`:'';
+const newsResults=n=>n.results?`<span class="nres">${n.results.map(([a,b,x,y,ot])=>`<span><span class="home"><span class="${x>y?'won':''}">${a}</span>${crest(a,24)}</span><b>${x}:${y}${otMark(otKind(ot))}</b><span>${crest(b,24)}<span class="${y>x?'won':''}">${b}</span></span></span>`).join('')}</span>`:'';
 function newsArticle(n,i){
  return`<button class="news" data-news="${n.id}"><span class="thumb t${i%3}"></span><span class="ntext"><small>${n.tag}${n.date?' · '+n.date:''}</small><b>${recur(n.title)}</b><span class="nbody">${recur(n.body)}</span>${n.more?.length?`<span class="nbody">${recur(n.more[0])}</span>`:''}<i>Read more</i></span></button>`;
 }

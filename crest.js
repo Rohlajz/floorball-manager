@@ -19,14 +19,24 @@ const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const TRIED=new Set(),SEARCH=new Map();
 let logoTimer=0;
 // a B team and a youth team wear the main team's logo
-const mainName=name=>{const n=name.replace(/ II$/,'').replace(/ (B|C|U19)$/,'');return typeof JRL_MAIN!=='undefined'&&JRL_MAIN[n]||n;};
+const mainName=name=>{const a=name.replace(/ (II|U19)$/,''),n=a.replace(/ (B|C)$/,''),known=typeof JRL_MAIN!=='undefined'?JRL_MAIN:{};return known[a]||known[n]||properName(n);};
+// the junior lists write some clubs in capitals or without them
+let NAME_CASE=null;
+function properName(n){
+ if(typeof TEAMS==='undefined')return n;
+ NAME_CASE=NAME_CASE||new Map(Object.keys(TEAMS).filter(k=>!/ (B|C)$/.test(k)).map(k=>[k.toLowerCase(),k]));
+ const low=n.toLowerCase();return NAME_CASE.get(low)||NAME_CASE.get(low.replace(/^(fbš|fbc) /,''))||n;
+}
 // the logos folder has one folder for each league, named like the kit folders. A club's logo may
 // lie in any of them (it may have moved up or down since, and the cup mixes them all), so its
 // own league is looked in first, then the rest, and last the logos folder itself
+// regional and district leagues each have their own folder inside one for the whole level
+const divFolder=d=>(d.tier===5?'regional-leagues/':d.tier===6?'district-leagues/':'')+logoFile(d.name);
 function logoFolders(name){
- const all=[...DIVS.map(d=>logoFile(d.name)),...(typeof JRL!=='undefined'?Object.keys(JRL).map(k=>logoFile(jrlName(k))):[])];
+ const all=[...DIVS.map(divFolder),...(typeof JRL!=='undefined'?Object.keys(JRL).map(k=>logoFile(jrlName(k))):[])];
  const club=typeof G!=='undefined'&&G?.clubs?.find(c=>c.name===name),own=club&&DIVS.find(d=>d.id===club.div);
- const first=own?[logoFile(own.name)]:[];
+ // pictures put in the old place, straight under logos, are still found for the club's own league
+ const first=own?[divFolder(own),logoFile(own.name)]:[];
  return[...new Set([...first,...all,''])].map(f=>f?f+'/':'');
 }
 function folderLogo(name){

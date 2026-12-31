@@ -189,7 +189,7 @@ function jrlPage(level,only){
  jrlAdvance();
  const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k,k=only||(keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0]),L=G.jrl.leagues[k],teams=JRL_TEAMS[k],mine=JRL_TEAMS[k].findIndex(t=>jrlIsOwn(t.name));
  const pick=only?'':`<div class="row sub">${keys.map(x=>`<button data-jrl="${x}" class="${x===k?'on':''}">${x.slice(2)}</button>`).join('')}</div>`;
- const rows=ids=>ids.map((i,n)=>{const r=L.rec[i],t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''}"><td class="left">${n+1}. ${crest(jrlMain(t.name),20)} ${t.name}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`;}).join('');
+ const rows=ids=>ids.map((i,n)=>{const r=L.rec[i],t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`;}).join('');
  const table=(title,ids)=>`<h3>${title}</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${rows(ids)}</table>`;
  const sorted=ids=>[...ids].sort((a,b)=>byPoints(L.rec[a],L.rec[b]));
  const body=jrlBaskets(k)?L.baskets.map((b,n)=>table(`<span>Basket</span> ${n+1}`,sorted(b))).join('')+'<p><small>Basket system: ten tournament weekends, two games for each team. The best team of a basket moves up and the last one moves down.</small></p>'

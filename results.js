@@ -82,10 +82,11 @@ function applyResults(only){
  G.clubs.forEach((c,i)=>{
   if(only&&(!i||myResIds().includes(i)||!only.includes(divOf(c.div).tier)&&!only.includes(c.div)))return;
   const level=c.own?null:resultLevel(c.name,c.div);if(level===null)return;
-  if(i){c.level=level;c.form=level-LEVEL[divOf(c.div).tier];}
+  if(i||fixedStart){c.level=level;c.form=level-LEVEL[divOf(c.div).tier];}
   // Superliga squads are real people; lower leagues are made-up players
   const list=c.div==='L1'?ratedPlayers(c,i):i?c.players:G.squad;if(!list||!list.length)return;
-  const by=level-Math.round(list.reduce((s,p)=>s+rating(p),0)/list.length);
+  const core=!i&&fixedStart&&c.div!=='L1'?list.slice(0,G.core):list;
+  const by=level-Math.round(core.reduce((s,p)=>s+rating(p),0)/core.length);
   if(by)for(const p of list){const want=Math.max(30,Math.min(95,rating(p)+by));setRating(p,want,Math.min(95,p.pot+by));}
  });
 }
