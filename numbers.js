@@ -13,14 +13,14 @@ function numberList(list){
  }
 }
 // your whole club shares one set of numbers: main team, B team and youth
-const myBList=()=>myReserve()<0?[]:G.clubs[myReserve()].players;
+const myBList=()=>myResIds().flatMap(i=>G.clubs[i].players);
 const myClubList=()=>[...G.squad,...myBList(),...G.clubs[0].youth||[]];
 function numberAll(){
  numberList(myClubList());
  // players on the market keep theirs unless someone in your club wears it
  for(const p of G.market)if(!p.num)p.num=1+rnd(99);
- const b=myReserve();
- G.clubs.forEach((c,i)=>{if(i&&i!==b)numberList([...c.players||[],...c.youth||[]]);});
+ const b=myResIds();
+ G.clubs.forEach((c,i)=>{if(i&&!b.includes(i))numberList([...c.players||[],...c.youth||[]]);});
 }
 // taking a number someone else wears swaps the two
 function setNumber(id,n){
@@ -41,7 +41,7 @@ function shirt(n,keeper){
 function numbersScreen(){
  const all=myClubList(),b=myBList();
  const tile=n=>{const p=all.find(q=>q.num===n);
-  return p?`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${G.squad.includes(p)?'':`<small>${b.includes(p)?'B team':'youth'}</small>`}</div>`
+  return p?`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${G.squad.includes(p)?'':`<small>${b.includes(p)?resName(teamOf(p)):'youth'}</small>`}</div>`
    :`<div class="num free" data-numdrop="${n}">${shirt(n)}<small>free</small></div>`;};
  return`<small>Drag a player's shirt to another number. Onto a free one he takes it; onto another player's the two swap.</small><div class="card nums">${Array.from({length:99},(_,i)=>tile(i+1)).join('')}</div>`;
 }

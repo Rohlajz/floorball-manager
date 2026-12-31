@@ -8,9 +8,20 @@ const GS=GW/50,KEEPER_COVER=.24;
 const CLOCK=8,PENALTY=120/CLOCK;
 // a period in real seconds: 20 match minutes, or 15 in the early rounds of the cup
 let PERIOD=1200/CLOCK;
-// overtime: 5 minutes of 3 v 3 in the league, 10 in play-offs and play-downs, then penalty shots;
-// the Superfinále plays 20 minute periods of 5 v 5 until somebody scores
-let ot={len:300/CLOCK,size:3,shootout:true};
+// a drawn match, as Český florbal has it (size: skaters a side; shots: penalty shots a side;
+// no minutes: straight to the penalty shots)
+const OVERTIME={
+ league:{minutes:5,size:3,shots:3},     // Superliga down to Divize, regular season
+ regional:{minutes:0,size:5,shots:3},   // Regional and district leagues, regular season
+ playoff:{minutes:10,size:5,shots:5},
+ cupTop:{minutes:5,size:3,shots:3},     // the cup's top-part groups
+ cupOpen:{minutes:0,size:5,shots:5},    // the cup's 1st round
+ cup:{minutes:10,size:5,shots:5},       // the cup from the 2nd round
+ superfinal:{minutes:20,size:5,shots:0} // no shots: periods go on until somebody scores
+};
+const leagueRules=tier=>tier>4?'regional':'league';
+const leagueMinutes=tier=>tier>4?15:20;
+let ot={len:300/CLOCK,size:3,shots:3};
 // [distance from own goal line, offset from the middle] for the five skaters
 const FORMATIONS={
  '2-1-2':[[270,0],[150,-110],[150,110],[420,-150],[420,150]],
@@ -230,11 +241,14 @@ function relineup(list){
  if(k&&k.gk)Object.assign(k,lineups[0][15]);
  dress();
 }
-function kickOff(home,away,mustWin,playoff,final,minutes=20){
- coached=false;
+// the teams change ends for the second period from Divize up and late in the cup; the game itself
+// is always played the same way round, and the picture of the second period is mirrored
+let changeEnds=true;
+function kickOff(home,away,mustWin,playoff,rules='league',minutes=20,ends=true){
+ coached=false;changeEnds=ends;
  PERIOD=minutes*60/CLOCK;
  knockout=!!mustWin;playoffGame=!!playoff;overtime=0;period=1;
- ot=final?{len:1200/CLOCK,size:5,shootout:false}:{len:(playoff?600:300)/CLOCK,size:3,shootout:true};
+ const extra=OVERTIME[rules];ot={len:extra.minutes*60/CLOCK,size:extra.size,shots:extra.shots};
  edge=(power(home.lineup)-power(away.lineup))*EDGE;
  lineups=[sharpen(home.lineup,edge),sharpen(away.lineup,-edge)];tactics=[home.tactics,away.tactics];names=[home.name,away.name];
  specials=[home.special||null,away.special||null];kinds=[null,null];since=[0,0];
@@ -1277,11 +1291,11 @@ function afterShot(){
   if(g===null){setup(0);faceoff();}else cornerFaceoff(g);
   return;
  }
- const{tries,goals}=shootout,left=t=>Math.max(0,5-tries[t]),level=tries[0]===tries[1];
+ const{tries,goals}=shootout,left=t=>Math.max(0,ot.shots-tries[t]),level=tries[0]===tries[1];
  let winner=null;
  if(goals[0]>goals[1]+left(1))winner=0;else if(goals[1]>goals[0]+left(0))winner=1;
- // after five each it is shot for shot
- else if(level&&tries[0]>=5&&goals[0]!==goals[1])winner=goals[0]>goals[1]?0:1;
+ // after the set number each it is shot for shot
+ else if(level&&tries[0]>=ot.shots&&goals[0]!==goals[1])winner=goals[0]>goals[1]?0:1;
  if(winner===null&&tries[0]+tries[1]>60)winner=rnd(2);
  if(winner===null)return nextShootout();
  score[winner]++;state='over';msg=names[winner]+' win on penalty shots';
@@ -1407,8 +1421,8 @@ function endPeriod(){
  if(period<3){state='break';wait=2.5;msg='End of period '+period;return;}
  // a drawn game that needs a winner goes to overtime, then penalty shots
  if(!knockout||score[0]!==score[1]){state='over';msg='Full time';return;}
- if(period===3){state='break';wait=2.5;msg='Overtime: next goal wins';return;}
- if(!ot.shootout){state='break';wait=2.5;msg='Another overtime: next goal wins';return;}
+ if(period===3&&ot.len){state='break';wait=2.5;msg='Overtime: next goal wins';return;}
+ if(!ot.shots){state='break';wait=2.5;msg='Another overtime: next goal wins';return;}
  shootout={tries:[0,0],goals:[0,0],turn:0,list:[]};penalties=[];pulled=[false,false];state='break';wait=2.5;msg='Penalty shots';
 }
 // a goal, or the whole evening, being celebrated

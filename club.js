@@ -37,8 +37,9 @@ const faceoffSkill=p=>p.fac??clamp(Math.round(p.ctl*.45+p.int*.3+p.phy*.25)+((p.
 const fit=p=>{const k=.75+.25*p.fit/100;const q={...p,gkp:p.gkp*k};for(const s of SKILLS)if(s!=='dis')q[s]*=k;return q;};
 
 function newGame(pick){
+ setLayout('real');
  G={nextId:1,money:START_MONEY,eco:2,season:1,round:0,cz:1,monthly:1,news:'Welcome, coach. Check your squad and tactics, then play your first match.',
-  tactics:[0,1,2].map(()=>newPlan()),squad:[],lineup:[],market:[],clubs:[]};
+  tactics:[0,1,2].map(()=>newPlan()),squad:[],lineup:[],market:[],clubs:[],layout:'real'};
  newLedger();G.squad=roster(pick?pick.level:52);fillReserves();
  G.clubs=[{name:'Your club'}];
  if(pick){Object.assign(G.clubs[0],{name:pick.name,div:pick.div,own:pick.own,town:pick.town});G.money=Math.round(TURNOVER[divOf(pick.div).tier]*.2/500)*500;}
@@ -50,9 +51,11 @@ function newSeason(){
  G.clubs.forEach((c,i)=>{Object.assign(c,{p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0,games:[]});
   if(i&&!c.players){const keep=c.level;c.players=roster(keep);}});
  G.squad.forEach(p=>{p.fit=100;p.goals=0;delete p.picks;});
- [...G.clubs[0].youth||[],...G.clubs.slice(1).flatMap((c,i)=>i+1===myReserve()?c.players||[]:[])].forEach(p=>{p.goals=0;delete p.picks;});
+ [...G.clubs[0].youth||[],...myResIds().flatMap(i=>G.clubs[i].players||[])].forEach(p=>{p.goals=0;delete p.picks;});
  G.clubs.forEach(c=>[...c.youth||[],...c.players||[]].forEach(p=>p.fit=100));
  [...G.squad,...G.clubs.flatMap(c=>c.players||[])].forEach(p=>delete p.ls);
+ // the career has to fit in the browser's storage: players of Regional and district clubs keep no older history
+ G.clubs.forEach((c,i)=>{if(i&&divOf(c.div)?.tier>4)for(const p of c.players||[]){delete p.cr;delete p.rh;}});
  G.stats=2;G.crows=1;
 }
 function refreshMarket(){
@@ -70,15 +73,18 @@ const ready=()=>starters().length===DRESSED&&starters().every(Boolean)&&new Set(
 function save(){numberAll();if(noCareer)return;trackRatings();try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
 function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if(!G){noCareer=choosing=true;newGame();return;}
  startCareerRows();
- if(myReserve()>=0)topUp(G.clubs[myReserve()].players,G.clubs[myReserve()].level); // never under 15 and 2
+ for(const i of myResIds())topUp(G.clubs[i].players,G.clubs[i].level); // never under 15 and 2
  // the page was left in the middle of a match
  restorePlans();
  addFacilities();addFinance();addSkills();addLineTactics();
   // play-offs already under way take the new name of their first round
   for(const st of G.po?.stages||[])for(const s of st)if((s.name==='Round of 16'||s.name==='Předkolo')&&(s.league==='L1'||s.league==='L2'))s.name='Preliminary round';
   for(const st of G.po?.stages||[])for(const s of st)s.name={'Play-down, round 1':'Play-down semifinal','Play-down':'Play-down semifinal','Play-down, round 2':'Play-down final'}[s.name]||s.name.replace('Baráž','Play-down').replace('Play-out','Play-down');
+ setLayout(G.layout||'old');dropLower();
  if(!G.clubs[0].div)joinPyramid();
  removeDivisionF();
+ addRegions();
+ if(LAYOUT==='old')removeEighthGroup();
  wagesToMonthly();
  if(!G.czNames)realNames();
  addYouth();fillSquads();fillReserves();
@@ -96,9 +102,26 @@ function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if
  if(G.po&&G.po.v!==2)G.po=null;
  if(!G.po&&G.round>=roundsTotal())startPlayoffs();else if(G.po)advancePlayoffs();save();}
 // careers from the single eight-team league move into the pyramid
+function dropLower(){
+ const low=c=>/^L[56]/.test(c.div||'');
+ if(!G.clubs.some(low))return;
+ // the career as it was stays in the browser, in case the full game comes back
+ try{localStorage.setItem(KEY+'-full',JSON.stringify(G));}catch(e){}
+ const me=G.clubs[0],moved=low(me);
+ // a club goes up into a Divize group and the weakest side there makes way
+ const lift=(c,not)=>{
+  const o=G.clubs.filter((x,i)=>i&&x!==c&&/^L4/.test(x.div)&&x.div!==not&&!isB(x)).sort((a,b)=>a.level-b.level)[0];
+  c.div=o.div;o.div='REG';
+ };
+ const mine=['B','C'].map(x=>G.clubs.find(c=>!c.own&&!c.gone&&c.name===me.name+' '+x)).filter(c=>c&&low(c));
+ if(moved)lift(me);
+ for(const b of mine)lift(b,me.div);
+ for(const c of G.clubs)if(low(c))c.div='REG';
+ if(moved){newSeason();G.news=`The Regional and district leagues are not in this version. Your club now plays in the ${myDiv().name}, and the season starts again.`;}
+}
 function joinPyramid(){
  buildWorld();newSeason();addYouth();refreshMarket();
- G.news='There are now four leagues. Your club starts this season in the 4th league A with the same squad, money and facilities.';
+ G.news='There are now six levels of leagues. Your club starts this season in the 4th league A with the same squad, money and facilities.';
 }
 // players saved with the older four stats keep them and get the new ones
 function addSkills(){
@@ -115,7 +138,7 @@ function side(i){
  if(i===0)dropCupPlayers();
  const c=G.clubs[i];
  // fifteen skaters and the first goalkeeper take part
- const six=i===0?starters():i===myReserve()?matchLineup('b'):buildLines(clubFit(i));
+ const six=i===0?starters():resKind(i)?matchLineup(resKind(i)):buildLines(clubFit(i));
  return{name:c.name,special:specialFor(six,i===0),tactics:i===0?G.tactics:[c.tactics,c.tactics,c.tactics],lineup:six.slice(0,GK1+1).map((p,k)=>({...(i===0?fit(atPos(p,k)):atPos(p,k)),name:tagName(p),ovr:rating(p)})),
   // the second goalkeeper does not play, but he is on the bench for the goals
   reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
@@ -197,7 +220,9 @@ function showQuickReport(){
  box.innerHTML=reportWindow(doctorNote()+matchReport(),'Match statistics');
 }
 function startEngine(next){
- kickOff(side(0),side(opp),true,!!next.series||next.cup?.slot>=3,next.series?.name==='Superfinále',next.cup?cupMinutes(next.cup.m,next.cup.slot):20);settled=false;
+ kickOff(side(0),side(opp),true,!!next.series||next.cup?.slot>=3,next.series?.name==='Superfinále'?'superfinal':next.series?'playoff':next.cup?cupRules(next.cup.m,next.cup.slot):leagueRules(myDiv().tier),next.cup?cupMinutes(next.cup.m,next.cup.slot):leagueMinutes(myDiv().tier),
+  // cup: from the 4th round
+  next.cup?next.cup.slot>=5:myDiv().tier<=4);settled=false;
 }
 
 // ---- a match cannot be started again by reloading the page ----
@@ -358,7 +383,7 @@ function settle(){
  delete G.live;localStorage.removeItem(LIVE);document.documentElement.classList.remove('inmatch');
  const[x,y]=score,mine=[...new Set([...starters().slice(0,GK1+1),...hurt.filter(h=>!h.t).map(h=>teamPool('main').find(p=>p.id===h.id))])],next=Object.assign(nextGame(),{date:nextDate()}),po=!!next.series,cup=next.cup,games=po||cup?[]:fixtures(G.round);
  const others=[];
- bBusy=!po&&!cup&&bClash(G.round);jrBusy={};
+ bBusy=Object.fromEntries(RES.map(k=>[k,!po&&!cup&&bClash(G.round,k)]));jrBusy={};
  for(const[a,b]of games){
   if(a===0){record(0,b,x,y,overtime>0);logGame(0,b,x,y,overtime>0);}else if(b===0){record(a,0,y,x,overtime>0);logGame(a,0,y,x,overtime>0);}
   else{const A=G.clubs[a],B=G.clubs[b],ga=A.gf,gb=B.gf;const ot=simulate(a,b);others.push({a:A.name,b:B.name,x:A.gf-ga,y:B.gf-gb,ot});}
@@ -390,11 +415,11 @@ function settle(){
   youthNews=need(s)===1?(winner(s)===0?'You are the champions!':'You lost the final.'):`${s.name}: ${s.a===0?s.wa:s.wb}–${s.a===0?s.wb:s.wa} in games.`+(over(s)?winner(s)===0?' You won the series!':' You lost the series.':'');
  }else{
   playElsewhere(G.round);G.round++;
-  if(G.round>=roundsTotal()){sidePass(Infinity,['b']);startPlayoffs();}
+  if(G.round>=roundsTotal()){sidePass(Infinity,RES);startPlayoffs();}
  }
  if(!cup){youthRound();
   refreshMarket();}
- bBusy=false;jrBusy={};
+ bBusy={};jrBusy={};
  G.news=`${x>y?'Won':'Lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[opp].name}.`;
  afterMatch({players:mine,x,y,extra:shootout?'SO':overtime>0?'OT':'',ot:overtime>0,next,money,improved:better,note:youthNews,others});
  roundMail();
@@ -408,6 +433,8 @@ function settle(){
 const NAMES={sho:'Shooting',pas:'Passing',ctl:'Ball control',def:'Defending',int:'Intelligence',phy:'Physical condition',dis:'Discipline'};
 function render(){
  $('office').className=choosing?'setup':'';
+ // the new-career screen shows the leagues a new career starts with
+ setLayout(choosing?'real':G.layout||'old');
  if(choosing){
   $('head').innerHTML='<h1>New career</h1>';$('tabs').innerHTML='';$('club').textContent='';$('view').innerHTML=setupScreen();return;
  }
@@ -435,8 +462,8 @@ function render(){
  if(tab==='Squad'&&squadTab==='lineup')h+=`<div class="row">${[['lines','Lines'],['special','Special lineups']].map(([v,t])=>`<button data-linev="${v}" class="${lineView===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='lineup'&&lineView==='special')h+=specialScreen();
  if(tab==='Squad'&&squadTab==='lineup'&&lineView==='lines'){
-  h+=`<div class="row"><button data-auto="1">Pick best lineup</button><small>${cupDay()&&myReserve()>=0?'<b>Czech Cup next: B team players may play.</b> ':''}${ready()?'Lineup ready':'Fill every place with a different player'}. Playing out of position costs 2 to 5 rating points by age, and ${SWAP_COST} more when a forward plays in defence or a defender in attack.</small></div><div class="squadgrid">${lineupEditor()}
-  <div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th></tr>${sorted(teamPool('main')).map(p=>`<tr class="${G.lineup.includes(p.id)?'me':''}${isOut(p)?' hurt':''}" data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button>${outMark(p)} <small>${p.hand}</small>${G.squad.includes(p)?'':` <small>${teamList('b').includes(p)?'B team':'Youth team'}</small>`}</td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit)}</td></tr>`).join('')}</table></div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 players. Click a name to see the player card.</small>`;
+  h+=`<div class="row"><button data-auto="1">Pick best lineup</button><small>${cupDay()&&myResIds().length?'<b>Czech Cup next: B team players may play.</b> ':''}${ready()?'Lineup ready':'Fill every place with a different player'}. Playing out of position costs 2 to 5 rating points by age, and ${SWAP_COST} more when a forward plays in defence or a defender in attack.</small></div><div class="squadgrid">${lineupEditor()}
+  <div><div class="card scroll"><table><tr><th>Player</th>${sortHead('pos','Position')}${sortHead('line','Line','Sort by place in the lineup')}${sortHead('age','Age')}${sortHead('rating','Now','Sort by current rating')}${sortHead('pot','Pot','Sort by potential')}<th>Fitness</th></tr>${sorted(teamPool('main')).map(p=>`<tr class="${G.lineup.includes(p.id)?'me':''}${isOut(p)?' hurt':''}" data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button>${outMark(p)} <small>${p.hand}</small>${G.squad.includes(p)?'':` <small>${RES.find(k=>teamList(k).includes(p))?resName(RES.find(k=>teamList(k).includes(p))):'Youth team'}</small>`}</td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit)}</td></tr>`).join('')}</table></div></div></div><small>Drag a player by ⠿ onto a lineup place to put him there; drag from place to place to swap. Yellow players are in the lineup. A squad needs at least 2 goalkeepers and 15 players. Click a name to see the player card.</small>`;
  }
  if(tab==='Transfers')h+=transferTabs()+(trTab==='staff'?staffMarket():transferPage());
  if(tab==='Club')h+=clubPage();

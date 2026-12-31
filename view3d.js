@@ -229,7 +229,7 @@ function moveReferees(dt,bx,bz){
     tx=clamp(x,-REF.END,REF.END);tz=clamp(z,-11.3,11.3);pace=10;
    }
    const ballNear=Math.hypot(r.x-bx,r.z-bz);
-   const manNear=Math.min(99,...players.filter(p=>!p.hide&&!p.out).map(p=>{const[px,pz]=to3(p.x,p.y);return Math.hypot(r.x-px,r.z-pz);}));
+   const manNear=Math.min(99,...players.filter(p=>!p.hide&&!p.out&&!p.idle).map(p=>{const[px,pz]=to3(p.x,p.y);return Math.hypot(r.x-px,r.z-pz);}));
    // once over, he stays there for a moment, so that he does not hop to and fro
    if(ballNear<2.8||manNear<1.3){r.out=true;r.wait=1.5;}else if((r.wait-=step)<=0&&ballNear>4.5&&manNear>2.5)r.out=false;
    // over the nearer long side; the corners are rounded, so he stays clear of them
@@ -238,7 +238,7 @@ function moveReferees(dt,bx,bz){
   // at a penalty shot one watches the goal line, to see the ball cross it, and the other
   // goes along beside the taker, watching that neither he nor the ball goes back
   if(state==='shot'&&shot){
-   const[gx,gz]=to3(GX[1-shot.t],GY),[px]=to3(shot.p.x,shot.p.y),near=referees.reduce((a,b)=>Math.abs(a.x-gx)<=Math.abs(b.x-gx)?a:b)===r;
+   const[gx,gz]=to3(GX[endsChanged()?shot.t:1-shot.t],GY),[px]=to3(shot.p.x,shot.p.y),near=referees.reduce((a,b)=>Math.abs(a.x-gx)<=Math.abs(b.x-gx)?a:b)===r;
    if(near){tx=gx;tz=side*4.6;}else{tx=clamp(px,-REF.END,REF.END);tz=side*6.2;}
    pace=16;r.out=false;r.wait=0;
   }
@@ -312,7 +312,7 @@ function benchParty(pose){
   arena.userData.dress?.();
  }
  const up=!replay&&partying()&&!!party;
- rows.forEach((row,t)=>row.visible=!(up&&party.team===t&&party.t>1.4));
+ rows.forEach((row,t)=>{row.visible=!(up&&party.team===t&&party.t>1.4);row.position.x=endsChanged()&&rows.length>1?rows[1-t].userData.x-row.userData.x:0;});
  const crew=up&&party.t>1.4?[...party.crew,...party.t>CLAPS+3?party.others:[]].map(p=>{
   const f=figureFor(p);
   // fresh on the floor: facing the rink
@@ -333,7 +333,7 @@ function pulledKeepers(){
   if(f){
    // at the outer end of the bench, in line with the others
    const{z}=rows[t].userData;
-   f.root.position.set(rows[t].userData.pulled,0,z);f.body.rotation.y=-Math.PI/2;f.label.position.y=2.3;
+   f.root.position.set(rows[t].userData.pulled+rows[t].position.x,0,z);f.body.rotation.y=-Math.PI/2;f.label.position.y=2.3;
    if(!f.root.parent)three.players.add(f.root);
   }
   keeperOut[t]=f;
@@ -359,7 +359,41 @@ function keepSmooth(){
  const least=LITE?1.5:Math.min(1,devicePixelRatio||1);
  if(slow>90&&sharp>least){sharp=Math.max(least,sharp-.2);three.renderer.setPixelRatio(sharp);three.renderer.setSize($('c').clientWidth,$('c').clientHeight,false);slow=0;pace=16;}
 }
+// in the second period the teams are at the other ends: everything is drawn mirrored from left to
+// right (the benches stay on their side of the hall), then put back as it was
+const endsChanged=()=>changeEnds&&period===2&&!shootout;
+function mirrorPlay(){
+ const undo=[],set=(o,k,v)=>{undo.push([o,k,o[k]]);o[k]=v;};
+ const turn=o=>{set(o,'x',W-o.x);set(o,'vx',-(o.vx||0));set(o,'fx',-(o.fx||0));};
+ const people=new Set([...players,...party?.crew||[],...party?.others||[]]);
+ for(const p of people){
+  turn(p);set(p,'side',-(p.side||0));
+  if(p.look!==undefined)set(p,'look',Math.PI-p.look);
+  if(p.deke)set(p,'deke',{...p.deke,lean:-p.deke.lean});
+  if(p.save)set(p,'save',{...p.save,side:-p.save.side});
+ }
+ set(ball,'x',W-ball.x);set(ball,'vx',-ball.vx);
+ if(party?.spot)set(party,'spot',{...party.spot,x:W-party.spot.x});
+ if(party?.side)set(party,'side',-party.side);
+ return()=>{for(let i=undo.length-1;i>=0;i--){const[o,k,v]=undo[i];o[k]=v;}};
+}
 function drawView(dt){
+ if(!endsChanged())return drawScene(dt);
+ const undo=mirrorPlay();
+ try{drawScene(dt);}finally{undo();}
+}
+// the stick is turned until its blade points at where the ball really is, in a deke as well
+function aimStick(f,p){
+ if(p.swing>0||partying())return;
+ const spot=Object.values(f.poses).find(g=>g.visible).userData.spot,at=new THREE.Vector3(),pivot=new THREE.Vector3();
+ spot.getWorldPosition(at);f.hold.getWorldPosition(pivot);
+ const[bx,bz]=to3(ball.x,ball.y);
+ if(Math.hypot(bx-pivot.x,bz-pivot.z)<.3)return;
+ const off=Math.atan2(at.z-pivot.z,at.x-pivot.x)-Math.atan2(bz-pivot.z,bx-pivot.x);
+ f.turn=clamp(f.turn+Math.atan2(Math.sin(off),Math.cos(off)),-1.9,1.9);
+ f.stick.rotation.y=f.turn;f.upper.rotation.y=f.turn*.6;f.root.updateMatrixWorld(true);
+}
+function drawScene(dt){
  if(!three)return;
  buildAhead();
  // a phone that cannot keep up sixty frames a second draws thirty even ones instead
@@ -373,7 +407,8 @@ function drawView(dt){
   f.label.visible=!(!replay&&partying()&&party&&(party.type==='fans'||p.t===party.team&&(p!==party.line[0]||party.t>HUDDLE&&!party.lap)));
   // up and over the boards at a change
   const cheer=partying()&&!p.gk&&p.cheer;
-  f.root.position.set(x,p.hop?Math.sin(Math.PI*p.hop.k)*1.1:cheer>1?Math.abs(Math.sin(cheer))*.24:0,z);f.root.visible=!p.hide;
+  f.root.position.set(x,p.hop?Math.sin(Math.PI*p.hop.k)*1.1:cheer>1?Math.abs(Math.sin(cheer))*.24:0,z);// those a side does not use at three against three sit it out on the bench, out of the picture
+  f.root.visible=!p.hide&&!p.idle;if(p.idle)f.label.visible=false;
   // turn smoothly towards the running direction
   const want=-Math.atan2(p.fy,p.fx),diff=Math.atan2(Math.sin(want-f.angle),Math.cos(want-f.angle));
   f.angle+=diff*Math.min(1,dt*12);f.body.rotation.y=f.angle;
@@ -495,7 +530,7 @@ function drawView(dt){
  if(carrier){
   // on the blade of a stick, or in the goalkeeper's hands
   carrier.root.updateMatrixWorld(true);
-  if(carrier.stick){Object.values(carrier.poses).find(g=>g.visible).userData.spot.getWorldPosition(ballMesh.position);ballMesh.position.y=BALL;}
+  if(carrier.stick){aimStick(carrier,ball.owner);Object.values(carrier.poses).find(g=>g.visible).userData.spot.getWorldPosition(ballMesh.position);ballMesh.position.y=BALL;}
   else if(carrier.up.body.visible)carrier.up.poses.hold.userData.spot.getWorldPosition(ballMesh.position);
   else carrier.body.localToWorld(ballMesh.position.set(.62,.95,0));
  }

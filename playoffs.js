@@ -136,7 +136,7 @@ function playoffDay(){
 }
 // the next games of the others, for the home page
 function playoffComing(){
- const mine=myDiv(),wanted=mine.tier===4?['L4','B3']:mine.tier===3?[mine.id,'B2','B3']:mine.tier===2?['L2','B1','B2']:['L1','B1'];
+ const mine=myDiv(),wanted=mine.tier===4?['L4','B3']:mine.tier>4?['L1']:mine.tier===3?[mine.id,'B2','B3']:mine.tier===2?['L2','B1','B2']:['L1','B1'];
  const near=openSeries().filter(s=>wanted.includes(s.league));
  return(near.length?near:openSeries().slice(0,12)).map(s=>{
   const date=seriesDate(s),up=PATTERN[s.type][s.wa+s.wb],home=up?s.a:s.b,away=up?s.b:s.a;
@@ -176,7 +176,7 @@ const fateMark=(f,html)=>f?`<span class="fate ${f}" title="${f==='up'?'Promoted'
 const fateName=i=>fateMark(G.po&&fates(allSeries(),over).get(i),clubName(i));
 // shows the series that belong to the chosen division, and the play-down next to it
 function playoffCard(d){
- if(!G.po)return'';
+ if(!G.po||d.tier>4)return'';
  const wanted=d.tier===4?['L4','B3']:d.tier===3?[d.id,'B2','B3']:d.tier===2?['L2','B1','B2']:['L1','B1'];
  const mine=G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name} (${G.po.seeds[G.clubs[i].div].indexOf(i)+1}.)</button>`).join('')}</div></div>`:'';
  const list=G.poView==='list'?bracketList(d):'';

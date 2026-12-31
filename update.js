@@ -1,6 +1,6 @@
 // tells whoever has the game open that a newer version has been uploaded to the website.
 // version.json on the server says which version is the newest; this file says which one is running.
-const GAME_VERSION='2026-12-31.0035';
+const GAME_VERSION='2026-12-31.1225';
 let updateShown='',updateWaiting=null;
 // nothing pops up over a match: the notice waits until the player is back in the office
 const matchOnScreen=()=>document.getElementById('match')?.style.display==='block';

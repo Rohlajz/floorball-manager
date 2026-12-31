@@ -2,10 +2,10 @@
 // and agree to join one of them when it runs out, on 30 June. The move happens with the new season.
 const preOpen=()=>today()>=Date.UTC(seasonYear(),2,1);
 const preSigned=()=>G.pre||(G.pre=[]);
-const clubHome=id=>G.clubs.findIndex((c,i)=>i&&!c.gone&&i!==myReserve()&&c.players?.some(p=>p.id===id));
+const clubHome=id=>G.clubs.findIndex((c,i)=>i&&!c.gone&&!myResIds().includes(i)&&c.players?.some(p=>p.id===id));
 const preTarget=p=>preOpen()&&contractEnd(p)<=seasonYear()&&!p.loan&&clubHome(p.id)>0&&!preSigned().some(x=>x.id===p.id);
 const preOffer=id=>{const i=clubHome(id),p=i>0&&G.clubs[i].players.find(q=>q.id===id);return p&&preTarget(p)?{p,type:'free',club:i,price:0}:null;};
-const preTargets=()=>!preOpen()?[]:G.clubs.flatMap((c,i)=>i&&!c.gone&&i!==myReserve()?(c.players||[]).filter(preTarget).map(p=>({p,type:'pre',club:i,price:0})):[]);
+const preTargets=()=>!preOpen()?[]:G.clubs.flatMap((c,i)=>i&&!c.gone&&!myResIds().includes(i)?(c.players||[]).filter(preTarget).map(p=>({p,type:'pre',club:i,price:0})):[]);
 // money and places for next season: contracts that end make room, players already signed take it
 const preBids=skip=>bids().filter(b=>b.kind==='pre'&&b.state==='sent'&&b.id!==skip);
 const preWageRoom=skip=>budget().wage-wageBill()-heldWages(skip)+G.squad.filter(p=>p.loan||playerEnds(p)).reduce((s,p)=>s+wage(p),0)-[...preSigned(),...preBids(skip)].reduce((s,x)=>s+x.pay,0);
@@ -79,7 +79,7 @@ function preDay(){
    send('transfer','Club secretary',`${p.name} signs with ${p.pre}`,`${tagName(p)} has agreed to join ${p.pre} next season. He plays for us until the season ends and cannot be renewed.`,{tab:'Contracts',action:'Open contracts'});
    headline('Transfers',`${p.pre} sign ${p.name} for next season`,`He leaves ${G.clubs[0].name} when his contract runs out.`);
   }else if(Math.random()<.008*loyalty(p).m**2*(p.age>35?.4:1)){
-   const pool=G.clubs.filter((c,i)=>{if(!i||i===myReserve()||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<6&&level>=rating(p)-10&&level<=rating(p)+6;});
+   const pool=G.clubs.filter((c,i)=>{if(!i||myResIds().includes(i)||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<7&&level>=rating(p)-10&&level<=rating(p)+6;});
    if(!pool.length)continue;
    p.suitor={club:pool[rnd(pool.length)].name,day:G.date+10*DAY};
    send('transfer','Club secretary',`${p.suitor.club} are talking to ${p.name}`,`${tagName(p)} is in the last months of his contract. Unless you renew it, he may sign with ${p.suitor.club} on ${dayShort(p.suitor.day)}.`,{tab:'Contracts',action:'Open contracts'});

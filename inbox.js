@@ -17,7 +17,7 @@ function teamRating(list){
  return best.length?best.reduce((s,p)=>s+rating(p),0)/best.length:0;
 }
 // the rating shown everywhere: the three lines and the starting keeper a club would send out
-const clubLines=i=>(i===0?starters():i===myReserve()?matchLineup('b'):buildLines(clubFit(i))).slice(0,GK1+1).filter(Boolean);
+const clubLines=i=>(i===0?starters():resKind(i)?matchLineup(resKind(i)):buildLines(clubFit(i))).slice(0,GK1+1).filter(Boolean);
 const clubRating=i=>{const l=clubLines(i);return l.length?l.reduce((s,p)=>s+rating(p),0)/l.length:G.clubs[i].level;};
 // every player of the team, shown only on the team card
 const squadRating=list=>list.length?list.reduce((s,p)=>s+rating(p),0)/list.length:0;
@@ -138,9 +138,9 @@ const offersFor=p=>(G.messages||[]).filter(m=>m.offer&&m.offer.pid===p.id&&offer
 function roundMail(){
  initInbox();
  G.day++;
- const open=p=>G.messages.some(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m)),mine=myReserve();
+ const open=p=>G.messages.some(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m)),mine=myResIds();
  // only clubs he suits, and who have some hope he would come
- const clubs=(fits,p,loan)=>{const asked=new Set(offersFor(p).map(m=>m.from)),l=G.clubs.filter((c,i)=>{if(!i||i===mine||c.gone||asked.has(c.name)||!c.players?.length)return false;const t=divOf(c.div).tier;return t<6&&fits(t,c)&&reluctance(p,t,c.players,loan).m<=(loan?1.35:1.45);});return l[rnd(l.length)];};
+ const clubs=(fits,p,loan)=>{const asked=new Set(offersFor(p).map(m=>m.from)),l=G.clubs.filter((c,i)=>{if(!i||mine.includes(i)||c.gone||asked.has(c.name)||!c.players?.length)return false;const t=divOf(c.div).tier;return t<6&&fits(t,c)&&reluctance(p,t,c.players,loan).m<=(loan?1.35:1.45);});return l[rnd(l.length)];};
  const sale=(p,from,to)=>{
   const c=clubs(t=>LEVEL[t]<=rating(p)+6&&LEVEL[t]>=rating(p)-10,p,false);if(!c)return;
   // a club higher up pays more

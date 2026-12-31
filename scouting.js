@@ -27,7 +27,7 @@ function scoutFind(role,job){
  const kind=SCOUT_TYPES[job.type],wanted=kind?.[youth?'youth':'senior'];
  G.clubs.forEach((c,i)=>{
   const tier=i&&divOf(c.div).tier;
-  if(!i||i===myReserve()&&!youth||!youth&&tooHigh(i)||(job.league!=='all'?String(tier)!==job.league:tier<mine-Math.floor(q/2)))return;
+  if(!i||myResIds().includes(i)&&!youth||!youth&&tooHigh(i)||(job.league!=='all'?String(tier)!==job.league:tier<mine-Math.floor(q/2)))return;
   for(const p of(youth?c.youth:c.players)||[]){
    if(own.has(p.id)||seen.has(p.id)||(!youth&&(p.age<18||rating(p)>cap))||(job.pos!=='all'&&(job.pos==='GK'?!p.gk:p.pos!==job.pos))||(wanted&&!wanted(p)))continue;
    list.push({p,club:i,score:(kind?kind.score(p):rating(p)+p.pot)+Math.random()*(70-q*12)+(tier!==mine?q*2:0)});
@@ -70,7 +70,7 @@ function scoutCard(role,n){
  if(!typesFor(b.team).includes(b.type))b.type='potential';
  const cost=scoutCost(+b.weeks),days=job&&(job.days??job.left*7);
  return`<div class="card"><h2>Scout ${n}</h2><b>${m.name} ${staffGrade(m)}</b>${job?`<p><b>On a mission:</b> <span>${job.team==='youth'?'juniors':'first team players'}</span>${job.type?` · <span>${SCOUT_TYPES[job.type].name}</span>`:''}</p><p><span>Days left: ${days}</span> · <span>back on</span> <span>${dayShort(today()+days*DAY)}</span></p><small>Names sent so far: ${job.sent}</small>`
-  :`<div class="filters">${select('weeks','Length of mission',SCOUT_WEEKS.map(w=>[String(w),w===1?'1 week':`${w} weeks`]))}${select('team','Looking for',[['senior','First team'],['youth','Youth (U19)']])}${select('type','Kind of player',typesFor(b.team).map(k=>[k,SCOUT_TYPES[k].name]))}${select('league','League',[['all','All he can reach'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}</div><p><small>${SCOUT_TYPES[b.type].note}</small></p><p><small><span>Expected players: ${scoutNames(m.q,+b.weeks)}</span> · <span>Potential range: ${scoutWidth(m.q)} points</span></small></p><button class="go" data-sendscout="${role}" ${G.money>=cost?'':'disabled'}>Send on a mission · ${eur(cost)}</button>`}</div>`;
+  :`<div class="filters">${select('weeks','Length of mission',SCOUT_WEEKS.map(w=>[String(w),w===1?'1 week':`${w} weeks`]))}${select('team','Looking for',[['senior','First team'],['youth','Youth (U19)']])}${select('type','Kind of player',typesFor(b.team).map(k=>[k,SCOUT_TYPES[k].name]))}${select('league','League',[['all','All he can reach'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize'],['5','Regional League'],['6','District league']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}</div><p><small>${SCOUT_TYPES[b.type].note}</small></p><p><small><span>Expected players: ${scoutNames(m.q,+b.weeks)}</span> · <span>Potential range: ${scoutWidth(m.q)} points</span></small></p><button class="go" data-sendscout="${role}" ${G.money>=cost?'':'disabled'}>Send on a mission · ${eur(cost)}</button>`}</div>`;
 }
 function scoutingPage(){
  const list=offers();

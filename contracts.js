@@ -59,7 +59,7 @@ function askLoan(p){
 }
 // gone from your squad, and no longer on any list
 function leaveSquad(p){
- const i=myReserve();if(i>=0)G.clubs[i].players=G.clubs[i].players.filter(q=>q!==p);
+ for(const i of myResIds())G.clubs[i].players=G.clubs[i].players.filter(q=>q!==p);
  G.clubs[0].youth=G.clubs[0].youth.filter(q=>q!==p);
  G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(x=>x===p.id?null:x);
  delete p.noOffers;delete p.loanList;delete p.saleList;
@@ -82,7 +82,7 @@ function returnLoanedOut(){
   p.fit=100;
   // back to the team he left
   if(team==='youth')G.clubs[0].youth.push(p);
-  else if(team==='b'&&myReserve()>=0)G.clubs[myReserve()].players.push(p);
+  else if(RES.includes(team)&&resIndex(team)>=0)G.clubs[resIndex(team)].players.push(p);
   else{if(G.squad.some(q=>q.num===p.num))p.num=0;G.squad.push(p);}
  }
  numberAll();

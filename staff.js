@@ -31,11 +31,13 @@ const CANDIDATES=[16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,93];
 const starPower=q=>q*3/STARS,pct=n=>Math.round(n*10)/10;
 const staffRating=m=>Math.max(1,Math.min(99,Math.round(m.stats.reduce((s,v)=>s+v,0)/m.stats.length)));
 const starsOf=m=>staffRating(m)*STARS/99;
+// the C team has the same staff as the B team
+for(const[k,s]of Object.entries(STAFF))if(s.team==='B')STAFF['c'+k.slice(1)]={...s,team:'C',name:s.name.replace('B team','C team'),about:s.about.replaceAll('B team','C team'),effect:q=>s.effect(q).replaceAll('B team','C team')};
 let staffTab='A';
 const staffPower=role=>starPower(G.staff?.[role]?.q||0);
 // the share of the turnover rises with the rating, faster at the top
 function staffShare(q){const x=Math.max(0,Math.min(STARS-1,q-1)),i=Math.min(STARS-2,Math.floor(x));return STAFF_SHARE[i]+(STAFF_SHARE[i+1]-STAFF_SHARE[i])*(x-i);}
-const staffWage=(q,role)=>Math.max(10,Math.round(staffShare(q)*myT()/PAY_MONTHS*(['Youth','B'].includes(STAFF[role]?.team)?.6:1)));
+const staffWage=(q,role)=>Math.max(10,Math.round(staffShare(q)*myT()/PAY_MONTHS*(['Youth','B','C'].includes(STAFF[role]?.team)?.6:1)));
 const staffWages=()=>Object.entries(G.staff||{}).reduce((s,[k,m])=>s+staffPay(k,m),0);
 // a candidate's four stats average out to his rating
 function makeStaffer(role,target){
@@ -90,21 +92,21 @@ const staffGrade=m=>`${staffStars(m)} <b class="grade">${staffRating(m)}</b>`;
 const staffStats=(role,m)=>`<div class="sstats">${STAFF[role].stats.map((t,i)=>`<span>${t}<b class="${m.stats[i]>=70?'good':m.stats[i]>=50?'mid':'low'}">${m.stats[i]}</b></span>`).join('')}</div>`;
 let trTab='players',trRole='all';
 // a club without a B team has no use for its coach
-const jobs=()=>Object.entries(STAFF).filter(([k])=>STAFF[k].team!=='B'||myReserve()>=0);
+const jobs=()=>Object.entries(STAFF).filter(([k])=>!['B','C'].includes(STAFF[k].team)||resIndex(STAFF[k].team.toLowerCase())>=0);
 function staffPage(){
  const roles=jobs().filter(([,s])=>s.team===staffTab);
  const card=([k,s])=>{const m=G.staff[k];
   return`<div class="card"><h2>${s.name}</h2>${m?`<b>${m.name} ${staffGrade(m)}</b>${staffStats(k,m)}<small>${s.effect(m.q)} · ${eur(staffPay(k,m))} per month${m.until?` · contract until season ${seasonName(m.until)}`:''}</small><button data-fire="${k}">Let go</button>`:`<button class="plus" data-findstaff="${k}" aria-label="Sign a ${s.name.toLowerCase()}">+</button>`}</div>`;};
- return staffBidsCard()+`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff'],['B','B team staff']].map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
- <div class="card"><h2>${staffTab==='A'?'A team staff':staffTab==='B'?'B team staff':'Youth staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
- ${staffTab==='B'&&myReserve()<0?`<div class="card"><p>${G.clubs[0].name} has no B team in the leagues.</p></div>`:`<div class="facs">${roles.map(card).join('')}</div>`}
+ return staffBidsCard()+`<div class="row sub">${[['A','A team staff'],['Youth','Youth staff'],['B','B team staff'],['C','C team staff']].filter(([v])=>v!=='C'||resIndex('c')>=0).map(([v,t])=>`<button data-stab="${v}" class="${staffTab===v?'on':''}">${t}</button>`).join('')}</div>
+ <div class="card"><h2>${staffTab==='Youth'?'Youth staff':staffTab+' team staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
+ ${['B','C'].includes(staffTab)&&resIndex(staffTab.toLowerCase())<0?`<div class="card"><p>${G.clubs[0].name} has no ${staffTab} team in the leagues.</p></div>`:`<div class="facs">${roles.map(card).join('')}</div>`}
  <div class="card"><h2>Scouts <small>the same scouts serve the A team, the youth team and the B team</small></h2></div>
  <div class="facs">${Object.entries(STAFF).filter(([,s])=>s.team==='Scout').map(card).join('')}</div>`;
 }
 const transferTabs=()=>`<div class="row sub">${[['players','Players'],['staff','Staff']].map(([v,t])=>`<button data-trtab="${v}" class="${trTab===v?'on':''}">${t}</button>`).join('')}</div>`;
 function staffMarket(){
  const roles=jobs().filter(([k,s])=>trRole==='all'||trRole===k||trRole===s.team);
- const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],...(myReserve()>=0?[['B','B team staff']]:[]),['Scout','Scouts'],...jobs().map(([k,s])=>[k,s.name])];
+ const options=[['all','All staff'],['A','A team staff'],['Youth','Youth staff'],...['B','C'].filter(t=>resIndex(t.toLowerCase())>=0).map(t=>[t,t+' team staff']),['Scout','Scouts'],...jobs().map(([k,s])=>[k,s.name])];
  return staffBidsCard()+`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. A signed one replaces whoever has the job now. The better he is, the bigger the club he wants. All staff cost ${eur(staffWages())} per month.</small></div>
  <div class="card scroll"><h2>Staff</h2><table><tr><th class="left">Role</th><th class="left">Name</th><th>Stars</th><th>Rating</th><th class="left">Stats</th><th>Wage per month</th><th></th></tr>${roles.map(([k,s])=>[...G.staffPool[k]].sort((a,b)=>staffRating(b)-staffRating(a)).map(c=>{const q=starsOf(c),m=G.staff[k],mine=m&&m.id===c.id;
   return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td>${staffStars(c)}</td><td><b class="grade">${staffRating(c)}</b></td><td class="left">${staffStats(k,c)}<small>${s.effect(q)}</small></td><td>${eur(staffWants(k,c,'2',false).pay)}</td><td>${mine?'Signed':`<button data-stalks="${k}|${c.id}" ${brokenOff(staffKey(k,c.id))||staffInterest(c).no?'disabled':''}>${staffInterest(c).no?'Not interested':brokenOff(staffKey(k,c.id))?'Talks broke off':staffBids()[k]?.id===c.id?'Offer out':'Negotiate'}</button>`}</td></tr>`;}).join('')).join('')}</table></div>`;

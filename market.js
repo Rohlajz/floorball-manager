@@ -5,7 +5,7 @@ let mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
 // each club lists a player or two it can spare
 function buildListings(){
  G.listed=[];
- G.clubs.forEach((c,i)=>{if(i&&c.players&&i!==myReserve()){const n=1+rnd(2);for(let k=0;k<n;k++)listOne(i);}});
+ G.clubs.forEach((c,i)=>{if(i&&c.players&&!myResIds().includes(i)){const n=1+rnd(2);for(let k=0;k<n;k++)listOne(i);}});
 }
 function listOne(i){
  const taken=new Set(G.listed.map(l=>l.id)),pool=G.clubs[i].players.filter(p=>!taken.has(p.id));
@@ -17,7 +17,7 @@ function listOne(i){
 function offers(){
  const free=G.market.map(p=>({p,type:'free',club:null,price:value(p)}));
  const listed=(G.listed||[]).flatMap(l=>{
-  const c=G.clubs[l.club],p=l.club===myReserve()?null:c.players.find(q=>q.id===l.id);
+  const c=G.clubs[l.club],p=myResIds().includes(l.club)?null:c.players.find(q=>q.id===l.id);
   return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.scouted?1.5:1.15)/10)*10}]:[];
  });
  return[...free,...listed];
@@ -134,6 +134,6 @@ function transferResults(){
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const number=(key,label)=>`<label>${label}<input type="number" min="0" data-mf="${key}" value="${mf[key]}" inputmode="numeric"></label>`;
- return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents'],['pre','Contract ending']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
+ return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize'],['5','Regional League'],['6','District league']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents'],['pre','Contract ending']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
  <div id="trResults">${transferResults()}</div>`;
 }

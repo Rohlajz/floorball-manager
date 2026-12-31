@@ -66,7 +66,7 @@ function historySeason(){
 }
 const RECORDS={win:'Biggest win',loss:'Heaviest defeat',streak:'Longest winning run',crowd:'Biggest home crowd',match:'Most goals by one player in a match',scorer:'Most goals by one player in a season',points:'Most points in a season',goals:'Most goals in a season'};
 // your real club's seasons before the career began, newest first
-const TIER_LEAGUE={1:'Superliga',2:'1. liga',3:'Národní liga'};
+const TIER_LEAGUE={1:'Superliga',2:'1. liga',3:'Národní liga',4:'Divize',5:'Regionální liga',6:'District league'};
 function realSeasons(){
  const c=G.clubs[0],past=c.own===false?PAST[c.name]||{}:{};
  return Object.entries(past).map(([n,[tier,pos]])=>{

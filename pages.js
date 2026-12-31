@@ -34,9 +34,9 @@ function playDays(date){
 // too many players (loans coming back): make room before the calendar moves on
 const overLimit=()=>G.squad.length>MAX;
 function overCard(){
- const i=myReserve(),b=G.clubs[i];
+ const i=myReserve();
  const acts=p=>{const off=canSell(p)?'':'disabled',loan='loan|'+p.id;
-  return`${i>=0?`<button data-down="${p.id}" ${off||b.players.length>=MAX?'disabled':''}>Send to B team</button> `:''}<button data-act="${loan}" ${off}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${off}>Sell ${eur(value(p)*.8)}</button>`;};
+  return`${RES.filter(k=>resIndex(k)>=0).map(k=>`<button data-down="${p.id}" data-kind="${k}" ${off||teamList(k).length>=MAX?'disabled':''}>Send to ${resName(k)}</button> `).join('')}<button data-act="${loan}" ${off}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${off}>Sell ${eur(value(p)*.8)}</button>`;};
  return`<div class="card hero scroll"><h2>Too many players: ${G.squad.length} of ${MAX}</h2><p>Remove ${G.squad.length-MAX} before you can go on: ${i>=0?'send someone to the B team, ':''}loan someone out or sell someone.</p><table><tr><th class="left">Player</th><th>Position</th><th>Now</th></tr>${[...G.squad].sort((a,c)=>rating(a)-rating(c)).map(p=>`<tr><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${acts(p)}</div></td><td>${p.pos}</td><td>${rating(p)}</td></tr>`).join('')}</table></div>`;
 }
 function heroCard(){
@@ -74,17 +74,17 @@ function cupShort(label){
 let fxTeam='main';
 const fxScore=r=>`<b class="res ${r.x>r.y?'w':'l'}">${r.x}:${r.y}${r.ot?otMark('OT'):''}</b>`;
 function fixtureList(all){
- const hasB=myReserve()>=0;if(!hasB&&fxTeam==='b')fxTeam='main';
- const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['youth','Youth team']].filter(([k])=>k!=='b'||hasB).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
+ if(RES.includes(fxTeam)&&resIndex(fxTeam)<0)fxTeam='main';
+ const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team']].filter(([k])=>!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
  return tabs+(fxTeam==='main'?mainFixtures(all):sideFixtures(fxTeam,all));
 }
 // every match of the B team or the youth team this season
 function sideMatches(kind){
  const list=[];
- if(kind==='b'){
-  const b=myReserve();if(b<0)return list;
+ if(kind!=='youth'){
+  const b=resIndex(kind);if(b<0)return list;
   const c=G.clubs[b],d=divOf(c.div);if(!d)return list;
-  for(let k=0;k<roundsIn(d);k++){const s=roundSlot(b,k,d);if(!s)continue;const got=sideState().res['b'+k];
+  for(let k=0;k<roundsIn(d);k++){const s=roundSlot(b,k,d);if(!s)continue;const got=sideState().res[kind+k];
    list.push({k,date:s.date,time:s.time,home:s.home,opp:s.opp,label:'R'+(k+1),done:k<c.p?(c.games||[]).find(m=>m.round===k):got,played:k<c.p||!!got});}
  }else if(G.jr){
   const log=G.jr.log||[];
@@ -98,7 +98,7 @@ function sideFixtures(kind,all){
  const list=sideMatches(kind);
  const at=list.findIndex(m=>!m.played),from=Math.max(0,Math.min((at<0?list.length:at)-6,list.length-12));
  const rows=(all?list:list.slice(from,from+12)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${m.time?` <small>${m.time}</small>`:''}${m.sure===false?' <small>if needed</small>':''}</td><td class="left">${teamLink(m.opp)} <small>${m.home?'home':'away'}</small></td><td>${m.done?fxScore(m.done):m.played?'–':''}</td></tr>`);
- const comp=kind==='b'?divOf(G.clubs[myReserve()].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
+ const comp=kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
  return`<p><small>${comp}</small></p><table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
 }
 function mainFixtures(all){

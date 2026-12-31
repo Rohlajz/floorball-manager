@@ -15,7 +15,7 @@ const clubFit=i=>fitList(G.clubs[i].players||[],G.clubs[mainOf(i)>=0?mainOf(i):i
 // the media report on men their club will miss, and on the nastier injuries
 const BAD={'has damaged a knee ligament':'It is one of the worst injuries a player can get.','has a concussion':'Doctors take no risks with a blow to the head.'};
 function injuryNews(p,club,i,ill,what,days){
- const list=i?club.players:G.squad,place=[...list].sort((a,b)=>rating(b)-rating(a)).indexOf(p),junior=place<0,mine=!i||i===myReserve(),long=days>=40;
+ const list=i?club.players:G.squad,place=[...list].sort((a,b)=>rating(b)-rating(a)).indexOf(p),junior=place<0,mine=!i||myResIds().includes(i),long=days>=40;
  let key,odd=!!BAD[what];
  if(mine){if(i)return;key=place>=0&&place<6;}
  else if(club.div===G.clubs[0].div){key=place>=0&&place<2&&days>=7;odd=long;}
@@ -28,7 +28,7 @@ function injuryNews(p,club,i,ill,what,days){
 // for the player card: how he is, and for how long
 const healthText=p=>isOut(p)?`<span class="hurtmark">${p.out.ill?'🤒':'🤕'}</span> <span>${p.out.ill?'Ill':'Injured'}</span><small>days left: ${Math.ceil((p.out.back-today())/DAY)} · until ${dayShort(p.out.back)}</small>`:'Fine';
 // your own players: the main team, the B team and the youth team
-const ownPlayers=()=>[...G.squad,...(myReserve()<0?[]:G.clubs[myReserve()].players),...G.clubs[0].youth||[]];
+const ownPlayers=()=>[...G.squad,...myResIds().flatMap(i=>G.clubs[i].players),...G.clubs[0].youth||[]];
 // the best healthy man left out who can stand in at this place, one of the same position first
 function coverFor(slot){
  return teamPool('main').filter(q=>!isOut(q)&&q.gk===(slot>=GK1)&&!G.lineup.includes(q.id)).sort((a,b)=>(slot<GK1?(b.pos===POS[slot%5])-(a.pos===POS[slot%5]):0)||rating(b)-rating(a))[0]||null;
@@ -40,7 +40,7 @@ function fallOut(p,ill,match,i=0,what0){
  const[what,low,high]=list.find(a=>a[0]===what0)||list.find(a=>(n-=a[3])<0)||list[0],days=low+rnd(high-low+1);
  p.out={ill,back:today()+days*DAY};
  injuryNews(p,G.clubs[i],i,ill,what,days);
- if(i&&i!==myReserve())return days;
+ if(i&&!myResIds().includes(i))return days;
  const lines=[`${tagName(p)} ${what}.`,match?'The team doctor examined him after the match.':'',`Days out: ${days}.`,`He should be back on ${dayShort(p.out.back)}.`];
  const slot=teamPool('main').includes(p)?G.lineup.indexOf(p.id):-1;
  if(slot>=0){
@@ -59,7 +59,7 @@ function comeBack(p){
  send('medical','Team doctor',`${tagName(p)} is fit again`,lines.map(t=>`<p>${t}</p>`).join(''));
 }
 // the medical centre keeps every team of yours healthier; each team doctor only his own
-const DOCTOR={A:'doctor',B:'bdoctor',Youth:'ydoctor'};
+const DOCTOR={A:'doctor',B:'bdoctor',C:'cdoctor',Youth:'ydoctor'};
 const healthCare=(team='A')=>Math.max(.5,1-(G.fac.medical-1)*.04-staffPower(DOCTOR[team])*.03);
 // one set of odds for every club. Only your medical centre, doctor and training change yours.
 const DAY_ILL=.0009,DAY_HURT=.0005,MATCH_RISK=.011;
@@ -70,16 +70,16 @@ function dayTrouble(p,i,care=1,hard=1){
 }
 function healthDay(){
  const strain=sessionOn(G.date)?.strain??1;
- const youth=G.clubs[0].youth||[],r2=myReserve();
+ const youth=G.clubs[0].youth||[],mineRes=myResIds();
  for(const p of new Set(ownPlayers())){
   if(p.out){if(!isOut(p))comeBack(p);continue;}
   // the news needs to know which of your teams he plays for
-  const mine=r2>=0&&(G.clubs[r2].players.includes(p)||youth.includes(p));
-  dayTrouble(p,mine?r2:0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':'B'),G.squad.includes(p)?strain:1);
+  const r2=mineRes.find(i=>G.clubs[i].players.includes(p))??(youth.includes(p)?mineRes[0]:undefined);
+  dayTrouble(p,r2??0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':resKind(r2)==='c'?'C':'B'),G.squad.includes(p)?strain:1);
  }
  // every other club, juniors included
  G.clubs.forEach((c,i)=>{
-  if(!i||i===r2||c.gone||!c.players)return;
+  if(!i||mineRes.includes(i)||c.gone||!c.players)return;
   for(const p of[...c.players,...c.youth||[]]){
    if(p.out){if(!isOut(p))delete p.out;continue;}
    dayTrouble(p,i);
@@ -89,13 +89,12 @@ function healthDay(){
 // the matches of the round you do not play in: the same risk for those who are dressed.
 // The opponent's men were already at risk in your match.
 function roundHurt(opp){
- const r2=myReserve();
  G.clubs.forEach((c,i)=>{
   if(!i||i===opp||c.gone||!c.players)return;
-  const dressed=(i===r2?matchLineup('b'):buildLines(clubFit(i))).filter(Boolean);
+  const k=resKind(i),dressed=(k?matchLineup(k):buildLines(clubFit(i))).filter(Boolean);
   for(const p of dressed){
-   if(isOut(p)||i===r2&&(G.squad.includes(p)||(G.clubs[0].youth||[]).includes(p)))continue;
-   if(Math.random()<matchRisk(p,i===r2?healthCare('B'):1))fallOut(p,Math.random()<.2,true,i);
+   if(isOut(p)||k&&(G.squad.includes(p)||(G.clubs[0].youth||[]).includes(p)))continue;
+   if(Math.random()<matchRisk(p,k?healthCare(k.toUpperCase()):1))fallOut(p,Math.random()<.2,true,i);
   }
  });
 }

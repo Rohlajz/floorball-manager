@@ -127,21 +127,22 @@ function picksBlock(p,mine){
 }
 let cardTab='overall',cardPop=null; // the small window open over the card
 // your players: first team, B team and youth
-const reservePlayers=()=>{const i=myReserve();return i<0?[]:G.clubs[i].players;};
+const reservePlayers=()=>myResIds().flatMap(i=>G.clubs[i].players);
 const myPlayers=()=>[...G.squad,...reservePlayers(),...G.clubs[0].youth];
 const ownPlayer=id=>myPlayers().find(p=>p.id===id);
-const teamOf=p=>G.squad.includes(p)?'first':reservePlayers().includes(p)?'b':G.clubs[0].youth.includes(p)?'youth':'';
+const teamOf=p=>G.squad.includes(p)?'first':reservePlayers().includes(p)?RES.find(k=>teamList(k).includes(p)):G.clubs[0].youth.includes(p)?'youth':'';
 // every team keeps enough players to play
 function canLeave(p){
  const team=teamOf(p);if(!team||p.loan)return false;
  if(team==='first')return canSell(p);
- const list=team==='b'?reservePlayers():G.clubs[0].youth;
+ const list=teamList(team);
  // the B team has the same minimum as the first team: 15 players and 2 goalkeepers
  return list.filter(q=>!q.gk===!p.gk).length>(p.gk?2:LINES*5);
 }
 // moving him down from the card: the reason it cannot be done, '-' if he is there already
 const sendBlock=(p,to)=>homeTeam(p)===to?'-':teamsBlock(p,[to]);
 const SEND={tob:{to:'b',label:'Send to B team',text:p=>`${p.name} moves to the B team and plays only for it.`},
+ toc:{to:'c',label:'Send to C team',text:p=>`${p.name} moves to the C team and plays only for it.`},
  toyouth:{to:'youth',label:'Send to youth team',text:p=>`${p.name} moves to the youth team and plays only for it. Youth players are not paid a wage.`}};
 // the buttons at the bottom of every card; what cannot be done with him is greyed out, with the reason
 function cardButtons(p){
@@ -151,7 +152,7 @@ function cardButtons(p){
  if(team&&!p.loan){
   const can=canLeave(p),talks=brokenOff(p.id),youth=team==='youth';
   const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':''].filter(Boolean).join(' · ');
-  const sends=Object.entries(SEND).filter(([,s])=>s.to!=='b'||myReserve()>=0).map(([k,s])=>({...s,k,why:sendBlock(p,s.to)}));
+  const sends=Object.entries(SEND).filter(([,s])=>!RES.includes(s.to)||resIndex(s.to)>=0).map(([k,s])=>({...s,k,why:sendBlock(p,s.to)}));
   return bar(button(p.pre?'Signed elsewhere':talks?'Talks broke off':'Contract renewal',`data-prenew="${p.id}"`,!youth&&!talks&&!p.pre),button('Offers','data-pop="offers"'),
    button('Loan','data-pop="loan"',can),button('Transfer','data-pop="transfer"',can),button('Release','data-pop="release"',can,'release'),
    [state,youth?'Youth players have no contract to renew.':'',can?'':`You can't loan, sell or release him: the team would not have enough ${p.gk?'goalkeepers':'players'}.`,
@@ -198,14 +199,14 @@ const cardPlayer=()=>[...myPlayers(),...G.market,...G.clubs.slice(1).flatMap(c=>
 const salePrice=p=>Math.round(value(p)*.8);
 // ---- two players side by side ----
 let cmp={from:'first',club:0,id:0};
-const otherClubs=()=>G.clubs.map((c,i)=>({c,i})).filter(({c,i})=>i&&i!==myReserve()&&!c.gone&&c.players?.length);
+const otherClubs=()=>G.clubs.map((c,i)=>({c,i})).filter(({c,i})=>i&&!myResIds().includes(i)&&!c.gone&&c.players?.length);
 function cmpList(){
  if(cmp.from==='first')return G.squad;
- if(cmp.from==='b')return reservePlayers();
+ if(RES.includes(cmp.from))return teamList(cmp.from);
  if(cmp.from==='youth')return G.clubs[0].youth;
  return G.clubs[cmp.club]?.players||[];
 }
-const teamName=p=>{const t=teamOf(p);if(t)return t==='youth'?`${G.clubs[0].name} youth`:G.clubs[t==='b'?myReserve():0].name;
+const teamName=p=>{const t=teamOf(p);if(t)return t==='youth'?`${G.clubs[0].name} youth`:G.clubs[t==='first'?0:resIndex(t)].name;
  const c=G.clubs.find((c,i)=>i&&(c.players?.includes(p)||c.youth?.includes(p)));return c?c.name+(c.youth?.includes(p)?' youth':''):'Free agent';};
 const teamBadge=p=>{const n=teamName(p);return n==='Free agent'?n:`${crest(n.replace(/ youth$/,''),16)}${n}`;};
 // the card's own player in yellow, the one he is measured against in blue
@@ -223,7 +224,7 @@ function webOfTwo(names,a,b){
 function compareBody(p){
  const q=cmp.id?cmpList().find(q=>q.id===cmp.id&&q!==p):null;
  if(!q){
-  const tabs=[['first','Squad'],['b','B team'],['youth','Youth team'],['other','Another team']].filter(([k])=>k!=='b'||myReserve()>=0);
+  const tabs=[['first','Squad'],['b','B team'],['c','C team'],['youth','Youth team'],['other','Another team']].filter(([k])=>!RES.includes(k)||resIndex(k)>=0);
   const list=[...cmpList()].filter(q=>q!==p).sort((a,b)=>(!!b.gk===!!p.gk)-(!!a.gk===!!p.gk)||rating(b)-rating(a));
   const clubs=cmp.from==='other'?`<label class="cmpclub">Team<span>${G.clubs[cmp.club]?crest(G.clubs[cmp.club].name,30):''}<select data-cmpclub="1">${DIVS.map(d=>{const l=otherClubs().filter(o=>o.c.div===d.id);return l.length?`<optgroup label="${d.name}">${l.map(o=>`<option value="${o.i}" ${o.i===cmp.club?'selected':''}>${o.c.name}</option>`).join('')}</optgroup>`:'';}).join('')}</select></span></label>`:'';
   return`<div class="cmptabs">${tabs.map(([k,t])=>`<button data-cmpfrom="${k}" class="${cmp.from===k?'on':''}" aria-pressed="${cmp.from===k}">${t}</button>`).join('')}</div>${clubs}
@@ -247,7 +248,7 @@ function cardWindow(p){
  if(cardPop==='compare')return`<div class="shade sub"><div class="player pop wide" role="dialog" aria-label="Compare ${p.name}"><div class="phead"><h2>Compare ${p.name}</h2><button data-pop="" aria-label="Close">✕</button></div>${compareBody(p)}</div></div>`;
  if(cardPop==='teams'){
   if(!homeTeam(p))return'';
-  const now=teamsOf(p).join(),choices=TEAM_CHOICES.map(t=>{const why=teamsBlock(p,t),on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}" ${why?'disabled':''}><b>${TEAM_TITLES[t.join()]}</b>${why?`<small>${why}</small>`:''}</button>`;}).join('');
+  const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0||(k==='b'&&resIndex('c')<0))).map(t=>{const why=teamsBlock(p,t),on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}" ${why?'disabled':''}><b>${TEAM_TITLES[t.join()]}</b>${why?`<small>${why}</small>`:''}</button>`;}).join('');
   return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${choices}</div></div>`;
  }
  const team=teamOf(p);

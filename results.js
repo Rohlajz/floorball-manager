@@ -63,7 +63,7 @@ function seasonLine(p){
  return p.ls;
 }
 // the fifteen skaters and first goalkeeper who take part, as in a match that is played out
-const turnout=i=>(i&&i===myReserve()?matchLineup('b'):i?buildLines(clubFit(i)):starters()).slice(0,GK1+1).filter(Boolean);
+const turnout=i=>(resKind(i)?matchLineup(resKind(i)):i?buildLines(clubFit(i)):starters()).slice(0,GK1+1).filter(Boolean);
 function draw(pool,weight){
  let r=Math.random()*pool.reduce((s,p)=>s+weight(p),0);
  return pool.find(p=>(r-=weight(p))<=0)||pool.at(-1);

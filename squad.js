@@ -146,7 +146,7 @@ if(document.addEventListener){
   // a finger on a name scrolls the page; the dotted grip drags
   if(e.pointerType==='touch'&&!from.classList.contains('grip'))return;
   endDrag();
-  const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth,...teamList('b')].find(q=>q.id===+from.dataset.drag);
+  const number=from.classList.contains('shirt'),p=[...G.squad,...G.clubs[0].youth,...RES.flatMap(teamList)].find(q=>q.id===+from.dataset.drag);
   if(p)drag={p,number,id:e.pointerId,box:from.closest('#plans .window'),sp:from.dataset.spfrom!==undefined,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
  });
  document.addEventListener('pointermove',e=>{

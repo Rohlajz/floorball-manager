@@ -23,12 +23,12 @@ const CROWD_LIST='Tatran Střešovice=235,1. SC Vítkovice=260,Florbal MB=453,FA
 const REAL_CROWDS=Object.fromEntries(CROWD_LIST.split(',').map(x=>{const[n,v]=x.split('=');return[n,+v];}));
 const realCrowd=c=>!c.own&&Object.prototype.hasOwnProperty.call(REAL_CROWDS,c.name)?REAL_CROWDS[c.name]:0;
 // what a club without a published figure draws, by league level
-const TIER_CROWD={1:310,2:125,3:115,4:85};
+const TIER_CROWD={1:310,2:125,3:115,4:85,5:55,6:35};
 // the league each figure was recorded in (the list runs Superliga, 1. liga, Národní liga, Divize)
 const CROWD_NAMES=Object.keys(REAL_CROWDS),crowdTier=name=>{const k=CROWD_NAMES.indexOf(name);return k<14?1:k<28?2:k<52?3:4;};
 // a club that goes up or down draws more or fewer people than it did in its real league
 const crowdBase=c=>{const tier=divOf(c.div).tier,r=realCrowd(c);return r?r*TIER_CROWD[tier]/TIER_CROWD[crowdTier(c.name)]:TIER_CROWD[tier];};
-const HALL_SIZE={1:1500,2:900,3:550,4:350};
+const HALL_SIZE={1:1500,2:900,3:550,4:350,5:250,6:180};
 function hallName(i){
  const c=G.clubs[i];
  if(realHall(c.name))return realHall(c.name)[0];

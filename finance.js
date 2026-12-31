@@ -1,5 +1,5 @@
 // money, all in euros. TURNOVER is what a mid-table club of each tier takes in over one season.
-const TURNOVER={1:450000,2:190000,3:90000,4:41000},START_MONEY=8000;
+const TURNOVER={1:450000,2:190000,3:90000,4:41000,5:20000,6:11000},START_MONEY=8000;
 // shares of that turnover for a mid-table club with a level 1 stadium and fan shop
 const SHARE={sponsors:.35,grants:.25,tickets:.22,shop:.08,prize:.10},RUNNING=.45,WAGES=.34;
 // each fan shop level above the first adds this share of the league's turnover: 30% at level five

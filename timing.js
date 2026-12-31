@@ -58,27 +58,27 @@ function nextKick(){
 // from leaving for the hall until back home
 const awaySpan=(time,min)=>[minutesOf(time)-min-60,minutesOf(time)+120+min];
 // the B team's matches that belong to your league round r
-function bMatches(r){
- const b=myReserve();if(b<0||G.po)return[];
+function bMatches(r,kind='b'){
+ const b=resIndex(kind);if(b<0||G.po)return[];
  const d=divOf(G.clubs[b].div);if(!d||!DIVS.some(x=>x.id===d.id))return[];
  const total=roundsTotal(),from=Math.round(r*roundsIn(d)/total),to=Math.round((r+1)*roundsIn(d)/total),list=[];
  for(let k=from;k<to;k++){const s=roundSlot(b,k,d);if(s)list.push({...s,...tripOf(b,s.opp,s.home)});}
  return list;
 }
 // no man can be in two places: does a B team match overlap your own?
-function bClash(r){
+function bClash(r,kind='b'){
  const mine=roundSlot(0,r);if(!mine)return false;
  const[a,z]=awaySpan(mine.time,tripOf(0,mine.opp,mine.home).min);
- return bMatches(r).some(m=>{if(m.date!==mine.date)return false;const[c,d]=awaySpan(m.time,m.min);return c<z&&a<d;});
+ return bMatches(r,kind).some(m=>{if(m.date!==mine.date)return false;const[c,d]=awaySpan(m.time,m.min);return c<z&&a<d;});
 }
 // set while a round is being played, so the B team does without the first-team men
-let bBusy=false;
+let bBusy={};
 function kickLines(){
  const k=nextKick();if(!k||!k.time)return'';
  const road=k.min?`<span>travel ${durationText(k.min)}</span> · <span>${k.km} km</span> · <span>leave at ${clockOf(minutesOf(k.time)-k.min-60)}</span>`:'<span>no travel</span>';
- const n=nextGame(),b=!n.series&&!n.cup?bMatches(G.round):[];
- const second=b.map(m=>`<small class="kick"><span>B team</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span></small>`).join('')
-  +(b.length?`<small class="kick">${bClash(G.round)?'Your first-team players cannot also play for the B team this time.':'Your first-team players can play both matches.'}</small>`:'');
+ const n=nextGame(),lines=!n.series&&!n.cup?RES.map(k=>[k,bMatches(G.round,k)]).filter(x=>x[1].length):[];
+ const second=lines.map(([kind,b])=>b.map(m=>`<small class="kick"><span>${resName(kind)}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${G.clubs[m.opp].name}</span></small>`).join('')
+  +`<small class="kick">${bClash(G.round,kind)?`Your first-team players cannot also play for the ${resName(kind)} this time.`:'Your first-team players can play both matches.'}</small>`).join('');
  return`<small class="kick"><span>Match start ${k.time}</span> · ${road}</small>${second}${!n.series&&!n.cup?jrLines(G.round):''}`;
 }
 // your juniors' matches so far known: the groups of a later stage are not drawn yet
@@ -102,7 +102,7 @@ function jrClash(m){
  const main=[],b=[];
  if(!G.po)for(let r=0;r<roundsTotal();r++){
   const s=roundSlot(0,r);if(s&&s.date===m.date)main.push({...s,...tripOf(0,s.opp,s.home)});
-  b.push(...bMatches(r).filter(x=>x.date===m.date));
+  b.push(...RES.flatMap(k=>bMatches(r,k)).filter(x=>x.date===m.date));
  }
  return{main:main.some(x=>overlap(m,x)),b:b.some(x=>overlap(m,x))};
 }

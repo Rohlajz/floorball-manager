@@ -3,7 +3,7 @@ const MONTHS=['July','August','September','October','November','December','Janua
 const monthName=()=>MONTH_NAMES[new Date(today()).getUTCMonth()];
 // away crowds are an estimate from the host's league and form
 function awayCrowd(i,neutral){
- const c=G.clubs[i],base={1:1500,2:900,3:550,4:350}[divOf(c.div).tier],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
+ const c=G.clubs[i],base={1:1500,2:900,3:550,4:350,5:220,6:150}[divOf(c.div).tier],form=c.p?.8+.4*(c.w+c.ow)/c.p:1;
  if(neutral)return Math.round(base*form*1.6);
  return Math.round(Math.min(clubCapacity(i),crowdBase(c)*form*(.85+Math.random()*.3)));
 }

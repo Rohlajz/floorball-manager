@@ -19,8 +19,9 @@ const cupTie=(a,b)=>{const swap=tierOf(a)===tierOf(b)?clubRating(a)>clubRating(b
 const pairUp=list=>{const s=shuffled(list);return Array.from({length:s.length/2},(_,i)=>cupTie(s[2*i],s[2*i+1]));};
 function cupStart(){
  // B teams may not enter; their places go to the best regional clubs
- const ids=G.clubs.map((_,i)=>i),senior=ids.filter(i=>G.clubs[i].div!=='REG'),entered=senior.filter(i=>!isB(G.clubs[i]));
- const all=cupRank([...entered,...cupRank(ids.filter(i=>G.clubs[i].div==='REG'&&!isB(G.clubs[i]))).slice(0,senior.length-entered.length)]);
+ const ids=G.clubs.map((_,i)=>i),senior=ids.filter(i=>tierOf(i)<=4),entered=senior.filter(i=>!isB(G.clubs[i]));
+ if(tierOf(0)>4)entered.splice(entered.indexOf(cupRank(entered)[entered.length-1]),1,0);
+ const all=cupRank([...entered,...cupRank(ids.filter(i=>i&&tierOf(i)===5&&G.clubs[i].div!=='REG'&&!isB(G.clubs[i]))).slice(0,senior.length-entered.length)]);
  // six of the best enter late; the other eight of the Superliga play in the top part with eight drawn clubs
  const late=all.slice(0,6),elite=all.slice(6,14),drawn=shuffled(all.filter(i=>tierOf(i)===2||tierOf(i)===3)).slice(0,8);
  const top=shuffled([...elite,...drawn]),open=all.filter(i=>!late.includes(i)&&!top.includes(i));
@@ -61,6 +62,7 @@ function cupPlay(m,slot,x,y,ot){
 }
 // the open groups and the 2nd and 3rd rounds are played over 3 × 15 minutes, everything else over 3 × 20
 const cupMinutes=(m,slot)=>slot>=5||(m.g!==undefined&&G.cup.groups[m.g].top)?20:15;
+const cupRules=(m,slot)=>slot>=3?'cup':G.cup.groups[m.g].top?'cupTop':'cupOpen';
 function cupSimulate(m,slot){
  const d=(clubRating(m.a)-clubRating(m.b))/5,len=cupMinutes(m,slot)/20;
  let x=poisson(clamp(6+d,1,13)*len),y=poisson(clamp(6-d,1,13)*len);

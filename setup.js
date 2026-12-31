@@ -5,7 +5,7 @@ const cleanName=s=>s.replace(/[<>&"'|;]/g,'').trim().slice(0,30);
 function startCareer(name,div,own,town=''){
  const d=divOf(div),list=namesIn(div),rank=list.indexOf(name);
  // clubs listed first are the stronger ones
- const edge=own?3:Math.round(5-10*rank/Math.max(1,list.length-1))+(d.tier===4?1:0);
+ const edge=own?3:Math.round(5-10*rank/Math.max(1,list.length-1))+(d.tier>=4?1:0);
  newGame({name,div,own,town,level:LEVEL[d.tier]+edge});
  noCareer=choosing=false;sponsorPick={};historyOpen=null;shownDiv=null;card=teamShown=null;youthClub=0;msgFilter='all';
  G.news=`Welcome to ${name}, coach. You start in the ${d.name}. Check your squad and tactics, then play your first match.`;
@@ -23,7 +23,7 @@ function setupScreen(){
  <div class="card"><h2>Make your own team</h2>
   <label>Club name <input id="ownName" maxlength="30" autocomplete="off"></label>
   <label>Town <input id="ownTown" maxlength="30" autocomplete="off" placeholder="optional"></label>
-  <label>Division <select id="ownDiv">${DIVS.filter(d=>d.tier===4).map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select></label>
+  <label>Division <select id="ownDiv">${DIVS.filter(d=>d.tier>=4).map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select></label>
   <small id="ownError" role="alert"></small><button class="go" data-own="1">Create my team</button></div>
  <div class="card"><h2>${COUNTRY}</h2>${DIVS.map(d=>`<details><summary>${d.name}</summary><div class="teams">${namesIn(d.id).map(n=>`<button data-take="${d.id}|${n}">${crest(n)}${n}</button>`).join('')}</div></details>`).join('')}</div>`;
 }

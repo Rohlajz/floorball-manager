@@ -1909,9 +1909,80 @@ Real benches for ten players and a goalkeeper, a coach, sticks and bottles, more
 Stairs in the stands no longer flicker, and matches wait for logos and kits~Schody na tribunách už neblikají a zápas počká na loga a dresy
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
+Regional League~Regionální liga
+This version has no Regional or district leagues, the Divize is the lowest level~Tato verze nemá krajské ani okresní soutěže, nejnižší úrovní je divize
+Regional and district matches are 3 × 15, teams change ends from Divize up, the stick follows the ball, and staff contracts can be renewed~Zápasy regionálních a krajských soutěží se hrají 3 × 15, od Divize výš si týmy mění strany, hůl sleduje míček a smlouvy realizačního týmu jdou prodloužit
+Overtime now follows the real rules of each league and the cup, and three against three shows only three a side~Prodloužení se nově řídí skutečnými pravidly každé soutěže i poháru a při hře tři na tři jsou vidět jen tři hráči z každé strany
+Regional League group 4 now has the 11 teams of this season's table.~Skupina 4 Regionální ligy má nyní 11 týmů z letošní tabulky.
+2nd: the best second-placed go up too~2.: nejlepší z druhých také postupují
+Second last: the weakest go down too~Předposlední: nejslabší také sestupují
+Last: down to the district league~Poslední: sestup do krajské ligy
+The district leagues and Regional League groups now match Český florbal. Start a new career to get them.~Krajské ligy a skupiny Regionální ligy nyní odpovídají Českému florbalu. Uvidíte je v nové kariéře.
+1st and 2nd: promoted to the Divize~1. a 2.: postup do Divize
+9th: the weakest goes down too~9.: nejslabší také sestupuje
+District league~Okresní liga
+1st: promoted to the Divize~1.: postup do Divize
+2nd: the six best go up too~2.: šest nejlepších postupuje také
+10th: down to the district league~10.: sestup do okresní ligy
+1st: promoted to the Regional League~1.: postup do Regionální ligy
+The game now has Regional and district leagues below the Divize, with promotion and relegation between them.~Ve hře jsou nově Regionální a okresní ligy pod Divizí, s postupy a sestupy mezi nimi.
 for sale~na prodej
 for loan~na hostování
 · for sale~· na prodej
+2–5: play-up (and the two best 6th); C teams are passed over~2.–5.: play-up (a dva nejlepší šestí); C-týmy se přeskakují
+send someone to the C team,~pošlete někoho do C-týmu,
+C team~C-tým
+Send to C team~Poslat do C-týmu
+Main team and youth team~A-tým a dorost
+B team and youth team~B-tým a dorost
+C team coach~Trenér C-týmu
+C team assistant coach~Asistent trenéra C-týmu
+C team goalkeeping coach~Trenér brankářů C-týmu
+C team fitness coach~Kondiční trenér C-týmu
+C team doctor~Lékař C-týmu
+C team physiotherapist~Fyzioterapeut C-týmu
+C team video analyst~Videoanalytik C-týmu
+Takes charge of your C team and its lineup.~Vede C-tým a jeho sestavu.
+Picks the C team lineup · C team development +{}%~Staví sestavu C-týmu · vývoj C-týmu +{1} %
+Runs C team training.~Vede trénink C-týmu.
+C team development +{}%~Vývoj C-týmu +{1} %
+Works with the C team goalkeepers.~Pracuje s brankáři C-týmu.
+C team goalkeeper development +{}%~Vývoj brankářů C-týmu +{1} %
+C team staff~Realizační tým B
+{} has no C team in the leagues.~{1} nemá C-tým v soutěžích.
+the same scouts serve the A team, the youth team and the C team~stejní skauti slouží A-týmu, mládeži i C-týmu
+From the youth team to the C team: {}.~Z mládeže do C-týmu: {1}.
+Only C team~Jen C tým
+Main team and C team~A tým a C tým
+Youth team and C team~Mládežnický tým a C tým
+You have no C team~Nemáte C tým
+The C team is full~C tým je plný
+Your first-team players cannot also play for the C team this time.~Hráči áčka tentokrát nemůžou hrát i za béčko.
+Your club has no C team.~Váš klub nemá C tým.
+Pick the main team, C team or youth team in the fixtures, all in the home calendar~V rozpisu si vyberte hlavní, B nebo juniorský tým, v kalendáři na domovské stránce jsou všechny
+The C team button shows only if your club has a C team~Tlačítko C tým se zobrazí jen tehdy, když má váš klub C tým
+Send to C team:~Poslat do C týmu:
+Send to C team?~Poslat do C týmu?
+{} moves to the C team and plays only for it.~{} přechází do C týmu a bude hrát jen za něj.
+The player card has buttons to send him to the C team or the youth team~Na kartě hráče jsou tlačítka pro poslání do C týmu nebo do juniorky
+C team match day~Den zápasu béčka
+You can now watch C team and youth team matches on their own days~Zápasy béčka a juniorů se teď dají sledovat v jejich vlastní dny
+With a youth or C team coach hired, you choose to only watch or to manage the team~S trenérem juniorky nebo béčka si vyberete, jestli budete jen sledovat, nebo tým řídit
+C teams out of the cup, B players may play it for the first team, new careers start 1 August, expiring contracts counted~Béčka nehrají pohár, hráči C týmu mohou hrát pohár za A tým, nová kariéra začíná 1. srpna, počet končících smluv
+C teams may not play in the Czech Cup.~Béčka Český pohár hrát nesmí.
+Czech Cup next: C team players may play.~Příště Český pohár: hrát mohou i hráči C týmu.
+Tactics for each line of the youth team and the C team~Taktika pro každou pětku juniorky a béčka
+Send to C team~Poslat do C-týmu
+Main team and youth team~A-tým a dorost
+B team and youth team~B-tým a dorost
+Only C team~Jen C-tým
+Main team and C team~A-tým a C-tým
+B team and C team~B-tým a C-tým
+C team and youth team~C-tým a dorost
+Main team, B team and C team~A-tým, B-tým a C-tým
+Main team, B team and youth team~A-tým, B-tým a dorost
+Main team, C team and youth team~A-tým, C-tým a dorost
+B team, C team and youth team~B-tým, C-tým a dorost
 `;
 const LANG_KEY='floorball-manager-language';
 let LANG='en';

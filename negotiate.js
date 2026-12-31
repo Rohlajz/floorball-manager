@@ -30,7 +30,7 @@ function startTalks(id){
  card=null;talk={id,fee:had?had.fee:o.price,wage:had&&o.type!=='loan'?had.pay:offerWage(o),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
 // the longer the deal, the less a month it takes
-const LONG_DEAL={1:1.08,2:1,3:.96,4:.93,5:.9};
+const LONG_DEAL={1:1.08,2:1,3:.96,4:.93,5:.9,6:.88};
 // what the other side will take: longer deals let the player ask a little less
 function demands(o,years){
  const p=o.p,keen=1+((p.id%5)-2)*.02,length=o.type==='loan'?1:LONG_DEAL[years]*(p.age>31&&years>=3?.95:1);

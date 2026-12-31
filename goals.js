@@ -1,6 +1,6 @@
 // Prize money per league, and the chairman's objective for the season.
 // Each league pays a share of what a mid-table club turns over: a bigger share lower down, and first gets a bit over twice what last gets.
-const PRIZE_SHARE={1:.09,2:.11,3:.13,4:.16},PLAYOFF_WIN=.015,TITLE=.05;
+const PRIZE_SHARE={1:.09,2:.11,3:.13,4:.16,5:.17,6:.18},PLAYOFF_WIN=.015,TITLE=.05;
 const to100=n=>Math.round(n/100)*100;
 function prizeFor(d,pos){return to100(PRIZE_SHARE[d.tier]*TURNOVER[d.tier]*(.6+.8*(d.size-pos)/(d.size-1)));}
 const prize=pos=>prizeFor(myDiv(),pos);

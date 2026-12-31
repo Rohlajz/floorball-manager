@@ -46,7 +46,7 @@ function resultsMood(){
  return Math.round((last.filter(r=>r.x>r.y).length/last.length-.5)*40*Math.min(1,last.length/5));
 }
 // the last five seasons, newest first: those played in this career, then the real ones before it
-const LEAGUE_SIZE={1:14,2:14,3:12};
+const LEAGUE_SIZE={1:14,2:14,3:12,4:12,5:10,6:10};
 function pastSeasons(){
  const all=G.hall?.seasons||[],list=[];
  [...all].reverse().forEach((s,ago)=>{

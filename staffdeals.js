@@ -1,15 +1,17 @@
 // Staff weigh an offer like players do: the answer takes days, other clubs bid, and a good man will not join a small club.
-const PULL={1:99,2:80,3:65,4:50,5:40};
+const PULL={1:99,2:80,3:65,4:50,5:40,6:32};
 // the best rating a club can hope to attract sits a little above this
 function clubPull(i){const tier=divOf(G.clubs[i].div).tier;return PULL[tier]+clamp((clubRating(i)-LEVEL[tier])*1.2,-8,8);}
 const staffBids=()=>G.staffBids||(G.staffBids={});
 const staffPerson=(role,id,renew)=>renew?G.staff[role]:candidate(role,id);
-function staffInterest(c,i=0){
+// someone already working for you does not turn you down for being a small club; he asks for more
+function staffInterest(c,i=0,renew=false){
  const gap=Math.round(staffRating(c)-clubPull(i));
+ if(renew&&gap>8)return{no:false,m:1.3,why:'He could get a job at a bigger club.'};
  return{no:gap>8,m:gap<=-15?.95:gap<=0?1:1+gap*.035,why:gap>8?'Your club is not big enough for him.':gap>0?'He could get a job at a bigger club.':gap<=-15?'He sees a good step for his career.':''};
 }
 function staffWants(role,c,years,renew,i=0){
- const q=starsOf(c),n=staffInterest(c,i),mood=moodOf(c.id);
+ const q=starsOf(c),n=staffInterest(c,i,renew),mood=moodOf(c.id);
  return{...n,fee:renew?0:up(staffFee(role,q)*.9*mood,10),pay:Math.ceil(Math.max(10,staffWage(q,role)*1.02*LONG_DEAL[years]*n.m*mood))};
 }
 // what a staff offer would use of the money that is safe to spend, this season's wages included
@@ -17,7 +19,7 @@ const staffCost=(role,fee,pay)=>fee+PAY_MONTHS*Math.max(0,pay-(G.staff[role]?sta
 const staffRoom=skip=>spare()-heldFees()-PAY_MONTHS*heldWages()-Object.entries(staffBids()).filter(([k,b])=>k!==skip&&b.state==='sent').reduce((s,[k,b])=>s+staffCost(k,b.fee,b.pay),0);
 const tooDear=(role,fee,pay)=>staffCost(role,fee,pay)>0&&staffCost(role,fee,pay)>Math.max(0,staffRoom(role));
 function openStaffTalks(role,id,renew){
- const c=staffPerson(role,id,renew);if(!c||brokenOff(staffKey(role,id))||staffInterest(c).no)return;
+ const c=staffPerson(role,id,renew);if(!c||brokenOff(staffKey(role,id))||staffInterest(c,0,renew).no)return;
  const b=staffBids()[role],had=b&&b.id===id?b:null,w=staffWants(role,c,had?.years||'2',renew),last=had&&(had.ask||had);
  card=null;talk={kind:'staff',renew,role,id,q:starsOf(c),fee:last?last.fee:w.fee,wage:last?last.pay:w.pay,years:had?.years||'2',msg:had?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:had?.tries||0};
 }
@@ -44,7 +46,7 @@ function makeStaffOffer(){
  if(!daysLeft())decideStaff(b);
 }
 function staffRivals(role,c,years,days){
- const r=staffRating(c),pool=G.clubs.map((x,i)=>i).filter(i=>{const x=G.clubs[i];if(!i||i===myReserve()||x.gone||divOf(x.div).tier>5)return false;const pull=clubPull(i);return pull>=r-8&&pull<=r+25;});
+ const r=staffRating(c),pool=G.clubs.map((x,i)=>i).filter(i=>{const x=G.clubs[i];if(!i||myResIds().includes(i)||x.gone||divOf(x.div).tier>6)return false;const pull=clubPull(i);return pull>=r-8&&pull<=r+25;});
  const count=Math.random()<(r>=60?.45:.25)?(Math.random()<.3?2:1):0,out=[];
  for(let k=0;k<count&&pool.length;k++){
   const i=pool.splice(rnd(pool.length),1)[0],w=staffWants(role,c,years,false,i);

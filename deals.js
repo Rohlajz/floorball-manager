@@ -66,7 +66,7 @@ const says=r=>r>=1||r>=.92&&Math.random()<.2+(r-.92)*7.5?'yes':r>=.65?'counter':
 const up=(v,step)=>Math.ceil(v/step-1e-9)*step;
 // other clubs whose level suits him may want him as well
 function rivalsFor(o,years,days){
- const p=o.p,pool=G.clubs.map((c,i)=>i).filter(i=>{const c=G.clubs[i];if(!i||i===o.club||i===myReserve()||c.gone||!c.players?.length)return false;const level=LEVEL[divOf(c.div).tier];return divOf(c.div).tier<6&&level>=rating(p)-10&&level<=rating(p)+5;});
+ const p=o.p,pool=G.clubs.map((c,i)=>i).filter(i=>{const c=G.clubs[i];if(!i||i===o.club||myResIds().includes(i)||c.gone||!c.players?.length)return false;const level=LEVEL[divOf(c.div).tier];return divOf(c.div).tier<6&&level>=rating(p)-10&&level<=rating(p)+5;});
  const chance=rating(p)>=LEVEL[myDiv().tier]?.4:.22,count=Math.random()<chance?(Math.random()<.25?2:1):0,out=[];
  for(let k=0;k<count&&pool.length;k++){
   const i=pool.splice(rnd(pool.length),1)[0],c=G.clubs[i],want=wanted(o,years,divOf(c.div).tier,c.players);
