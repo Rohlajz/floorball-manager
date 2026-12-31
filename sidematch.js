@@ -14,6 +14,9 @@ function sideTake(kind,k,opp,home,date){
 }
 // which of the two leagues there is; a B team in your own division plays with your round
 const sideRuns=kind=>isYSide(kind)?!!G.jr&&!!ySide(kind):kind==='youth'?!!G.jr:resIndex(kind)>=0&&G.clubs[resIndex(kind)].div!==G.clubs[0].div;
+// when two of your own teams meet, the match belongs to the higher one, so that it is played once
+const derbyKind=(a,b)=>RES.find(k=>resIndex(k)===a||resIndex(k)===b)||null;
+const notMine=(kind,m)=>RES.includes(kind)&&!m.po&&derbyKind(resIndex(kind),m.opp)!==kind;
 const youthWaiting=()=>Object.values(sideState().wait).some(w=>w.kind==='youth');
 // the date of one of your matches in the B or youth league
 const sideDate=(kind,k)=>sideMatches(kind).find(m=>!m.po&&m.k===k)?.date??0;
@@ -61,7 +64,7 @@ function sideRandom(kind,opp,m){
 function sidePass(before,kinds=['youth',...YSIDES,...RES]){
  for(const kind of kinds){
   if(!sideRuns(kind))continue;
-  for(const m of sideMatches(kind))if(!m.po&&!m.done&&!m.played&&m.date<before)sideApply(kind,m,sideRandom(kind,m.opp,m));
+  for(const m of sideMatches(kind))if(!m.po&&!m.done&&!m.played&&m.date<before&&!notMine(kind,m))sideApply(kind,m,sideRandom(kind,m.opp,m));
  }
 }
 // the match you may watch today, if there is one
@@ -72,13 +75,13 @@ function sideDue(){
  for(const kind of['youth',...YSIDES,...RES]){
   if(!sideRuns(kind))continue;
   // lower leagues play twice a day: the one still to come is offered
-  const on=sideMatches(kind).filter(m=>m.date===t&&!m.po),m=on.find(m=>!m.done&&!m.played)||on[0];
+  const on=sideMatches(kind).filter(m=>m.date===t&&!m.po&&!notMine(kind,m)),m=on.find(m=>!m.done&&!m.played)||on[0];
   // a higher team playing today takes the day, also once its match is over
   if(m)return m.done||m.played?null:{kind,m};
  }
  return null;
 }
-const SIDE_NAMES={youth:'Youth team',yb:'Youth B team',yc:'Youth C team',b:'B team',c:'C team'};
+const SIDE_NAMES={youth:'Youth team',yb:'Youth B team',yc:'Youth C team',b:'B team',c:'C team',d:'D team',e:'E team'};
 function sideCard(){
  const due=sideDue();if(!due||overLimit())return'';
  const{kind,m}=due,me=isYSide(kind)?`${G.clubs[0].name} ${YLETTER[kind]}`:kind!=='youth'?G.clubs[resIndex(kind)].name:G.clubs[0].name,them=G.clubs[m.opp].name;

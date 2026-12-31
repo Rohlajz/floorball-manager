@@ -149,9 +149,7 @@ function canLeave(p){
 }
 // moving him down from the card: the reason it cannot be done, '-' if he is there already
 const sendBlock=(p,to)=>homeTeam(p)===to?'-':teamsBlock(p,[to]);
-const SEND={tob:{to:'b',label:'Send to B team',text:p=>`${p.name} moves to the B team and plays only for it.`},
- toc:{to:'c',label:'Send to C team',text:p=>`${p.name} moves to the C team and plays only for it.`}
-};
+const SEND=Object.fromEntries(['b','c','d','e'].map(k=>['to'+k,{to:k,label:`Send to ${k.toUpperCase()} team`,text:p=>`${p.name} moves to the ${k.toUpperCase()} team and plays only for it.`}]));
 // the junior sides; men choose one after "Send to youth team"
 for(const k of['youth','yb','yc'])SEND['j:'+k]={to:k,label:'Send to U19 '+({youth:'A',yb:'B',yc:'C'})[k],text:p=>`${p.name} moves to U19 ${({youth:'A',yb:'B',yc:'C'})[k]} and plays only for it. Youth players are not paid a wage.`};
 const sendWhy=(p,to)=>isJunior(to)||isJunior(teamOf(p))?juniorBlock(p,to):sendBlock(p,to);
@@ -241,7 +239,7 @@ function webOfTwo(names,a,b){
 function compareBody(p){
  const q=cmp.id?cmpList().find(q=>q.id===cmp.id&&q!==p):null;
  if(!q){
-  const tabs=[['first','Squad'],['b','B team'],['c','C team'],['youth','Youth team'],['other','Another team']].filter(([k])=>!RES.includes(k)||resIndex(k)>=0);
+  const tabs=[['first','Squad'],...RES.map(k=>[k,resName(k)]),['youth','Youth team'],['other','Another team']].filter(([k])=>!RES.includes(k)||resIndex(k)>=0);
   const list=[...cmpList()].filter(q=>q!==p).sort((a,b)=>(!!b.gk===!!p.gk)-(!!a.gk===!!p.gk)||rating(b)-rating(a));
   const clubs=cmp.from==='other'?`<label class="cmpclub">Team<span>${G.clubs[cmp.club]?crest(G.clubs[cmp.club].name,30):''}<select data-cmpclub="1">${DIVS.map(d=>{const l=otherClubs().filter(o=>o.c.div===d.id);return l.length?`<optgroup label="${d.name}">${l.map(o=>`<option value="${o.i}" ${o.i===cmp.club?'selected':''}>${o.c.name}</option>`).join('')}</optgroup>`:'';}).join('')}</select></span></label>`:'';
   return`<div class="cmptabs">${tabs.map(([k,t])=>`<button data-cmpfrom="${k}" class="${cmp.from===k?'on':''}" aria-pressed="${cmp.from===k}">${t}</button>`).join('')}</div>${clubs}
@@ -265,7 +263,9 @@ function cardWindow(p){
  if(cardPop==='compare')return`<div class="shade sub"><div class="player pop wide" role="dialog" aria-label="Compare ${p.name}"><div class="phead"><h2>Compare ${p.name}</h2><button data-pop="" aria-label="Close">✕</button></div>${compareBody(p)}</div></div>`;
  if(cardPop==='teams'){
   if(!homeTeam(p))return'';
-  const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0||(k==='b'&&resIndex('c')<0))).filter(t=>t.join()===now||!teamsBlock(p,t)).map(t=>{const on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}"><b>${TEAM_TITLES[t.join()]}</b></button>`;}).join('');
+  // with more than four teams only one, two or all of them can be chosen: the list would be endless
+  const have=TEAMS_ALL.filter(k=>!RES.includes(k)||resIndex(k)>=0).length;
+  const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0)&&(have<5||t.length<3||t.length===have||t.join()===now)).filter(t=>t.join()===now||!teamsBlock(p,t)).map(t=>{const on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}"><b>${t.length===have&&have>3?'All teams':TEAM_TITLES[t.join()]}</b></button>`;}).join('');
   return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${choices}</div></div>`;
  }
  const team=teamOf(p);

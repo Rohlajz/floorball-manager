@@ -3,16 +3,16 @@
 Put the pictures in this folder.
 B and C teams use the main team's logo.
 
-  Black Angels Benfika  ->  black-angels-benfika.png
+  BLACK ANGELS  ->  black-angels.png
   Blue Horses Stochov  ->  blue-horses-stochov.png
-  FAT PIPE Traverza B youngstars  ->  fat-pipe-traverza-b-youngstars.png
+  FAT PIPE Traverza  ->  fat-pipe-traverza.png
   FBK Vosy Praha  ->  fbk-vosy-praha.png
   FbC Red Dragons Hořovice  ->  fbc-red-dragons-horovice.png
   FbŠ Florbal Bohemians  ->  fbs-florbal-bohemians.png
-  Floorball Club Falcon BU21  ->  floorball-club-falcon-bu21.png
+  Floorball Club Falcon  ->  floorball-club-falcon.png
   IBK Kubánský Klan  ->  ibk-kubansky-klan.png
   Kanonýři Kladno  ->  kanonyri-kladno.png
   Lev Lysá  ->  lev-lysa.png
-  Panthers Praha C-POWER  ->  panthers-praha-c-power.png
+  Panthers Praha  ->  panthers-praha.png
   Sokol Rudná  ->  sokol-rudna.png
   Wizards Praha 10  ->  wizards-praha-10.png

@@ -3,7 +3,7 @@
 Put the pictures in this folder.
 B and C teams use the main team's logo.
 
-  Aligators Sokol Bučovice  ->  aligators-sokol-bucovice.png
+  Aligators Klobouky  ->  aligators-klobouky.png
   Bulldogs Brno  ->  bulldogs-brno.png
   FBC Destila Slavkov  ->  fbc-destila-slavkov.png
   FBC Sokol Ivanovice na Hané  ->  fbc-sokol-ivanovice-na-hane.png

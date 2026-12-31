@@ -75,7 +75,7 @@ let fxTeam='main';
 const fxScore=r=>`<b class="res ${r.x>r.y?'w':r.x<r.y?'l':'d'}">${r.x}:${r.y}${otMark(otKind(r.ot))}</b>`;
 function fixtureList(all){
  if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
- const tabs=`<div class="row fxtabs">${[['main','Main team'],['b','B team'],['c','C team'],['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
+ const tabs=`<div class="row fxtabs">${[['main','Main team'],...RES.map(k=>[k,resName(k)]),['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
  return tabs+(fxTeam==='main'?mainFixtures(all):sideFixtures(fxTeam,all));
 }
 // every match of the B team or the youth team this season
@@ -85,8 +85,18 @@ function sideMatches(kind){
  if(kind!=='youth'){
   const b=resIndex(kind);if(b<0)return list;
   const c=G.clubs[b],d=divOf(c.div);if(!d)return list;
-  for(let k=0;k<roundsIn(d);k++){const s=roundSlot(b,k,d);if(!s)continue;const got=sideState().res[kind+k];
-   list.push({k,date:s.date,time:s.time,home:s.home,opp:s.opp,label:'R'+(k+1),done:k<c.p?(c.games||[]).find(m=>m.round===k):got,played:k<c.p||!!got});}
+  // Rounds already worked out are played, apart from those still waiting for their day. Results are looked up
+  // by opponent, because a match that waited is written down after later ones.
+  const state=sideState(),waits=Object.values(state.wait).filter(w=>w.kind!=='youth'&&!isYSide(w.kind)&&(w.kind===kind||derbyKind(b,w.opp)===w.kind&&w.opp===b)).length,over=c.p+waits,seen={};let n=0;
+  for(let k=0;k<roundsIn(d);k++){
+   const s=roundSlot(b,k,d);if(!s)continue;
+   const owner=derbyKind(b,s.opp)||kind,early=state.res[owner+k],got=early&&owner!==kind?{...early,x:early.y,y:early.x}:early,past=n++<over&&!state.wait[owner+k];
+   let done=got;
+   if(past){const pair=s.opp+'|'+s.home,nth=seen[pair]||0;seen[pair]=nth+1;done=(c.games||[]).filter(m=>m.round!==null&&m.opp===s.opp&&!!m.home===s.home)[nth];
+    // against your main team the result stands in your own list
+    if(!done&&s.opp===0){const r=G.results.find(r=>r.round===k);if(r)done={x:r.y,y:r.x,ot:r.ot};}}
+   list.push({k,date:s.date,time:s.time,home:s.home,opp:s.opp,label:'R'+(k+1),done,played:past||!!got});
+  }
  }else if(G.jr){
   const log=G.jr.log||[];
   for(const m of jrCalendar()){const s=sideState(),done=log.find(x=>!x.po&&x.round===m.n)||s.res['youth'+m.n];list.push({...m,k:m.n,label:jrLabel(m.n),done,played:!!done||m.n<G.jr.round&&!s.wait['youth'+m.n]});}
@@ -99,7 +109,7 @@ function sideFixtures(kind,all){
  const list=sideMatches(kind);
  const at=list.findIndex(m=>!m.played),from=Math.max(0,Math.min((at<0?list.length:at)-6,list.length-12));
  const rows=(all?list:list.slice(from,from+12)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${m.time?` <small>${m.time}</small>`:''}${m.sure===false?' <small>if needed</small>':''}</td><td class="left">${teamLink(m.opp)} <small>${m.home?'home':'away'}</small></td><td>${m.done?fxScore(m.done):m.played?'–':''}</td></tr>`);
- const comp=isYSide(kind)?jrlName(ySide(kind).k):kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:jrDrawn()?JR_GROUPS[jrGroupOf(0)].name:'Qualification for the CE liga';
+ const comp=isYSide(kind)?jrlName(ySide(kind).k):kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:G.jr.reg?jrlName(G.jr.reg.k):jrDrawn()?JR_GROUPS[jrGroupOf(0)]?.name||'':'Qualification for the CE liga';
  return`<p><small>${comp}</small></p><table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
 }
 function mainFixtures(all){

@@ -17,7 +17,7 @@ function createOwn(){
  startCareer(name,div,true,town);return true;
 }
 // B and C teams come with their main club, so a career cannot start with one
-const mainClubs=div=>namesIn(div).filter(n=>!/ (B|C|II)$/.test(n));
+const mainClubs=div=>namesIn(div).filter(n=>!pairOf(n)&&!/ II$/.test(n));
 function setupScreen(){
  return`${careerButtons()}<div class="card"><h2>Choose your club</h2><span>Take over a club from any league, or make your own.</span>${noCareer?'':'<small>Your current career stays until you pick a club.</small><button data-cancel="1">Back to my career</button>'}</div>
  <div class="card"><h2>Make your own team</h2>

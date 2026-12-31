@@ -3,10 +3,8 @@
 Put the pictures in this folder.
 B and C teams use the main team's logo.
 
-  FBC Bestie Česká Lípa  ->  fbc-bestie-ceska-lipa.png
-  FBC Novoborsko Česká Lípa E  ->  fbc-novoborsko-ceska-lipa-e.png
   FBC Panthers Liberec  ->  fbc-panthers-liberec.png
-  FBC Šluknovsko Česká Lípa D  ->  fbc-sluknovsko-ceska-lipa-d.png
+  FBC Česká Lípa  ->  fbc-ceska-lipa.png
   Florbal Jablonec  ->  florbal-jablonec.png
   SC Podještědí Č. Dub  ->  sc-podjestedi-c-dub.png
   SCC Semily  ->  scc-semily.png

@@ -207,7 +207,7 @@ function weekMatches(){
  const c=cupMine();if(c)add(c.date,c.opp,c.home,'Cup',c.time||matchTime(c.date,c.home,c.opp));
  // cup and play-off games already played
  for(const r of G.results)if(r.round===null)add(r.date,r.opp,r.home,/Cup/.test(r.label)?'Cup':'Main','',r);
- for(const[kind,tag]of[['b','B team'],['c','C team'],['youth','Youth'],['yb','Youth B'],['yc','Youth C']])for(const m of sideMatches(kind))add(m.date,m.opp,m.home,tag,m.time,m.done,m.sure);
+ for(const[kind,tag]of[...RES.map(k=>[k,resName(k)]),['youth','Youth'],['yb','Youth B'],['yc','Youth C']])for(const m of sideMatches(kind))add(m.date,m.opp,m.home,tag,m.time,m.done,m.sure);
  return list;
 }
 function weekStrip(){
@@ -225,7 +225,7 @@ const leagueMonth=r=>(new Date(leagueDates()[r]).getUTCMonth()+4)%12+1;
 const byPoints=(a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf;
 const table=(id=G.clubs[0].div)=>members(id).map(i=>G.clubs[i]).sort(byPoints);
 // B teams play in the Divize at the highest, and they take no part in its play-off
-const isB=c=>!c.own&&/ [BC]$/.test(c.name);
+const isB=c=>!c.own&&!!pairOf(c.name);
 // the order clubs qualify in: in the Divize the B teams go behind everyone else
 const seedList=d=>{const t=table(d.id);return(d.tier===4?[...t.filter(c=>!isB(c)),...t.filter(isB)]:t).map(c=>G.clubs.indexOf(c));};
 // coloured places in a table, and what they lead to
@@ -259,7 +259,7 @@ function playElsewhere(done){
   for(let r=from;r<to;r++){
    const games=fixtures(r,d.id);
    for(const[a,b]of games){
-    const k=resKind(a)||resKind(b);
+    const k=derbyKind(a,b);
     if(k){
      const me=resIndex(k),opp=a===me?b:a,got=sideTake(k,r,opp,a===me,sideDate(k,r));
      if(got==='wait')continue;
@@ -337,7 +337,7 @@ const far=(c,id)=>{const[x,y]=placeOf(c),[ax,ay]=AREAS[id];return((x-ax)*.65)**2
 const eastness=c=>{const[x,y]=placeOf(c);return x-.2*y;};
 function regroup(){
  // a swap must not put the B and C team of one club into the same group
- const stem=c=>c.name.replace(/ [BC]$/,''),meets=(c,o)=>/ [BC]$/.test(c.name)&&G.clubs.some(x=>x!==c&&x!==o&&x.div===o.div&&/ [BC]$/.test(x.name)&&stem(x)===stem(c));
+ const stem=c=>pairOf(c.name)?.[0],meets=(c,o)=>!!stem(c)&&G.clubs.some(x=>x!==c&&x!==o&&x.div===o.div&&stem(x)===stem(c));
  const at=tier=>G.clubs.filter(c=>divOf(c.div)?.tier===tier);
  at(3).sort((a,b)=>eastness(a)-eastness(b)||a.name.localeCompare(b.name,'cs')).forEach((c,k,all)=>{c.div=k<all.length/2?'L3W':'L3E';c.region=c.div==='L3W'?'W':'E';});
  // start from the groups they are in and swap two clubs as long as that brings them closer to home
@@ -510,10 +510,11 @@ function separateReserves(){
  let news='';
  const tierOfClub=c=>divOf(c.div).tier;
  const spare=list=>list.filter(c=>c!==G.clubs[0]&&!isB(c)&&!RES.some(k=>reserveOf(G.clubs.indexOf(c),k.toUpperCase())>=0)).sort(byPoints).pop();
- for(let m=0;m<G.clubs.length;m++)for(const x of['B','C']){
+ for(let m=0;m<G.clubs.length;m++)for(const x of RES.map(k=>k.toUpperCase())){
   const r=reserveOf(m,x);if(r<0)continue;
-  const main=G.clubs[m],b=G.clubs[r],other=G.clubs[reserveOf(m,x==='B'?'C':'B')],low=Math.max(4,tierOfClub(main)+1);
-  const clash=other&&other.div===b.div&&b.div!=='REG';
+  const main=G.clubs[m],b=G.clubs[r],others=RES.map(k=>k.toUpperCase()).filter(y=>y!==x).map(y=>G.clubs[reserveOf(m,y)]).filter(Boolean),shares=id=>others.some(o=>o.div===id),low=Math.max(4,tierOfClub(main)+1);
+  // teams of one club may share a district league, as they do in real life
+  const clash=shares(b.div)&&b.div!=='REG'&&tierOfClub(b)<6;
   if(b.div!=='REG'&&tierOfClub(b)>=low&&!clash)continue;
   // you run this reserve team yourself, so it is the main team that stays up
   if(r===0&&b.div!=='REG'){
@@ -526,14 +527,19 @@ function separateReserves(){
    }
    continue;
   }
+  // a reserve team cannot go up past a main team in the district league: the next best goes up instead
+  if(low>6&&LAYOUT==='real'&&tierOfClub(b)===5){
+   const old=b.div;b.div=b.home&&divOf(b.home)?.tier===6?b.home:main.div;
+   const next=spare(G.clubs.filter(c=>c.div===b.div&&c.grp===old));if(next)next.div=old;continue;
+  }
   if(low>6){if(tierOfClub(b)===6&&!clash)continue;if(m===0)news+=loseReserve(r);else b.div='REG';continue;}
   let down;
-  for(const home of LAYOUT==='real'?[true]:[false])for(let t=low;t<=6&&!down;t++)down=spare(G.clubs.filter(c=>c.div!=='REG'&&tierOfClub(c)===t&&c.div!==other?.div&&(!home||homeFits(c,b.div)&&homeFits(b,c.div))));
+  for(const home of LAYOUT==='real'?[true]:[false])for(let t=low;t<=6&&!down;t++)down=spare(G.clubs.filter(c=>c.div!=='REG'&&tierOfClub(c)===t&&!shares(c.div)&&(!home||homeFits(c,b.div)&&homeFits(b,c.div))));
   if(down)[b.div,down.div]=[down.div,b.div];
   else if(LAYOUT==='real'){
    // never into another region: the team goes to its own league, and if that leaves the Divize or higher
    // short, one more team comes up
-   const to=[low<=5?b.grp:null,b.home].find(id=>id&&id!==other?.div);
+   const to=[low<=5?b.grp:null,b.home].find(id=>id&&(!shares(id)||divOf(id).tier===6));
    if(to){const old=b.div,short=tierOfClub(b)<5;b.div=to;
     if(short){const up=spare(G.clubs.filter(c=>c!==b&&c.div!=='REG'&&tierOfClub(c)===5));if(up)up.div=old;}}
   }
@@ -652,7 +658,7 @@ function addRegions(){
   const names=namesIn(d.id);
   for(let k=0;k<d.size;k++){
    newClub(d.id,'W',G.clubs[1].tactics);
-   const c=G.clubs[G.clubs.length-1],main=/ [BC]$/.test(names[k]||'')&&G.clubs.find(x=>x.name===names[k].slice(0,-2));
+   const c=G.clubs[G.clubs.length-1],pair=pairOf(names[k]||''),main=pair&&G.clubs.find(x=>x.name===pair[0]);
    if(names[k]&&!taken.has(names[k])&&!(main&&divOf(main.div).tier>=d.tier))c.name=names[k];
    taken.add(c.name);
   }
@@ -672,7 +678,7 @@ function toRealLeagues(){
  if(G.layout==='real')return;
  const me=G.clubs[0],lowerDiv=c=>divOf(c.div)?.tier>4;
  for(const c of G.clubs)if(lowerDiv(c))c.tier0=divOf(c.div).tier;
- const own=[0,...['B','C'].map(x=>reserveOf(0,x)).filter(i=>i>0)].map(i=>G.clubs[i]).filter(lowerDiv),moved=lowerDiv(me);
+ const own=[0,...RES.map(k=>resIndex(k)).filter(i=>i>0)].map(i=>G.clubs[i]).filter(lowerDiv),moved=lowerDiv(me);
  const pool=G.clubs.filter(c=>!c.gone&&!own.includes(c)&&lowerDiv(c));
  setLayout('real');for(const d of DIVS)if(d.base)d.size=d.base;G.layout='real';
  const fresh=DIVS.filter(d=>d.tier>4),slots=fresh.map(d=>[d,namesIn(d.id)]),placed=new Map();
@@ -689,7 +695,7 @@ function toRealLeagues(){
  const take=name=>{const k=spare.findIndex(c=>c.name===name);return spare.splice(k<0?spare.length-1:k,1)[0];};
  const wanted=[];
  for(const[d,names]of slots)for(const name of names){
-  const main=/ [BC]$/.test(name)&&G.clubs.find(x=>x.name===name.slice(0,-2));
+  const pair=pairOf(name),main=pair&&G.clubs.find(x=>x.name===pair[0]);
   if(!taken.has(name)&&!(main&&divOf(main.div)?.tier>=d.tier))wanted.push([d,name]);
  }
  // clubs that already bear a real name keep their players

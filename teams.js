@@ -69,7 +69,7 @@ const namesIn=id=>parseTeams(LAYOUT==='real'&&REAL_LISTS[id]||TEAM_LISTS[id]).ma
 // every name not in use, regional sides first; used when new clubs come up
 function freeNames(){
  const used=new Set(G.clubs.map(c=>c.name));
- return[...parseTeams(REGIONAL).map(t=>t.name),...Object.keys(TEAMS)].filter((n,i,a)=>!/ [BC]$/.test(n)&&!used.has(n)&&a.indexOf(n)===i);
+ return[...parseTeams(REGIONAL).map(t=>t.name),...Object.keys(TEAMS)].filter((n,i,a)=>!pairOf(n)&&!used.has(n)&&a.indexOf(n)===i);
 }
 // gives computer clubs the real names of their division, strongest first
 function realNames(){
@@ -86,7 +86,7 @@ const POS_ORDER=['GK','LD','RD','C','LW','RW'];
 const squadOrder=list=>[...list].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos)||rating(b)-rating(a));
 // the full squad lists open from the team card, in a window of their own
 let squadShown=null;
-const SQUADS={main:'Main team',b:'B team',c:'C team',youth:'Youth team'};
+const SQUADS={main:'Main team',b:'B team',c:'C team',d:'D team',e:'E team',youth:'Youth team'};
 function squadButtons(i){
  const kinds=Object.keys(SQUADS).filter(k=>!RES.includes(k)||reserveOf(i,k.toUpperCase())>=0);
  return`<div class="row tc-buttons">${kinds.map(k=>`<button class="blue" data-squad="${k}">${SQUADS[k]}</button>`).join('')}</div>`;
@@ -397,7 +397,8 @@ function kitShipped(url){
 function kitBase(name,label){
  if(typeof JRL_MAIN!=='undefined')name=JRL_MAIN[name]||name;
  const team=logoFile(name),league=Object.keys(KIT_FOLDERS).find(l=>KIT_FOLDERS[l].split(' ').includes(team))
-  ||logoFile(divOf(G.clubs.find(c=>c.name===name).div).name);
+  // a B team can be in the game without its main team, and some clubs only have juniors
+  ||logoFile((divOf((G.clubs.find(c=>c.name===name)||G.clubs.find(c=>mainName(c.name)===name))?.div)||REG_LEAGUE).name);
  return`kits/${league}/${team}/${label.toLowerCase()}`;
 }
 // the address of a changed or added kit picture, or null when the game's own drawing applies
@@ -412,12 +413,21 @@ function kitLoad(name,label){
     kitShipped(url).then(same=>same?attempt(rest):done(url));
    };img.onerror=()=>attempt(rest);img.src=url;return;}
    if(!location.protocol.startsWith('http'))return done(null);
-   fetch(base+'.svg').then(r=>r.ok?r.text():null).then(t=>done(t&&!kitUntouched(t)?base+'.svg':null)).catch(()=>done(null));
+   fetch(base+'.svg').then(r=>r.ok?r.text():null).then(t=>done(t&&/<svg[\s>]/.test(t)&&!kitUntouched(t)?base+'.svg':null)).catch(()=>done(null));
   };
   attempt(['png','jpg']);
  });
 }
+// a kit picture that turns out not to open is given up, and the game's own drawing takes its place
+const KIT_BAD=new Set();
+document.addEventListener('error',e=>{
+ const t=e.target,url=t?.closest?.('.kitfile')&&t.getAttribute('href');
+ if(url&&/^(kits\/|\/_blob\/)/.test(url)&&!KIT_BAD.has(url)){KIT_BAD.add(url);clearTimeout(kitTimer);kitTimer=setTimeout(redraw,60);}
+},true);
 function kitFile(name,label){
+ const url=kitFound(name,label);return url&&!KIT_BAD.has(url)?url:null;
+}
+function kitFound(name,label){
  if(window.claude)return kitAsset(name,label);
  if(typeof Image==='undefined')return null;
  const base=kitBase(name,label);

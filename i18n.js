@@ -1910,6 +1910,109 @@ Stairs in the stands no longer flicker, and matches wait for logos and kits~Scho
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
 Regional League~Regionální liga
+Players from other junior teams~Hráči z jiných juniorských týmů
+Players from other men’s teams~Hráči z jiných mužských týmů
+Only two players and one goalkeeper from your other junior teams can be in the lineup.~V sestavě mohou být jen dva hráči a jeden brankář z vašich ostatních juniorských týmů.
+Only two players and one goalkeeper from your other men’s teams can be in the lineup. Youth players do not count.~V sestavě mohou být jen dva hráči a jeden brankář z vašich ostatních mužských týmů. Hráči z mládeže se nepočítají.
+The D team is well below what he is looking for.~D-tým je hluboko pod tím, co hledá.
+The E team is well below what he is looking for.~E-tým je hluboko pod tím, co hledá.
+Youth D team~Mládežnický tým C
+Youth E team~Mládežnický tým C
+2–5: play-up (and the two best 6th); D teams are passed over~2.–5.: play-up (a dva nejlepší šestí); D-týmy se přeskakují
+2–5: play-up (and the two best 6th); E teams are passed over~2.–5.: play-up (a dva nejlepší šestí); E-týmy se přeskakují
+send someone to the D team,~pošlete někoho do D-týmu,
+send someone to the E team,~pošlete někoho do E-týmu,
+D team~D-tým
+E team~E-tým
+Send to D team~Poslat do D-týmu
+Send to E team~Poslat do E-týmu
+D team coach~Trenér D-týmu
+E team coach~Trenér E-týmu
+D team assistant coach~Asistent trenéra D-týmu
+E team assistant coach~Asistent trenéra E-týmu
+D team goalkeeping coach~Trenér brankářů D-týmu
+E team goalkeeping coach~Trenér brankářů E-týmu
+D team fitness coach~Kondiční trenér D-týmu
+E team fitness coach~Kondiční trenér E-týmu
+D team doctor~Lékař D-týmu
+E team doctor~Lékař E-týmu
+D team physiotherapist~Fyzioterapeut D-týmu
+E team physiotherapist~Fyzioterapeut E-týmu
+D team video analyst~Videoanalytik D-týmu
+E team video analyst~Videoanalytik E-týmu
+Takes charge of your D team and its lineup.~Vede D-tým a jeho sestavu.
+Takes charge of your E team and its lineup.~Vede E-tým a jeho sestavu.
+Picks the D team lineup · D team development +{}%~Staví sestavu D-týmu · vývoj D-týmu +{1} %
+Picks the E team lineup · E team development +{}%~Staví sestavu E-týmu · vývoj E-týmu +{1} %
+Runs D team training.~Vede trénink D-týmu.
+Runs E team training.~Vede trénink E-týmu.
+D team development +{}%~Vývoj D-týmu +{1} %
+E team development +{}%~Vývoj E-týmu +{1} %
+Works with the D team goalkeepers.~Pracuje s brankáři D-týmu.
+Works with the E team goalkeepers.~Pracuje s brankáři E-týmu.
+D team goalkeeper development +{}%~Vývoj brankářů D-týmu +{1} %
+E team goalkeeper development +{}%~Vývoj brankářů E-týmu +{1} %
+D team staff~Realizační tým D
+E team staff~Realizační tým E
+{} has no D team in the leagues.~{1} nemá D-tým v soutěžích.
+{} has no E team in the leagues.~{1} nemá E-tým v soutěžích.
+the same scouts serve the A team, the youth team and the D team~stejní skauti slouží A-týmu, mládeži i D-týmu
+the same scouts serve the A team, the youth team and the E team~stejní skauti slouží A-týmu, mládeži i E-týmu
+From the youth team to the D team: {}.~Z mládeže do D-týmu: {1}.
+From the youth team to the E team: {}.~Z mládeže do E-týmu: {1}.
+Only D team~Jen D tým
+Only E team~Jen E tým
+Main team and D team~A tým a D tým
+Main team and E team~A tým a E tým
+Youth team and D team~Mládežnický tým a D tým
+Youth team and E team~Mládežnický tým a E tým
+You have no D team~Nemáte D tým
+You have no E team~Nemáte E tým
+The D team is full~D tým je plný
+The E team is full~E tým je plný
+Your first-team players cannot also play for the D team this time.~Hráči áčka tentokrát nemůžou hrát i za béčko.
+Your first-team players cannot also play for the E team this time.~Hráči áčka tentokrát nemůžou hrát i za béčko.
+Your club has no D team.~Váš klub nemá D tým.
+Your club has no E team.~Váš klub nemá E tým.
+Pick the main team, D team or youth team in the fixtures, all in the home calendar~V rozpisu si vyberte hlavní, B nebo juniorský tým, v kalendáři na domovské stránce jsou všechny
+Pick the main team, E team or youth team in the fixtures, all in the home calendar~V rozpisu si vyberte hlavní, B nebo juniorský tým, v kalendáři na domovské stránce jsou všechny
+The D team button shows only if your club has a D team~Tlačítko D tým se zobrazí jen tehdy, když má váš klub D tým
+The E team button shows only if your club has a E team~Tlačítko E tým se zobrazí jen tehdy, když má váš klub E tým
+Send to D team:~Poslat do D týmu:
+Send to E team:~Poslat do E týmu:
+Send to D team?~Poslat do D týmu?
+Send to E team?~Poslat do E týmu?
+{} moves to the D team and plays only for it.~{} přechází do D týmu a bude hrát jen za něj.
+{} moves to the E team and plays only for it.~{} přechází do E týmu a bude hrát jen za něj.
+The player card has buttons to send him to the D team or the youth team~Na kartě hráče jsou tlačítka pro poslání do D týmu nebo do juniorky
+The player card has buttons to send him to the E team or the youth team~Na kartě hráče jsou tlačítka pro poslání do E týmu nebo do juniorky
+D team match day~Den zápasu béčka
+E team match day~Den zápasu béčka
+With a youth or D team coach hired, you choose to only watch or to manage the team~S trenérem juniorky nebo béčka si vyberete, jestli budete jen sledovat, nebo tým řídit
+With a youth or E team coach hired, you choose to only watch or to manage the team~S trenérem juniorky nebo béčka si vyberete, jestli budete jen sledovat, nebo tým řídit
+D teams may not play in the Czech Cup.~Béčka Český pohár hrát nesmí.
+E teams may not play in the Czech Cup.~Béčka Český pohár hrát nesmí.
+Czech Cup next: D team players may play.~Příště Český pohár: hrát mohou i hráči D týmu.
+Czech Cup next: E team players may play.~Příště Český pohár: hrát mohou i hráči E týmu.
+Tactics for each line of the youth team and the D team~Taktika pro každou pětku juniorky a béčka
+Tactics for each line of the youth team and the E team~Taktika pro každou pětku juniorky a béčka
+B team and D team~B-tým a D-tým
+B team and E team~B-tým a E-tým
+D team and youth team~D-tým a dorost
+E team and youth team~E-tým a dorost
+Main team, B team and D team~A-tým, B-tým a D-tým
+Main team, B team and E team~A-tým, B-tým a E-tým
+Main team, D team and youth team~A-tým, D-tým a dorost
+Main team, E team and youth team~A-tým, E-tým a dorost
+B team, D team and youth team~B-tým, D-tým a dorost
+B team, E team and youth team~B-tým, E-tým a dorost
+C team and D team~C-tým a D-tým
+C team and E team~C-tým a E-tým
+D team and E team~D-tým a E-tým
+Goes up a basket ·~Postupuje o koš výš ·
+Goes down a basket~Sestupuje o koš níž
+The next tournament weekend decides who moves; teams level on it are split by the table.~O postupu a sestupu rozhoduje nejbližší turnajový víkend; při shodě rozhoduje tabulka.
+Points this weekend~Body z tohoto víkendu
 The final is played in Prostějov.~Finále se hraje v Prostějově.
 Top part, match 1~Horní část, 1. zápas
 Top part, match 2~Horní část, 2. zápas

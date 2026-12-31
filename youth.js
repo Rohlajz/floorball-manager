@@ -105,7 +105,7 @@ function graduate(players){
  return(main.length?` From the youth team to the first team: ${main.join(', ')}.`:'')+(reserve.length?` From the youth team to the B team: ${reserve.join(', ')}.`:'');
 }
 function youthScreen(){
- const tabs=`<div class="row sub">${[['b','B team'],['c','C team'],['youth','Youth Team'],['comp','Youth competition']].filter(([v])=>v!=='c'||resIndex('c')>=0).map(([v,t])=>`<button data-yview="${v}" class="${youthView===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const tabs=`<div class="row sub">${[...RES.map(k=>[k,resName(k)]),['youth','Youth Team'],['comp','Youth competition']].filter(([v])=>v==='b'||!RES.includes(v)||resIndex(v)>=0).map(([v,t])=>`<button data-yview="${v}" class="${youthView===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(RES.includes(youthView))return tabs+(resIndex(youthView)<0?`<div class="card"><h2>${resName(youthView)}</h2><p>${G.clubs[0].name} has no ${resName(youthView)} in the leagues.</p></div>`:reserveCards(youthView));
  // your club's junior squads, divided like the men's first, B and C teams
  yEnsure();
@@ -200,12 +200,14 @@ function youthAction(d){
 
 // ---- reserve teams: a "B" or "C" club in the leagues belongs to the club of the same name ----
 // your reserve teams are 'b' and 'c' everywhere; the C team has everything the B team has
-const RES=['b','c'];
+const RES=['b','c','d','e'];// few clubs have a D or E team
 // index of a club's B team (or C team), or of the main club of one; -1 when there is none
-const reserveOf=(i,x='B')=>G.clubs[i].own?-1:findNamed(G.clubs[i].name+' '+x,G.clubs[i].div);
+const reserveOf=(i,x='B')=>{const n=G.clubs[i].own?null:reserveName(G.clubs[i].name,x);return n?findNamed(n,G.clubs[i].div):-1;};
 // (the name is put together once: this is asked thousands of times on a day of games)
-const findNamed=(name,notDiv)=>G.clubs.findIndex(c=>c.name===name&&!c.gone&&c.div!==notDiv);
-const mainOf=i=>{const n=G.clubs[i].name;return/ [BC]$/.test(n)?G.clubs.findIndex(c=>!c.own&&c.name===n.slice(0,-2)&&c.div!==G.clubs[i].div):-1;};
+// only in the district leagues may a club's teams play in the same league
+const mayMeet=(a,b)=>a!==b||divOf(a)?.tier===6;
+const findNamed=(name,div)=>G.clubs.findIndex(c=>c.name===name&&!c.gone&&mayMeet(c.div,div));
+const mainOf=i=>{const n=pairOf(G.clubs[i].name);return n?G.clubs.findIndex(c=>!c.own&&c.name===n[0]&&mayMeet(c.div,G.clubs[i].div)):-1;};
 const resIndex=kind=>reserveOf(0,kind.toUpperCase());
 const myReserve=()=>resIndex('b');
 const myResIds=()=>RES.map(k=>resIndex(k)).filter(i=>i>=0);
@@ -263,17 +265,17 @@ function reserveCards(kind){
 // ---- lineups of the youth team and the B team ----
 // A hired coach picks them and keeps them up to date. You are the head coach: a place you fill
 // yourself stays yours, whatever he thinks. Without a coach the lineup only changes when you change it.
-const COACH_OF={youth:'youth',yb:'youth',yc:'youth',b:'bcoach',c:'ccoach'};
+const COACH_OF={youth:'youth',yb:'youth',yc:'youth',b:'bcoach',c:'ccoach',d:'dcoach',e:'ecoach'};
 const teamCoach=kind=>G.staff?.[COACH_OF[kind]];
 const teamList=kind=>isYSide(kind)?yList(kind):kind==='main'?G.squad:kind==='youth'?G.clubs[0].youth||[]:resIndex(kind)<0?[]:G.clubs[resIndex(kind)].players;
 // ---- which of your teams a player may play for ----
 // He belongs to one team and takes a place in its squad; the others he is allowed in can field him too.
 // every combination of your teams; the card shows those whose teams you have
-const TEAMS_ALL=['main','b','c','youth'],TEAM_WORD={main:'Main team',b:'B team',c:'C team',youth:'youth team'};
-const TEAM_CHOICES=Array.from({length:15},(_,n)=>TEAMS_ALL.filter((k,i)=>n+1>>i&1)).sort((a,b)=>a.length-b.length);
+const TEAMS_ALL=['main',...RES,'youth'],TEAM_WORD={main:'Main team',b:'B team',c:'C team',d:'D team',e:'E team',youth:'youth team'};
+const TEAM_CHOICES=Array.from({length:2**TEAMS_ALL.length-1},(_,n)=>TEAMS_ALL.filter((k,i)=>n+1>>i&1)).sort((a,b)=>a.length-b.length);
 const TEAM_TITLES=Object.fromEntries(TEAM_CHOICES.map(t=>{
  const words=t.map((k,i)=>k==='youth'&&!i?'Youth team':TEAM_WORD[k]);
- return[t.join(),t.length===4?'All teams':t.length===1?`Only ${words[0][0]==='Y'?'youth':words[0]==='Main team'?'main':words[0].split(' ')[0]} team`:words.length===2?words.join(' and '):words.slice(0,-1).join(', ')+' and '+words.at(-1)];
+ return[t.join(),t.length===1?`Only ${words[0][0]==='Y'?'youth':words[0]==='Main team'?'main':words[0].split(' ')[0]} team`:words.length===2?words.join(' and '):words.slice(0,-1).join(', ')+' and '+words.at(-1)];
 }));
 const homeTeam=p=>G.squad.includes(p)?'main':RES.find(k=>teamList(k).includes(p))||(G.clubs[0].youth.includes(p)?'youth':null);
 function teamsOf(p){
@@ -379,7 +381,9 @@ function moveJunior(p,to){
 }
 // ---- at most two skaters and one goalkeeper from your other teams in any match ----
 const GUEST_MAX=2,GUEST_GK=1,guestMax=gk=>gk?GUEST_GK:GUEST_MAX;
-const isGuest=(p,kind)=>!!p&&(homeTeam(p)||yKindOf(p)||kind)!==kind;
+// The official limit counts only players from the club's other teams in the same category: men in a men's
+// team, juniors in a junior side. Juniors may fill as many places in a men's team as you like.
+const isGuest=(p,kind)=>{if(!p)return false;const home=homeTeam(p)||yKindOf(p)||kind;return home!==kind&&isJunior(home)===isJunior(kind);};
 const guestCount=(list,kind,gk)=>list.filter(p=>isGuest(p,kind)&&!!p.gk===!!gk).length;
 // takes a place in the guest quota; false when that quota is already used up
 function guestSeat(used,p,kind){
@@ -390,7 +394,7 @@ function guestSeat(used,p,kind){
 let guestRefused=false;
 function guestLine(list,kind){
  const warn=guestRefused;guestRefused=false;
- return`<p class="guests${warn?' warn':''}"><span>Players from other teams</span>: <b>${guestCount(list,kind)}/${GUEST_MAX}</b> · <span>Goalkeepers</span>: <b>${guestCount(list,kind,true)}/${GUEST_GK}</b>${warn?` <small>Only two players and one goalkeeper from other teams can be in the lineup.</small>`:''}</p>`;
+ return`<p class="guests${warn?' warn':''}"><span>${isJunior(kind)?'Players from other junior teams':'Players from other men’s teams'}</span>: <b>${guestCount(list,kind)}/${GUEST_MAX}</b> · <span>Goalkeepers</span>: <b>${guestCount(list,kind,true)}/${GUEST_GK}</b>${warn?` <small>${isJunior(kind)?'Only two players and one goalkeeper from your other junior teams can be in the lineup.':'Only two players and one goalkeeper from your other men’s teams can be in the lineup. Youth players do not count.'}</small>`:''}</p>`;
 }
 // takes the extra ones out of the first-team lineup and puts your own in
 function capMain(){
@@ -443,12 +447,12 @@ function pickPlace(kind,slot,id){
 }
 // who is in charge
 function lineupNote(kind){
- const m=teamCoach(kind),title=fullName(COACH_OF[kind]).replace(/^(?!B |C )./,x=>x.toLowerCase());
+ const m=teamCoach(kind),title=fullName(COACH_OF[kind]).replace(/^(?!B |C |D |E )./,x=>x.toLowerCase());
  return m?`<b>${m.name}</b> (${title}) picks this lineup and keeps it up to date. A place you fill yourself (✔) stays as you set it.`:`No ${title} hired: the lineup stays as you set it. Hire one under Staff to have it picked for you.`;
 }
 const pickBest=kind=>{(G.teamLines||(G.teamLines={}))[kind]=null;teamLineup(kind);};
 // laid out like your first team's Squad page: the lineup as on the floor, the squad beside it
-const teamView={yb:'lineup',yc:'lineup',youth:'lineup',b:'lineup',c:'lineup'};
+const teamView={yb:'lineup',yc:'lineup',youth:'lineup',...Object.fromEntries(RES.map(k=>[k,'lineup']))};
 // as on the Squad page: the lineup, and each line's tactics
 function teamSection(kind,action){
  const view=teamView[kind];
@@ -479,14 +483,14 @@ function teamPage(kind,action){
 // tired juniors and reserves recover overnight like everybody else
 function reserveDay(){
  const share=level=>recoveryShare(G.fac.medical)+staffPower(level)*.004;
- for(const[kind,doctor]of[['youth','ydoctor'],['yb','ydoctor'],['yc','ydoctor'],['b','bdoctor'],['c','cdoctor']]){
-  const rest=sessionOn(G.date,kind==='b'||kind==='c'?kind:'youth',kind)?.recover??1;
+ for(const[kind,doctor]of[['youth','ydoctor'],['yb','ydoctor'],['yc','ydoctor'],...RES.map(k=>[k,k+'doctor'])]){
+  const rest=sessionOn(G.date,RES.includes(kind)?kind:'youth',kind)?.recover??1;
   for(const p of teamList(kind))p.fit=Math.min(100,(p.fit??100)+Math.ceil((100-(p.fit??100))*share(doctor)*rest));
  }
 }
 // and a match takes it out of those who played it
 function reserveTiring(){
- for(const[kind,physio]of[['youth','yphysio'],['yb','yphysio'],['yc','yphysio'],['b','bphysio'],['c','cphysio']]){
+ for(const[kind,physio]of[['youth','yphysio'],['yb','yphysio'],['yc','yphysio'],...RES.map(k=>[k,k+'physio'])]){
   const out=matchLineup(kind);
   out.forEach((p,slot)=>{
    if(!p||slot>GK1)return;

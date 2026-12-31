@@ -15,14 +15,14 @@ const SESSIONS={
 const DEFAULT_WEEK=['rest','recovery','sho','phy','pas','int','game'];
 const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 // Each men's team trains on its own, with its own week; the youth teams train together.
-const TRAIN_TEAMS={main:'Main team',b:'B team',c:'C team',youth:'Youth teams'};
+const TRAIN_TEAMS={main:'Main team',b:'B team',c:'C team',d:'D team',e:'E team',youth:'Youth teams'};
 let trainTeam='main';
 const trainTeams=()=>Object.keys(TRAIN_TEAMS).filter(t=>t==='main'||(t==='youth'?(G.clubs[0].youth||[]).length:resIndex(t)>=0));
 // careers saved with intensity and focus get the standard week
 function training(){
  if(!G.training?.week)G.training={...G.training,week:[...DEFAULT_WEEK]};
- for(const t of['b','c','youth'])if(!G.training[t])G.training[t]=[...DEFAULT_WEEK];
- for(const week of[G.training.week,G.training.b,G.training.c,G.training.youth])week.forEach((k,day)=>{if(!SESSIONS[k])week[day]=DEFAULT_WEEK[day];});
+ for(const t of[...RES,'youth'])if(!G.training[t])G.training[t]=[...DEFAULT_WEEK];
+ for(const week of[G.training.week,...RES.map(k=>G.training[k]),G.training.youth])week.forEach((k,day)=>{if(!SESSIONS[k])week[day]=DEFAULT_WEEK[day];});
  return G.training;
 }
 const weekOf=t=>training()[t==='main'?'week':t];
@@ -31,7 +31,7 @@ const sessionKey=(date,t='main')=>weekOf(t)[new Date(date).getUTCDay()];
 const trainSides=t=>t==='youth'?['youth',...YSIDES]:[t];
 const trainList=t=>t==='main'?G.squad:trainSides(t).flatMap(teamList);
 const mainMatchOn=date=>!!nextGame()&&date===nextDate();
-const sideMatchOn=(kind,date)=>(kind==='b'||kind==='c'?resIndex(kind)>=0:teamList(kind).length>0)&&sideMatches(kind).some(m=>m.date===date);
+const sideMatchOn=(kind,date)=>(RES.includes(kind)?resIndex(kind)>=0:teamList(kind).length>0)&&sideMatches(kind).some(m=>m.date===date);
 // today's session of a group, or nothing on its match day. Youth sides that play do not train that day.
 const sessionOn=(date,t='main',side=t)=>summerBreak(date)||(t==='main'?mainMatchOn(date):sideMatchOn(side,date))?null:SESSIONS[sessionKey(date,t)];
 function setSession(day,key){if(SESSIONS[key]){weekOf(trainTeam)[day]=key;save();}}
@@ -47,7 +47,7 @@ function focusOf(p){return drillSkill&&!p.gk&&p[drillSkill]<95?drillSkill:null;}
 const learnChance=p=>(p.age<=21?.25:p.age<=25?.15:.05)*(.875+G.fac.training*.125)*(1+staffPower('assistant')*.08+(p.gk?staffPower('gkcoach')*.1:0));
 const MATCH_LEARN=.5,SESSION_LEARN=.04;
 // the session of the day that has just come
-const TRAIN_COACH={main:'assistant',b:'bassist',c:'cassist',youth:'yassist'},TRAIN_GKCOACH={main:'gkcoach',b:'bgk',c:'cgk',youth:'ygk'};
+const TRAIN_COACH={main:'assistant',b:'bassist',c:'cassist',d:'dassist',e:'eassist',youth:'yassist'},TRAIN_GKCOACH={main:'gkcoach',b:'bgk',c:'cgk',d:'dgk',e:'egk',youth:'ygk'};
 function trainDay(){
  const better=[];
  for(const[p,t,s]of trainingToday()){

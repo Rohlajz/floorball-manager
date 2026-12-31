@@ -19,9 +19,10 @@ const JRL_REGION={1:'Plzeňský a Karlovarský',2:'Ústecký a Liberecký',3:'Pr
 // the men's club each junior side belongs to, where the two are written differently
 const JRL_MAIN={'ARTE Gorily Plzeň':'ATT Gorily Plzeň','Akademie FBŠ SLAVIA Plzeň & FBCP':'FBŠ Slavia Plzeň','Orka':'ASK Orka Stará Boleslav','BUTCHIS - UNITE':'BUTCHIS',
  'FbK TJ Svitavy':'FbK TJ AVJ Svitavy','FBC Trutnov':'FBC Trutnov Šelma','SOKOLI Pardubice B':'BA Sokoli Pardubice','TJ Sokol Dvůr Králové nad Labem':'TJ Sokol Dvůr Králové',
- 'FbC Sokol Předměřice nad Labem':'FbC Sokol Předměřice','K1 Florbal Židenice':'K1 Florbal Židenice Galaxy','K1 Florbal Židenice B':'K1 Florbal Židenice Galaxy',
- 'Hornets Brno ZŠ Horní':'Hornets Brno','Florbal Hodonín':'FBC Hodonín','FBC DEK Český Těšín':'FBC AGA24 Český Těšín','FATPIPE Traverza Chodov':'FAT PIPE Traverza',
- 'Kanonýři Kladno bílí':'Kanonýři Kladno','FBC Česká Lípa white':'FBC Česká Lípa'};
+ 'FbC Sokol Předměřice nad Labem':'FbC Sokol Předměřice n/L','FBC Dobruška':'FBC KAMAT Dobruška','FbC Jazzmani Žatec':'FbC Jazzmani Žatec Legendy',
+ 'VSK VUT Brno - SHM Újezd u Brna':'VSK VUT Skurut Hai Brno','FBC Aligators Slavkov':'FBC Destila Slavkov','IP Polná SK Jihlava':'Andone SK Jihlava','K1 Florbal Židenice':'K1 Florbal Židenice Galaxy','K1 Florbal Židenice B':'K1 Florbal Židenice Galaxy',
+ 'Hornets Brno ZŠ Horní':'Hornets Brno','FBC DEK Český Těšín':'FBC AGA24 Český Těšín','FATPIPE Traverza Chodov':'FAT PIPE Traverza',
+ 'FBŠ Hattrick Brno':'Hattrick Brno','Florbal Hradec Králové':'Florbal Respect Hradec Králové','Kanonýři Kladno bílí':'Kanonýři Kladno','FBC Česká Lípa white':'FBC Česká Lípa'};
 const jrlMain=name=>JRL_MAIN[name]||name;
 const JRL_TEAMS=Object.fromEntries(Object.entries(JRL).map(([k,v])=>[k,v.split(';').map(t=>{const[name,s]=t.split(':');return{name,s:+s};})]));
 const jrlName=k=>`${k[0]}. liga juniorů - skupina ${k.slice(2)}`;
@@ -45,6 +46,9 @@ function jrlGame(k,a,b){
  for(const[i,f,g]of[[a,x,y],[b,y,x]]){const r=L.rec[i];r.p++;r.gf+=f;r.ga+=g;if(f>g){ot?r.ow++:r.w++;r.pts+=ot?2:3}else{ot?r.ol++:r.l++;r.pts+=ot?1:0}}
  return[x,y,ot];
 }
+// the order in a basket: this weekend's points and goals count, and the whole season's table splits those level.
+// Before a weekend is played everybody is level, so the season's table alone says who would go up or down.
+const basketOrder=(L,basket,day)=>[...basket].sort((a,b)=>{const p=day(a)||[0,0],q=day(b)||[0,0];return q[0]-p[0]||q[1]-p[1]||byPoints(L.rec[a],L.rec[b]);});
 // a basket tournament: two games for every side; the winner goes a basket up and the last one down
 function jrlTournament(k,own=-1){
  const L=G.jrl.leagues[k],turn=L.round%2;
@@ -61,7 +65,7 @@ function jrlTournament(k,own=-1){
    const[x,y,ot]=got;
    for(const[i,f,g]of[[a,x,y],[b,y,x]]){const r=day.get(i);r[0]+=f>g?(ot?2:3):ot?1:0;r[1]+=f-g;}
   }
-  return[...basket].sort((a,b)=>day.get(b)[0]-day.get(a)[0]||day.get(b)[1]-day.get(a)[1]);
+  return basketOrder(L,basket,i=>day.get(i));
  });
  for(let b=0;b<tables.length-1;b++){const down=tables[b].pop(),up=tables[b+1].shift();tables[b].push(up);tables[b+1].unshift(down);}
  L.baskets=tables;delete L.day;L.round++;
@@ -82,7 +86,7 @@ function jrlAdvance(){
 }
 // ---- your juniors in a regional league: when the real club's juniors play there, so do yours ----
 // a second or third junior side is never yours; a club already in a national junior league stays there
-const jrlIsOwn=team=>!/ (B|C)$/.test(team)&&jrlMain(team).toLowerCase()===G.clubs[0].name.toLowerCase();
+const jrlIsOwn=team=>!/ (B|C)$/.test(team)&&!JUNIOR_SIDES[team]&&jrlMain(team).toLowerCase()===G.clubs[0].name.toLowerCase();
 const jrlHome=()=>Object.values(JR_GROUPS).some(g=>g.teams.split(';').includes(G.clubs[0].name))?undefined:Object.keys(JRL_TEAMS).find(k=>JRL_TEAMS[k].some(t=>jrlIsOwn(t.name)));
 // an opponent that has no men's club in the pyramid waits outside it, like a club that left
 function jrlClub(name,busy){
@@ -94,7 +98,7 @@ function jrlClub(name,busy){
 }
 // ---- the second and third junior sides, each belonging to its main club ----
 const BASES=new Map();
-const jrlBase=team=>{let v=BASES.get(team);if(!v){const m=team.match(/^(.*) (B|C)$/);BASES.set(team,v=m?[JRL_MAIN[team]||jrlMain(m[1]),m[2]]:[jrlMain(team),'']);}return v;};
+const jrlBase=team=>{let v=BASES.get(team);if(!v){const m=team.match(/^(.*) (B|C)$/);BASES.set(team,v=JUNIOR_SIDES[team]||(m?[JRL_MAIN[team]||jrlMain(m[1]),m[2]]:[jrlMain(team),'']));}return v;};
 function jrlSides(i){
  const own=G.clubs[i].name.toLowerCase(),list=[];
  for(const[k,teams]of Object.entries(JRL_TEAMS))teams.forEach((t,n)=>{const[base,x]=jrlBase(t.name);if(x&&base.toLowerCase()===own)list.push({x,k,n,team:t.name});});
@@ -102,7 +106,7 @@ function jrlSides(i){
 }
 // where a second side's squad is kept: with the men's B or C team, or outside the pyramid
 function jrlSideClub(side,i){
- const c=G.clubs[jrlClub(`${G.clubs[i].name} ${side.x}`,new Set())],at=G.clubs.indexOf(c);
+ const c=G.clubs[jrlClub(reserveName(G.clubs[i].name,side.x),new Set())],at=G.clubs.indexOf(c);
  c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
  if(!c.jrSet){
   c.jrSet=true;fillYouth(c,at,YOUTH_MIN);
@@ -112,7 +116,7 @@ function jrlSideClub(side,i){
  return at;
 }
 const jrlOwnSides=()=>jrlSides(0).map(s=>({...s,i:jrlSideClub(s,0)}));
-const jrlOwnSide=i=>i>0&&jrlSides(0).some(s=>G.clubs[i].name===`${G.clubs[0].name} ${s.x}`);
+const jrlOwnSide=i=>i>0&&jrlSides(0).some(s=>G.clubs[i].name===reserveName(G.clubs[0].name,s.x));
 // your own second sides are as strong as the players you give them
 function jrlStrength(k,n){
  const side=jrlSides(0).find(s=>s.k===k&&s.n===n);
@@ -190,10 +194,12 @@ function jrlPage(level,only){
  jrlAdvance();
  const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k,k=only||(keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0]),L=G.jrl.leagues[k],teams=JRL_TEAMS[k],mine=JRL_TEAMS[k].findIndex(t=>jrlIsOwn(t.name));
  const pick=only?'':`<div class="row sub">${keys.map(x=>`<button data-jrl="${x}" class="${x===k?'on':''}">${x.slice(2)}</button>`).join('')}</div>`;
- const rows=ids=>ids.map((i,n)=>{const r=L.rec[i],t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`;}).join('');
- const table=(title,ids)=>`<h3>${title}</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${rows(ids)}</table>`;
+ // while a tournament weekend is being played its points are shown too; after the last one nobody moves any more
+ const week=jrlBaskets(k)&&!!L.day,moving=L.round<jrlRounds(k);
+ const rows=(ids,zone)=>ids.map((i,n)=>{const r=L.rec[i],t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''} ${zone?.(n)||''}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td>${week?`<td>${L.day?.[i]?.[0]||0}</td>`:''}</tr>`;}).join('');
+ const table=(title,ids,zone)=>`<h3>${title}</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th>${week?'<th title="Points this weekend">Now</th>':''}</tr>${rows(ids,zone)}</table>`;
  const sorted=ids=>[...ids].sort((a,b)=>byPoints(L.rec[a],L.rec[b]));
- const body=jrlBaskets(k)?L.baskets.map((b,n)=>table(`<span>Basket</span> ${n+1}`,sorted(b))).join('')+'<p><small>Basket system: ten tournament weekends, two games for each team. The best team of a basket moves up and the last one moves down.</small></p>'
+ const body=jrlBaskets(k)?L.baskets.map((b,n,all)=>table(`<span>Basket</span> ${n+1}`,moving?basketOrder(L,b,i=>L.day?.[i]):sorted(b),moving?p=>p===0&&n?'up':p===b.length-1&&n<all.length-1?'down':'':null)).join('')+(moving?'<div class="row"><small><i class="key"></i>Goes up a basket · <i class="key down"></i>Goes down a basket</small></div><p><small>The next tournament weekend decides who moves; teams level on it are split by the table.</small></p>':'')+'<p><small>Basket system: ten tournament weekends, two games for each team. The best team of a basket moves up and the last one moves down.</small></p>'
   :table('Table',sorted([...teams.keys()]));
  return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2><p><small>${jrlBaskets(k)?'Tournament':'Round'} ${L.round}/${jrlRounds(k)}</small></p>${body}</div>`;
 }

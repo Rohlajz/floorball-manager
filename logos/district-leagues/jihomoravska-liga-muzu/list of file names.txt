@@ -3,7 +3,7 @@
 Put the pictures in this folder.
 B and C teams use the main team's logo.
 
-  Aligators F.A.T.R. Dubňany  ->  aligators-f-a-t-r-dubnany.png
+  Aligators Klobouky  ->  aligators-klobouky.png
   FbC Panthers Pohořelice  ->  fbc-panthers-pohorelice.png
   Florbal Kuřim  ->  florbal-kurim.png
   Hornets Brno  ->  hornets-brno.png
@@ -12,5 +12,5 @@ B and C teams use the main team's logo.
   Shooters Beta Brno  ->  shooters-beta-brno.png
   Sokol Brno I Gullivers  ->  sokol-brno-i-gullivers.png
   TJ Sokol Letovice  ->  tj-sokol-letovice.png
-  TROOPERS Delta  ->  troopers-delta.png
-  VSK VUT Brno - SHM Újezd u Brna  ->  vsk-vut-brno-shm-ujezd-u-brna.png
+  TROOPERS  ->  troopers.png
+  VSK VUT Skurut Hai Brno  ->  vsk-vut-skurut-hai-brno.png

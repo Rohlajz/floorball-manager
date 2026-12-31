@@ -9,7 +9,7 @@ B and C teams use the main team's logo.
   FBK Jičín  ->  fbk-jicin.png
   FbC Sokol Chlumec nad Cidlinou  ->  fbc-sokol-chlumec-nad-cidlinou.png
   FbK Kostelec nad Orlicí  ->  fbk-kostelec-nad-orlici.png
-  Florbal Hradec Králové  ->  florbal-hradec-kralove.png
+  Florbal Respect Hradec Králové  ->  florbal-respect-hradec-kralove.png
   Sokol Nová Paka  ->  sokol-nova-paka.png
   TJ Sokol Jaroměř  ->  tj-sokol-jaromer.png
   Špindl Ubals TJ Spartak Vrchlabí  ->  spindl-ubals-tj-spartak-vrchlabi.png

@@ -19,7 +19,21 @@ const logoFile=name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const TRIED=new Set(),SEARCH=new Map();
 let logoTimer=0;
 // a B team and a youth team wear the main team's logo
-const mainName=name=>{const a=name.replace(/ (II|U19)$/,''),n=a.replace(/ (B|C)$/,''),known=typeof JRL_MAIN!=='undefined'?JRL_MAIN:{};return known[a]||known[n]||properName(n);};
+// reserve teams that do not carry their main club's name: [the main club, which of its teams]
+const PAIRED={'Florbal Hradec Králové B':['Florbal Respect Hradec Králové','B'],'AMIX Florbal MB U23 B':['Florbal MB','B'],'FBC Přerov U23 B':['FBC Přerov','B'],
+ 'FBK Spartak Hluk U23 C':['FBK Spartak Hluk','C'],'FBC Falcons Šternberk B':['FBC Šternberk','B'],'SK K2 Dim Mak Prostějov B':['SK K2 Prostějov','B'],
+ 'VSK VUT Brno - SHM Újezd u Brna B':['VSK VUT Skurut Hai Brno','B'],'FBC Bestie Česká Lípa C':['FBC Česká Lípa','C'],'FBC Šluknovsko Česká Lípa D':['FBC Česká Lípa','D'],'FBC Novoborsko Česká Lípa E':['FBC Česká Lípa','E'],
+ 'Panthers Praha Boys':['Panthers Praha','B'],'Panthers Praha C-POWER':['Panthers Praha','C'],'Floorball Club Falcon BU21':['Floorball Club Falcon','B'],'Black Angels Benfika':['BLACK ANGELS','B'],
+ 'FAT PIPE Traverza B youngstars':['FAT PIPE Traverza','B'],'FBŠ Slavia Plzeň Nedělní Řezané':['FBŠ Slavia Plzeň','C'],'TROOPERS Delta':['TROOPERS','D'],
+ 'Aligators Sokol Bučovice B':['Aligators Klobouky','B'],'Aligators F.A.T.R. Dubňany C':['Aligators Klobouky','C']};
+// a junior team under another name that is a club's second junior side
+const JUNIOR_SIDES={'Florbal Hodonín':['Tigers Hodonín','B']};
+const PAIR_NAMES=new Map(Object.entries(PAIRED).map(([n,[m,x]])=>[m+'|'+x,n]));
+// the main club of a reserve team and its letter, or null for a main club
+const pairOf=name=>{if(PAIRED[name])return PAIRED[name];const x=name.slice(-2);return x===' B'||x===' C'?[name.slice(0,-2),x[1]]:null;};
+// what a club's B, C, D or E team is called; a D or E team exists only where it is listed above
+const reserveName=(main,x)=>PAIR_NAMES.get(main+'|'+x)||(x==='B'||x==='C'?main+' '+x:null);
+const mainName=name=>{const a=name.replace(/ (II|U19)$/,'');const other=PAIRED[a]||JUNIOR_SIDES[a];if(other)return other[0];const n=a.replace(/ (B|C)$/,''),known=typeof JRL_MAIN!=='undefined'?JRL_MAIN:{};return known[a]||known[n]||properName(n);};
 // the junior lists write some clubs in capitals or without them
 let NAME_CASE=null;
 function properName(n){

@@ -60,7 +60,7 @@ function comeBack(p){
  send('medical','Team doctor',`${tagName(p)} is fit again`,lines.map(t=>`<p>${t}</p>`).join(''));
 }
 // the medical centre keeps every team of yours healthier; each team doctor only his own
-const DOCTOR={A:'doctor',B:'bdoctor',C:'cdoctor',Youth:'ydoctor'};
+const DOCTOR={A:'doctor',B:'bdoctor',C:'cdoctor',D:'ddoctor',E:'edoctor',Youth:'ydoctor'};
 const healthCare=(team='A')=>Math.max(.5,1-(G.fac.medical-1)*.04-staffPower(DOCTOR[team])*.03);
 // one set of odds for every club. Only your medical centre, doctor and training change yours.
 const DAY_ILL=.0009,DAY_HURT=.0005,MATCH_RISK=.011;
@@ -76,7 +76,7 @@ function healthDay(){
   if(p.out){if(!isOut(p))comeBack(p);continue;}
   // the news needs to know which of your teams he plays for
   const r2=mineRes.find(i=>G.clubs[i].players.includes(p))??(youth.includes(p)?mineRes[0]:undefined);
-  dayTrouble(p,r2??0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':resKind(r2)==='c'?'C':'B'),strain.get(p)??1);
+  dayTrouble(p,r2??0,healthCare(G.squad.includes(p)?'A':youth.includes(p)?'Youth':(resKind(r2)||'b').toUpperCase()),strain.get(p)??1);
  }
  // every other club, juniors included
  G.clubs.forEach((c,i)=>{

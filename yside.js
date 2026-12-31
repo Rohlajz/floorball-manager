@@ -4,7 +4,7 @@ const isYSide=kind=>YSIDES.includes(kind);
 const ySide=kind=>jrlSides(0).find(s=>s.x===YLETTER[kind]);
 // the club that holds the squad, once it has been set up
 function yIndex(kind){const s=ySide(kind);if(!s)return-1;
- const name=`${G.clubs[0].name} ${s.x}`.toLowerCase(),at=G.clubs.findIndex(c=>c.jrSet&&c.name.toLowerCase()===name);
+ const name=reserveName(G.clubs[0].name,s.x).toLowerCase(),at=G.clubs.findIndex(c=>c.jrSet&&c.name.toLowerCase()===name);
  // the squad is made the first time it is asked for
  return at>=0?at:G.jr?jrlSideClub(s,0):-1;}
 const yList=kind=>G.clubs[yIndex(kind)]?.youth||[];

@@ -5,7 +5,7 @@ B and C teams use the main team's logo.
 
   FA SXMRLD Prostějov  ->  fa-sxmrld-prostejov.png
   FBC Cannibals Lipník  ->  fbc-cannibals-lipnik.png
-  FBC Přerov U23  ->  fbc-prerov-u23.png
+  FBC Přerov  ->  fbc-prerov.png
   FBK Jeseník  ->  fbk-jesenik.png
   FbC KOVO KM Frýdek-Místek  ->  fbc-kovo-km-frydek-mistek.png
   S.K. P.E.M.A. Opava  ->  s-k-p-e-m-a-opava.png
