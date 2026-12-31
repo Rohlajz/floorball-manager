@@ -1,0 +1,14 @@
+﻿ZLÍNSKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  FBC Slovácko  ->  fbc-slovacko.png
+  FBC Slušovice  ->  fbc-slusovice.png
+  FBK Spartak Hluk  ->  fbk-spartak-hluk.png
+  FBK Spartak Hluk U23  ->  fbk-spartak-hluk-u23.png
+  FBK URUZ Valašské Meziříčí  ->  fbk-uruz-valasske-mezirici.png
+  FbC Orel Uherský Brod  ->  fbc-orel-uhersky-brod.png
+  Florbal Holešov  ->  florbal-holesov.png
+  SFK Kozel Počenice  ->  sfk-kozel-pocenice.png
+  Zlín Lions  ->  zlin-lions.png

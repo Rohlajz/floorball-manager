@@ -1,0 +1,16 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 5 JIŽNÍ ČECHY LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  1. FbK Tábor  ->  1-fbk-tabor.png
+  FBC Došwich Milevsko  ->  fbc-doswich-milevsko.png
+  FBC Dynamo Strakonice  ->  fbc-dynamo-strakonice.png
+  FBC Santos Jiskra Třeboň  ->  fbc-santos-jiskra-trebon.png
+  FBC Spartak Kaplice  ->  fbc-spartak-kaplice.png
+  FBC Strakonice  ->  fbc-strakonice.png
+  FBC Štíři České Budějovice  ->  fbc-stiri-ceske-budejovice.png
+  FbC Lišky Písek  ->  fbc-lisky-pisek.png
+  Florbal Jindřichův Hradec  ->  florbal-jindrichuv-hradec.png
+  SK Meťák České Budějovice  ->  sk-metak-ceske-budejovice.png
+  TJ Sokol Chýnov  ->  tj-sokol-chynov.png

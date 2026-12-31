@@ -1,0 +1,12 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 2 B LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  FBC Liberec  ->  fbc-liberec.png
+  FBC Panthers Liberec  ->  fbc-panthers-liberec.png
+  FBK Gladiators Česká Lípa-Mimoň  ->  fbk-gladiators-ceska-lipa-mimon.png
+  Florbal Jablonec  ->  florbal-jablonec.png
+  SC Podještědí Č. Dub  ->  sc-podjestedi-c-dub.png
+  T.K.S. TJ Turnov  ->  t-k-s-tj-turnov.png
+  USK Slavia Liberec  ->  usk-slavia-liberec.png

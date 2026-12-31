@@ -1,0 +1,13 @@
+﻿PARDUBICKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  1. FBC Polička  ->  1-fbc-policka.png
+  FBC Letohrad  ->  fbc-letohrad.png
+  FBK Piráti Sokol Chrudim  ->  fbk-pirati-sokol-chrudim.png
+  FTC Vysoké Mýto  ->  ftc-vysoke-myto.png
+  FbC Titáni USK Pardubice  ->  fbc-titani-usk-pardubice.png
+  FbK Orlicko-Třebovsko  ->  fbk-orlicko-trebovsko.png
+  HAGA Pardubice  ->  haga-pardubice.png
+  San Piego Excellent  ->  san-piego-excellent.png

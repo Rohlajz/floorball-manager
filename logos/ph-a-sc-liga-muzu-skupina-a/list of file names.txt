@@ -1,0 +1,18 @@
+﻿PH A SČ LIGA MUŽŮ – SKUPINA A LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  ACEMA Sparta Praha  ->  acema-sparta-praha.png
+  FBC Draci Říčany  ->  fbc-draci-ricany.png
+  FBC VHST Kutná Hora  ->  fbc-vhst-kutna-hora.png
+  FT Sokol Praha-Břevnov  ->  ft-sokol-praha-brevnov.png
+  Florbal TJ Kobylisy  ->  florbal-tj-kobylisy.png
+  Las Plantas  ->  las-plantas.png
+  Lhokamo Praha  ->  lhokamo-praha.png
+  Medojedi Sedlčany  ->  medojedi-sedlcany.png
+  Prague Tigers  ->  prague-tigers.png
+  Sokol Benátky n/J  ->  sokol-benatky-n-j.png
+  TBC Engineers Horoměřice  ->  tbc-engineers-horomerice.png
+  Tatran Střešovice  ->  tatran-stresovice.png
+  VSK MFF UK Praha  ->  vsk-mff-uk-praha.png

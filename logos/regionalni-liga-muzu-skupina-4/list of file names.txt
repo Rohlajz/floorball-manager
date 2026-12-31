@@ -1,0 +1,16 @@
+﻿REGIONÁLNÍ LIGA MUŽŮ – SKUPINA 4 LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  BA Sokoli Pardubice  ->  ba-sokoli-pardubice.png
+  FBK Kobra Tatran Hostinné  ->  fbk-kobra-tatran-hostinne.png
+  FBŠ Všestary  ->  fbs-vsestary.png
+  FbC Skuteč  ->  fbc-skutec.png
+  FbC Sokol Předměřice n/L  ->  fbc-sokol-predmerice-n-l.png
+  FbK TJ AVJ Svitavy  ->  fbk-tj-avj-svitavy.png
+  Klub SPV Slovan Pardubice  ->  klub-spv-slovan-pardubice.png
+  Orel Přelouč  ->  orel-prelouc.png
+  Orel Rtyně v Podkrkonoší  ->  orel-rtyne-v-podkrkonosi.png
+  TJ Jablonné nad Orlicí  ->  tj-jablonne-nad-orlici.png
+  TJ Sokol Dvůr Králové  ->  tj-sokol-dvur-kralove.png

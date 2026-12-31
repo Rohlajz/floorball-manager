@@ -1,0 +1,17 @@
+﻿KARLOVARSKÁ A PLZEŇSKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  ATT Gorily Plzeň  ->  att-gorily-plzen.png
+  DDM Stod  ->  ddm-stod.png
+  FBC Nýřany  ->  fbc-nyrany.png
+  FBC Rokycany  ->  fbc-rokycany.png
+  FBŠ Slavia Plzeň Nedělní Řezané  ->  fbs-slavia-plzen-nedelni-rezane.png
+  Florbal Sokolov  ->  florbal-sokolov.png
+  Florbal Tachov  ->  florbal-tachov.png
+  SC Florbal Cheb  ->  sc-florbal-cheb.png
+  SK Jiskra Domažlice  ->  sk-jiskra-domazlice.png
+  SPORT CLUB Klatovy  ->  sport-club-klatovy.png
+  SVKI Plzeň  ->  svki-plzen.png
+  T.J. Sokol Sušice  ->  t-j-sokol-susice.png

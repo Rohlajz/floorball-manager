@@ -1,0 +1,15 @@
+﻿LIBERECKÁ LIGA MUŽŮ LOGOS
+
+Put the pictures in this folder.
+B and C teams use the main team's logo.
+
+  FBC Bestie Česká Lípa  ->  fbc-bestie-ceska-lipa.png
+  FBC Novoborsko Česká Lípa E  ->  fbc-novoborsko-ceska-lipa-e.png
+  FBC Panthers Liberec  ->  fbc-panthers-liberec.png
+  FBC Šluknovsko Česká Lípa D  ->  fbc-sluknovsko-ceska-lipa-d.png
+  Florbal Jablonec  ->  florbal-jablonec.png
+  SC Podještědí Č. Dub  ->  sc-podjestedi-c-dub.png
+  SCC Semily  ->  scc-semily.png
+  T.K.S. Sokol Koberovy  ->  t-k-s-sokol-koberovy.png
+  USK Slavia Liberec  ->  usk-slavia-liberec.png
+  Vlci SFbK Frýdlant  ->  vlci-sfbk-frydlant.png
