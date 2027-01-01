@@ -1834,7 +1834,7 @@ With a youth or B team coach hired, you choose to only watch or to manage the te
 The youth team page shows only the lineup and players~Stránka juniorky ukazuje jen sestavu a hráče
 The match waits while this window is open. Your changes are kept for the next match too.~Zápas čeká, dokud je okno otevřené. Změny platí i pro další zápas.
 Age groups in {}~Kategorie: {1}
-Youth (U17)~Mládež (U17)
+Youth (U17)~Dorostenci (U17)
 In Leagues and cups you now choose Men or Youth after the country~V Ligách a pohárech si teď po zemi vyberete muže nebo mládež
 The junior play-off is now just called Play-off~Play-off juniorů se teď jmenuje jen Play-off
 The match was played at home.~Hrálo se doma.
@@ -1920,6 +1920,58 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+International~Mezinárodní
+This region has no 3. liga: the main, B and C teams of a club may all play in this league.~V tomto regionu není 3. liga: A tým, B-tým i C-tým jednoho klubu můžou hrát všechny v této lize.
+If the club's B team plays in that group, the B team goes down to the 3. liga; where there is no 3. liga, both play in the same group.~Pokud v té skupině hraje B-tým klubu, sestoupí tento B-tým do 3. ligy; tam, kde 3. liga není, hrají oba ve stejné skupině.
+A club's main team never plays in the same league as its B team: if the main team comes down into this league, the B team goes down to the 3. liga.~A tým klubu nikdy nehraje ve stejné lize jako jeho B-tým: pokud A tým sestoupí do této ligy, B-tým sestoupí do 3. ligy.
+A club's B and C teams may play in the same league.~B-tým a C-tým jednoho klubu můžou hrát ve stejné lize.
+It cannot play in the same league as our U19 team.~Nemůže hrát ve stejné lize jako náš tým U19.
+Only a club's main team can go up, and only if the club is not in the national leagues already.~Postoupit může jen A tým klubu, a jen pokud klub v celostátních ligách ještě nehraje.
+The best team goes up.~Postupuje nejlepší tým.
+A B or C team cannot go up into the league of its club's main team: then the next one goes.~B-tým ani C-tým nemůže postoupit do ligy, ve které hraje A tým jeho klubu: pak postupuje další v pořadí.
+Goes down to the 2. liga~Sestupuje do 2. ligy
+After the season the last four teams of each 1. liga group go down to the 2. liga: each to the group nearest to its home that has a free place.~Po sezóně sestupují poslední čtyři týmy každé skupiny 1. ligy do 2. ligy: každý do skupiny nejblíž domovu, ve které je volné místo.
+The winners of the seven 2. liga groups and the runner-up of the biggest group take their places in the next qualification.~Jejich místa v příští kvalifikaci zaujmou vítězové sedmi skupin 2. ligy a druhý tým největší skupiny.
+Goes up to the qualification for the CE liga~Postupuje do kvalifikace o CE ligu
+Goes down to the 3. liga~Sestupuje do 3. ligy
+Goes up to the 2. liga~Postupuje do 2. ligy
+The two best teams of this league go up: it is the biggest group.~Postupují dva nejlepší týmy této ligy: jde o největší skupinu.
+The best team of this league goes up.~Postupuje nejlepší tým této ligy.
+After the last round the two best teams of the top basket that may go up play the qualification for the CE liga next season.~Po posledním kole dva nejlepší týmy prvního koše, které postoupit mohou, hrají příští sezónu kvalifikaci o CE ligu.
+The league starts next season with the same number of teams.~Liga začne příští sezónu se stejným počtem týmů.
+{}. No team of the CE liga is relegated.~{1}. Z CE ligy nikdo nesestupuje.
+Junior leagues: who goes up and who goes down~Juniorské ligy: kdo postupuje a kdo sestupuje
+Our U19 team goes up: next season it plays the qualification for the CE liga.~Náš tým U19 postupuje: příští sezónu hraje kvalifikaci o CE ligu.
+Our {} team goes up to the {}.~Náš tým {1} postupuje do soutěže {2}.
+Our {} team goes down to the {}.~Náš tým {1} sestupuje do soutěže {2}.
+Up to the qualification for the CE liga: {}.~Do kvalifikace o CE ligu postupují: {1}.
+Down to the 2. liga juniorů: {}.~Do 2. ligy juniorů sestupují: {1}.
+Up to the 2. liga juniorů: {}.~Do 2. ligy juniorů postupují: {1}.
+Down to the 3. liga juniorů: {}.~Do 3. ligy juniorů sestupují: {1}.
+Juniors (U19)~Junioři (U19)
+From the CE liga to the 3. liga~Od CE ligy po 3. ligu
+Which leagues do you want to see?~Které ligy chcete zobrazit?
+Leagues and the Czech Cup~Ligy a Český pohár
+Which teams do you want to see?~Které týmy chcete zobrazit?
+Women~Ženy
+Which teams to show~Které týmy zobrazit
+One forward alone seldom wins the ball up front: scores few goals~Jeden útočník sám málokdy vybojuje míček vpředu: dává málo gólů
+Scores few goals, and only one defender is at the back~Dává málo gólů a vzadu je jen jeden obránce
+Four players near their goal in attack, and two forwards hunting the ball: scores the most goals~V útoku čtyři hráči u soupeřovy branky a dva útočníci bojují o míček: dává nejvíc gólů
+Only one defender is left at the back: concedes the most~Vzadu zůstává jen jeden obránce: dostává nejvíc gólů
+level {}/10~úroveň {1}/10
+More places for the people who come to your home matches.~Více míst pro diváky, kteří přicházejí na vaše domácí zápasy.
+Every upgrade also draws {} % more of them.~Každé vylepšení jich navíc přiláká o {1} % víc.
+about {} spectators~asi {1} diváků
+{} per home match~{1} za domácí zápas
+Show the hall~Zobrazit halu
+as it is now~v současné podobě
+after the next upgrade: {} places~po dalším vylepšení: {1} míst
+with {} places~s kapacitou {1} míst
+Two defenders back, the center between the lines, two wings up front.~Dva obránci vzadu, centr mezi řadami, dvě křídla vpředu.
+Two defenders back, a wing in front of each of them, the center alone up front.~Dva obránci vzadu, před každým z nich křídlo, centr sám vpředu.
+The left defender alone at the back, the center and the right defender in front of him, two wings up front.~Levý obránce sám vzadu, před ním centr a pravý obránce, vpředu dvě křídla.
+The left defender at the back, both wings and the right defender across the middle, the center up front.~Levý obránce vzadu, obě křídla a pravý obránce napříč středem, centr vpředu.
 Two wings up front, the center between the lines, two defenders back.~Dvě křídla vpředu, centr mezi řadami, dva obránci vzadu.
 The center alone up front, a wing behind him on each side, two defenders back.~Vpředu sám centr, za ním po obou stranách křídla, vzadu dva obránci.
 Two wings up front, the center and the right defender behind them, the left defender alone at the back.~Dvě křídla vpředu, za nimi centr a pravý obránce, levý obránce sám vzadu.

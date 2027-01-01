@@ -594,6 +594,7 @@ $('office').onchange=e=>{
  if(d.trrole){trRole=e.target.value;render();return;}
  if(d.logoteam){logoTeam=e.target.value;return;}
  if(d.cmpclub){cmp.club=+e.target.value;cmp.id=0;render();return;}
+ if(d.stoneview){stonePick=+e.target.value;render();return;}
  if(d.session!==undefined){setSession(+d.session,e.target.value);render();return;}
  if(d.brief){const[r,k]=d.brief.split('|');scoutBrief[r][k]=e.target.value;render();return;}
  if(d.mf)mf[d.mf]=e.target.value;else return;
@@ -602,7 +603,7 @@ $('office').onchange=e=>{
 $('office').onclick=e=>{
  // a click on the dark area around the card closes it
  if(e.target.className==='shade ed'){edOpen=null;render();return;}
- if(e.target.className==='shade'){closeTop();render();return;}
+ if(e.target.className==='shade'||e.target.className==='shade left'){closeTop();render();return;}
  if(e.target.className==='shade sub'){cardPop=null;render();return;}
  const b=e.target.closest('button,.pcard[data-card]');if(!b)return;const d=b.dataset;
  if(d.stat!==undefined||d.nostat||d.game){showKept(d);return;}
@@ -618,9 +619,10 @@ $('office').onclick=e=>{
  else if(d.fx)fxTeam=d.fx;
  else if(d.tab){fixturesAll=false;jrlTour=null;
   // the Squads button opens the window with your teams over the one you had open last
-  squadPick=d.tab==='Squad'&&!!b.closest('#tabs')&&ownSquads().length>1;if(!(squadPick&&tab==='Youth'&&!youthClub))tab=d.tab;
+  squadPick=d.tab==='Squad'&&!!b.closest('#tabs')&&ownSquads().length>1?'ask':false;if(!(squadPick&&tab==='Youth'&&!youthClub))tab=d.tab;
   card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
  else if(d.opensquad)openSquad(d.opensquad);
+ else if(d.sqgroup)pickGroup(d.sqgroup);
  else if(d.leagues){leagueAge=leagueView==='u19'?'u19':'men';leaguePick='league';
   // open on the region of the league being read
   const k=leagueView==='u19'&&G.jr?(juniorPage()[0]==='l'?(jrlPick||G.jr.reg?.k||''):''):null;
@@ -733,11 +735,10 @@ $('office').onclick=e=>{
  else if(d.bidedit){const b=bidFor(+d.bidedit);if(b){if(b.kind!=='renew'){tab='Transfers';trTab='players';}else tab='Contracts';card=teamShown=null;editBid(+d.bidedit);}}
  else if(d.trim)trimSquad();
  else if(d.build)buildSeats();
- else if(d.stone)stonePick=+d.stone;
  else if(d.marketsort)sortTransfers(d.marketsort);
  else if(d.mfclear)mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
  else if(d.next){
-  jrFinish();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
+  jrFinish();juniorMoves();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
   for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
    if(p.age>27)p.pot=rating(p);}
   const home=back+returnLoans()+releaseExpired(),arrived=preArrive();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);preConfirmations(arrived);

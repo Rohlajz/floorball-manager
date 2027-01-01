@@ -84,20 +84,22 @@ const RUSH=[[95,-96],[0,40],[120,96],[250,-30]];
 const ATTACK_SHAPE={
  // both defenders at the points, the centre in front of them, the wings low on either side of the goal
  '2-1-2':[[150,0,'middle'],[272,-98,'point'],[272,98,'point'],[72,-112,'low'],[72,112,'low']],
- // both defenders at the points, a wing on each side, the centre in front of the goalkeeper
- '1-2-2':[[56,0,'net'],[290,-88,'point'],[290,88,'point'],[168,-166,'wing'],[168,166,'wing']],
+ // both defenders at the points, a wing on each side, the centre in the slot between them
+ '2-2-1':[[118,0,'middle'],[290,-88,'point'],[290,88,'point'],[158,-140,'half'],[158,140,'half']],
  // one defender alone at the back; the other comes up beside the centre, behind two wings who play low
- '2-2-1':[[150,-58,'middle'],[292,0,'point'],[190,92,'point'],[70,-104,'low'],[70,104,'low']],
+ '1-2-2':[[150,-58,'middle'],[292,0,'point'],[215,88,'point'],[70,-104,'low'],[70,104,'low']],
  // one defender at the back, three across in front of him, the centre at the goal
  '1-3-1':[[56,0,'net'],[300,0,'point'],[188,0,'middle'],[186,-170,'wing'],[186,170,'wing']]};
 // One place of that shape as it is at this moment: the shape leans towards the ball. The man at the net and the low
-// one on the other side wait at the far post, the wing away from the ball comes in for the pass across, and the
-// men at the back stand deeper or further up with the mentality.
+// one on the other side wait at the far post, the wing away from the ball comes in for the pass across (all the
+// way to the far post where nobody else stands there: "half"), and the men at the back stand deeper or further up
+// with the mentality.
 function shapePost(t,m,[front,off,job],mood){
  const dir=t?-1:1,b=(m.focus.y-GY)*dir,bf=(GX[1-t]-m.focus.x)*dir,side=Math.sign(b)||1,wide=Math.abs(b)>42;let f=front,o=off+clamp(b,-160,160)*.1;
  if(job==='net'){o=wide?-side*47:side*16;f=wide?47:64;}
  else if(job==='low'){if(off*b<0&&wide){o=Math.sign(off)*47;f=48;}else{o=Math.sign(off)*(bf<110?124:104);f=bf<110?62:78;}}
  else if(job==='wing'){if(off*b<0&&wide){o=off*.63;f=front*.66;}else o=off+b*.05;}
+ else if(job==='half'){if(off*b<0&&wide){o=Math.sign(off)*50;f=56;}else o=off+b*.05;}
  else if(job==='middle'){o=off+clamp(b*.3,-44,44);f=bf<120?Math.min(front,132):front;}
  else{o=off*.8+clamp(b,-150,150)*.3;f=(bf<120?front-34:front)+(mood==='Attacking'?-40:mood==='Defensive'?40:0);}
  return{front:f,x:GX[1-t]-dir*f,y:GY+o*dir,job};
@@ -159,12 +161,30 @@ function openSpot(p,x,y,reach){
  p.spot={...best,bx:x,by:y,until:played+.24+(100-p.int)/260+Math.random()*.16};
  return p.spot;
 }
+// Where the five of a formation stand when the other side has the ball in front of their goal: how far out from the
+// goal line and how far from the middle (centre, left and right defender, left and right wing). The formation closes
+// up, but it keeps its lines and every man his own side.
+const OWN_END={
+ // two defenders at the posts, the centre in the slot, a wing out towards each point
+ '2-1-2':[[105,0],[44,-46],[44,46],[208,-114],[208,114]],
+ // two defenders side by side in front of the goal, a wing beside the slot on each side, the centre on top of it
+ '2-2-1':[[132,0],[46,-34],[46,34],[104,-106],[104,106]],
+ // one defender in front of the goal, the centre and the other defender in front of him, the wings out at the points
+ '1-2-2':[[185,-92],[42,0],[185,92],[255,-112],[255,112]],
+ // one defender in front of the goal, the other in the slot between the wings, the centre on top
+ '1-3-1':[[190,0],[42,0],[100,0],[118,-132],[118,132]]};
 // his place in the formation: mentality and pressing move the whole shape, the ball shifts it a little
 function homeSpot(p,tac,ours,short){
- const dir=p.t?-1:1,spot=shapeSpot(p,tac),own=GX[p.t],f=minds[p.t].focus||ball;
+ const dir=p.t?-1:1,spot=shapeSpot(p,tac),own=GX[p.t],f=minds[p.t].focus||ball,pull=(100-p.dis)/200;
  const shift=MENTALITY[tac.mentality]*(short?.3:1)+(short?0:ours?190:tac.press==='High'?50:tac.press==='Low'?-60:0);
- const x=own+dir*(spot[0]+shift)+(f.x-W/2)*.35,pull=(100-p.dis)/200;
- return[clamp(x+(f.x-x)*pull*.35,130,W-130),GY+spot[1]*dir+(f.y-GY)*(.15+pull*.5)];
+ // Without the ball the shape closes up as the ball comes nearer its own goal, and it slides towards the side the
+ // ball is on. But every man keeps his own place across the floor, so that the far side is never left empty.
+ const near=ours||short?0:clamp((430-(f.x-own)*dir)/230,0,1),deep=near&&!p.kind?(OWN_END[tac.formation]||OWN_END['2-1-2'])[p.i]:null;
+ let out=spot[0]+shift+(f.x-W/2)*.35*dir,wide=spot[1];
+ if(deep){out+=(deep[0]+shift*.25-out)*near;wide+=(deep[1]-wide)*near;}
+ else if(near){out-=spot[0]*near*.18;wide*=1-near*.22;}
+ const x=own+dir*out;
+ return[clamp(x+(f.x-x)*pull*.35,130,W-130),GY+wide*dir+(f.y-GY)*(ours||short?.15+pull*.5:.12+pull*.4)];
 }
 function inAttack(p,dt,sp,tac){
  const m=minds[p.t],dir=p.t?-1:1,key=m.key,job=m.jobs.get(p);
@@ -201,6 +221,20 @@ function markPoint(t,q){
  const gap=d<215?22:22+(d-215)*.34,lean=Math.min(36,b*.17)*(d<215?.55:1);
  return[q.x+q.vx*.14+gx/d*gap+bx/b*lean,q.y+q.vy*.14+gy/d*gap+by/b*lean];
 }
+// A zone each, in the shape of the formation. The men to be watched are shared out from the most dangerous down:
+// each goes to the defender whose place he is nearest to, as long as that is near enough ("reach", and further for
+// a dangerous man). A defender with nobody in his part of the floor keeps his place, also on the far side from the
+// ball. "lim": how far from his place a defender may follow his man.
+function zoneJobs(t,m,men,foes,tac,reach,lim){
+ const spots=new Map(men.map(p=>[p,homeSpot(p,p.plan||tac,false,false)])),free=new Set(men);
+ for(const{q,d}of foes.map(q=>({q,d:danger(t,q)})).sort((a,b)=>b.d-a.d)){
+  let best=null,least=reach+d*90;
+  for(const p of free){const[hx,hy]=spots.get(p),gap=hyp(q.x-hx,q.y-hy)-(p.marks===q?22:0);if(gap<least){least=gap;best=p;}}
+  if(!best)continue;
+  free.delete(best);best.marks=q;const[hx,hy]=spots.get(best);m.jobs.set(best,{kind:'zone',q,x:hx,y:hy,lim:lim+d*55});
+ }
+ for(const p of free){p.marks=null;const[hx,hy]=spots.get(p);m.jobs.set(p,{kind:'zone',q:null,x:hx,y:hy,lim});}
+}
 function planDefence(t,m){
  const dir=t?-1:1,own=GX[t],c=m.key,f=m.focus,tac=tactics[t][lineOf(t)],deep=(f.x-W/2)*dir<20;
  m.jobs=new Map();m.settled=m.rush=false;
@@ -228,19 +262,12 @@ function planDefence(t,m){
   if(second&&!still){m.jobs.set(second,{kind:second===front[1]?'hound':'double'});if(others.includes(second))others.splice(others.indexOf(second),1);}
   else if(second)others.includes(second)||others.push(second);
   const foes=m.foes.filter(q=>q!==c);
-  let stepped=false;
-  for(const p of others){
-   const[hx,hy]=homeSpot(p,p.plan||tac,false,false),mid=level(p)===1;
-   // the man in his part of the floor: the nearest to his place, and the more dangerous the further he may follow
-   let man=null,least=mid?105:125;
-   for(const q of foes){const d=hyp(q.x-hx,q.y-hy)-danger(t,q)*60-(p.marks===q?25:0);if(d<least){least=d;man=q;}}
-   // pressing high, one of the middle steps up to the man the ball is most likely to go to
-   if(!man&&mid&&press==='High'&&!stepped&&!still){
-    const out=foes.filter(q=>dist(q,c)<230).sort((a,b)=>dist(a,c)-dist(b,c))[0];
-    if(out&&hyp(out.x-hx,out.y-hy)<190){man=out;stepped=true;}
-   }
-   p.marks=man;
-   m.jobs.set(p,man?{kind:'mark',q:man}:{kind:'shape'});
+  zoneJobs(t,m,others,foes,tac,105,85);
+  // pressing high, one of the middle with nobody to watch steps up to the man the ball is most likely to go to
+  if(press==='High'&&!still){
+   const out=foes.filter(q=>dist(q,c)<230&&!others.some(p=>p.marks===q)).sort((a,b)=>dist(a,c)-dist(b,c))[0];
+   const step=out&&others.filter(p=>level(p)===1&&!p.marks).sort((a,b)=>dist(a,out)-dist(b,out))[0];
+   if(step&&dist(step,out)<200){step.marks=out;m.jobs.set(step,{kind:'mark',q:out});}
   }
   return;
  }
@@ -251,17 +278,10 @@ function planDefence(t,m){
  let rest=still?order:order.slice(1);
  // a second one when pressing high, or against a man caught on the boards, or right in front of goal
  if(!still&&rest.length>1&&dist(rest[0],c)<(press==='High'?260:110)&&(press==='High'||press==='Normal'&&wall||close)){m.jobs.set(rest[0],{kind:'double'});rest=rest.slice(1);}
- const foes=m.foes.filter(q=>q!==c).map(q=>({q,d:danger(t,q)})).sort((a,b)=>b.d-a.d).slice(0,Math.max(rest.length,4)).map(x=>{const[px,py]=markPoint(t,x.q);return{...x,x:px,y:py};});
- // each takes the man nearest to where he belongs in his formation: defenders in front of the goal, wings further out
- const got=share(rest,foes.slice(0,rest.length),(p,j)=>{const[hx,hy]=homeSpot(p,p.plan||tac,false,false);return dist(p,j)+hyp(hx-j.x,hy-j.y)*HOME_PULL-(p.marks===j.q?34:0);});
- rest.forEach((p,i)=>{
-  const j=foes[got[i]];p.marks=j?j.q:null;
-  // nobody left who matters: he covers the front of the goal
-  m.jobs.set(p,j&&(j.d>.22||deep)?{kind:'mark',q:j.q}:{kind:deep?'cover':'shape'});
- });
+ // The others defend their own part of the floor, in the shape of their formation: the defenders in front of the
+ // goal, the wings further out, each on his own side. (Special units have shapes of their own: see units.js.)
+ zoneJobs(t,m,rest,m.foes.filter(q=>q!==c),tac,70,38);
 }
-// how strongly a defender is drawn to the man nearest his own place rather than the man nearest himself
-const HOME_PULL=.45;
 function inDefence(p,dt,sp,tac){
  const m=minds[p.t],dir=p.t?-1:1,own=GX[p.t],c=m.key,job=m.jobs.get(p),f=m.focus;
  // behind the ball again as fast as he can
@@ -283,6 +303,13 @@ function inDefence(p,dt,sp,tac){
    // from the goal side and, the cleverer he is, from the middle, so that the way left open leads to the boards
    const gap=near>64?30:hot?6:14,inner=Math.sign(GY-c.y)*Math.min(hot?6:18,Math.abs(GY-c.y)*.5)*p.int/90;
    goTo(p,f.x+c.vx*lead+gx/d*gap,f.y+c.vy*lead+gy/d*gap+inner,sp*back,dt);return;
+  }
+  if(job.kind==='zone'){
+   // his place, and from there towards his man: beside him on the goal side, but never far from the place
+   let x=job.x,y=job.y;
+   if(job.q){const[mx,my]=markPoint(p.t,job.q);let dx=mx-x,dy=my-y;const d=hyp(dx,dy);if(d>job.lim){dx*=job.lim/d;dy*=job.lim/d;}x+=dx;y+=dy;}
+   const far=hyp(x-p.x,y-p.y);
+   goTo(p,clamp(x,M+40,W-M-40),clamp(y,M+30,H-M-30),sp*back*(far>70?1:far>25?.9:.72),dt);return;
   }
   if(job.kind==='wait'){
    // pressing low: he only keeps between the man and the goal until the ball is over the half-way line

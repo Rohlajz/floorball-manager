@@ -4,7 +4,8 @@ const YOUTH_MAX=35,YOUTH_AGE=19;
 // that, so that there are players to promote
 const YOUTH_MIN={gk:2,skaters:15},youthSize=i=>!i?{gk:3,skaters:17}:noYouth(i)?{gk:0,skaters:0}:YOUTH_MIN;
 // computer clubs below the Divize run no youth team, which also keeps the saved career small
-const noYouth=i=>divOf(G.clubs[i]?.div)?.tier>4;
+// (a club of the lower leagues has juniors only while they play in the national junior leagues: see jrmoves.js)
+const noYouth=i=>divOf(G.clubs[i]?.div)?.tier>4&&!G.clubs[i]?.jrUp;
 const youthSpare=p=>G.clubs[0].youth.filter(q=>!q.gk===!p.gk).length>(p.gk?YOUTH_MIN.gk:YOUTH_MIN.skaters);
 let youthClub=0; // whose youth team is shown under the league table
 let youthSide='';

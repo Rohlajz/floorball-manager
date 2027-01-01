@@ -43,8 +43,8 @@ function inventMatch({names,home,x,y,ot,seen,minutes=20,extra=5}){
  const perPart=mean=>{const l=spread(poisson(mean*part));if(late)l[3]=poisson(mean/12);return l;};
  // the side that wins has a little more of the ball and keeps the other goalkeeper busier
  const lean=goals[0]-goals[1],rule=clamp(lean*1.1+bell()*8,-15,15);
- const saves=[0,1].map(t=>{const l=spread(Math.max(2,Math.round((14+bell()*7+(t?lean:-lean)*.6)*part)));if(late)l[3]=poisson(1);return l;});
- const[blocked,wide,small]=[2.6,4.1,1.2].map(mean=>[perPart(mean),perPart(mean)]);
+ const saves=[0,1].map(t=>{const l=spread(Math.max(2,Math.round((12.2+bell()*6+(t?lean:-lean)*.6)*part)));if(late)l[3]=poisson(1);return l;});
+ const[blocked,wide,small]=[4.9,4.1,1.2].map(mean=>[perPart(mean),perPart(mean)]);
  const sum=Object.fromEntries(KEPT.map(k=>[k,[0,0]])),marks=[],count=[0,0];let told=0;
  for(let p=0;p<parts;p++){
   const here=list.filter(e=>partOf(e)===p),of=(t,test)=>here.filter(e=>e.t===t&&test(e)).length,share=clamp(50+rule+bell()*7,25,75),secs=p<3?len*.68:extra*40;
@@ -67,8 +67,10 @@ function tellReserve(kind,a,b,x,y,end,seen){
 }
 // a match of your juniors, with the players both sides have that day
 function tellJuniors(kind,opp,home,{x,y,ot},extra=5){
- const seen=[matchLineup(kind),buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list)};});
- return inventMatch({names:[G.clubs[0].name,G.clubs[opp].name],home,x,y,ot,seen,extra});
+ // (two of your own junior sides may meet: then both are named by their letter and play as you picked them)
+ const other=yDerby(kind,opp);
+ const seen=[matchLineup(kind),other?matchLineup(other):buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list)};});
+ return inventMatch({names:[other?G.clubs[jIndex(kind)].name:G.clubs[0].name,G.clubs[opp].name],home,x,y,ot,seen,extra});
 }
 // puts it with the result in the list of the reserve team, and of the other one when two of yours met
 function keepReserve(a,b,st){

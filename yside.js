@@ -10,6 +10,35 @@ function yIndex(kind){const s=ySide(kind);if(!s)return-1;
 const yList=kind=>G.clubs[yIndex(kind)]?.youth||[];
 const yKindOf=p=>YSIDES.find(k=>yList(k).includes(p));
 const ySideAt=i=>YSIDES.find(k=>i>0&&yIndex(k)===i);
+// Your junior sides may play in one league: B and C anywhere, and the U19 team with both of them where the region has
+// no 3. liga. Their match belongs to the higher one, so that it is played once. All three the same way: the place in
+// a regional league (none for a U19 team in the national leagues) and the club that holds the squad
+const MY_U19=['youth',...YSIDES];
+const jSide=kind=>kind!=='youth'?ySide(kind):G.jr?.reg?{x:'',k:G.jr.reg.k,n:G.jr.reg.ids.indexOf(0)}:null;
+const jIndex=kind=>kind==='youth'?0:yIndex(kind);
+// the other side of yours that a club is, and whether the match is the other one's to play
+const yDerby=(kind,opp)=>MY_U19.find(x=>x!==kind&&jSide(x)&&jIndex(x)===opp)||null;
+const yNotMine=(kind,m)=>{const o=yDerby(kind,m.opp);return!!o&&MY_U19.indexOf(o)<MY_U19.indexOf(kind);};
+// your B and C sides in the league of your U19 team: they play on its days
+const yShared=()=>G.jr?.reg?YSIDES.filter(x=>ySide(x)?.k===G.jr.reg.k):[];
+const yDayOff=k=>G.jr?.reg?.k===k?0:DAY;
+// the number such a match has in the list of the other side (in the baskets a side's two matches of a weekend
+// are numbered in its own order)
+const yTwinRound=(k,r,me,foe)=>jrlBaskets(k)?[r&~1,r|1].find(q=>{const m=jrlMatch(k,q,foe);return m&&m.opp===me;}):r;
+// the result of such a match also goes into the list of the other side
+function yMirror(kind,k,r,opp,home,{x,y,ot},st){
+ const other=yDerby(kind,opp);if(!other)return;
+ const s=jSide(kind),o=jSide(other),log=yLog(other),at=yTwinRound(k,r,s.n,o.n);
+ if(at===undefined||log.some(q=>q.k===at))return;
+ log.push({k:at,x:y,y:x,ot,home,opp:jIndex(kind),st,twin:r});sidePlayed(other);
+}
+// both sides of yours are named by their letter in what is kept of such a match
+function yDerbyNames(kind,st){
+ const old=st.n[0],mine=G.clubs[yIndex(kind)].name;
+ if(old===mine)return st;
+ st.n=[mine,st.n[1]];if(st.m.startsWith(old+' win'))st.m=mine+st.m.slice(old.length);
+ return st;
+}
 // every junior of yours, in all three teams
 const myJuniors=()=>[...G.clubs[0].youth,...YSIDES.flatMap(yList)];
 function yEnsure(){if(G.jr)for(const s of jrlSides(0))jrlSideClub(s,0);}
@@ -22,11 +51,13 @@ function yLog(kind){
 const yPair=(kind,r)=>{const s=ySide(kind);return jrlMatch(s.k,r,s.n)?.pair||null;};
 // the opponent's club, with a squad to put on the floor
 function yOpponent(k,n){
- const i=jrlClub(JRL_TEAMS[k][n].name,new Set()),c=G.clubs[i];
+ const i=jrlMine(k,n)??jrlClub(JRL_TEAMS[k][n].name,new Set()),c=G.clubs[i];
  c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
+ // (another side of your own has the players you gave it)
+ if(!i||jrlOwnSide(i))return i;
  const before=c.youth.length;fillYouth(c,i,YOUTH_MIN);if(i>0&&c.youth.length>before)capYouth(i);
  if(i>0&&c.gone&&!c.jrSet){
-  c.jrSet=true;const d=Math.round(32+JRL_TEAMS[k][n].s*5-youthStrength(c));
+  c.jrSet=true;const d=Math.round(jrlPower(k,n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }
  return i;
@@ -36,12 +67,19 @@ function yMatches(kind){
  const s=ySide(kind);if(!s||!G.jr)return[];
  const k=s.k,L=G.jrl?.season===G.season?G.jrl.leagues[k]:(jrlBuild(),G.jrl.leagues[k]),log=yLog(kind),list=[];
  for(let r=0;r<2*jrlDays(k);r++){
-  // both sides play the day after the U19 team, so that they can be watched too
-  const done=log.find(m=>m.k===r),round=jrlBaskets(k)?r>>1:r,date=jrlDate(k,round)+DAY,time=jrlClock(k,r,s.n);
-  let home,opp,host;
-  if(done)({home,opp}=done);
-  else{const m=jrlMatch(k,r,s.n);if(!m)continue;home=m.home;opp=yOpponent(k,m.opp);if(!home&&m.host!==m.opp)host=yOpponent(k,m.host);}
-  list.push({k:r,date,time,home,opp,...(host===undefined?{}:{host}),label:'R'+(r+1),done,played:!!done||round<L.round});
+  // both sides play the day after the U19 team, so that they can be watched too (on its days in its own league)
+  const done=log.find(m=>m.k===r),round=jrlBaskets(k)?r>>1:r,date=jrlDate(k,round)+yDayOff(k),time=jrlClock(k,r,s.n);
+  let home,opp,host,clock=time;
+  // against your higher side the match is in its list: the hour and the hall are those it has there
+  const theirs=i=>{const owner=yDerby(kind,i),o=owner&&MY_U19.indexOf(owner)<MY_U19.indexOf(kind)?jSide(owner):null,q=o?yTwinRound(k,r,s.n,o.n):undefined;return q===undefined?null:{o,q,m:jrlMatch(k,q,o.n)};};
+  if(done){({home,opp}=done);const t=theirs(opp),q=done.twin??t?.q;if(t||q!==undefined&&jSide(yDerby(kind,opp)))clock=jrlClock(k,q,jSide(yDerby(kind,opp)).n);}
+  else{
+   const m=jrlMatch(k,r,s.n);if(!m)continue;opp=yOpponent(k,m.opp);
+   const t=theirs(opp);
+   if(t?.m){home=t.m.host===s.n;if(!home&&t.m.host!==t.o.n)host=yOpponent(k,t.m.host);clock=jrlClock(k,t.q,t.o.n);}
+   else{home=m.home;if(!home&&m.host!==m.opp)host=yOpponent(k,m.host);}
+  }
+  list.push({k:r,date,time:clock,home,opp,...(host===undefined?{}:{host}),label:'R'+(r+1),done,played:!!done||round<L.round&&G.jr.reg?.k!==k});
  }
  return list;
 }
@@ -58,9 +96,12 @@ function yRecord(kind,m,{x,y,ot,st}){
  const s=ySide(kind),log=yLog(kind);if(log.some(q=>q.k===m.k))return;
  const pair=yPair(kind,m.k);if(!pair)return;
  yEnter(s.k,s.n,pair[0]===s.n?pair[1]:pair[0],m.k,x,y,ot);
- log.push({k:m.k,x,y,ot,home:m.home,opp:m.opp,st:st||tellJuniors(kind,m.opp,m.home,{x,y,ot})});sidePlayed(kind);
+ const derby=yDerby(kind,m.opp);
+ log.push({k:m.k,x,y,ot,home:m.home,opp:m.opp,st:st?(derby?yDerbyNames(kind,st):st):tellJuniors(kind,m.opp,m.home,{x,y,ot})});sidePlayed(kind);
+ // (the other side of yours is at home when the match is in its own hall)
+ if(derby)yMirror(kind,s.k,m.k,m.opp,!m.home&&m.host===undefined,{x,y,ot},log.at(-1).st);
  // the others in the baskets play along with you
- if(jrlBaskets(s.k))jrlTourPlay(s.k,m.k&1?5:3);
+ if(jrlBaskets(s.k))G.jr.reg?.k===s.k?jrlWeekend():jrlTourPlay(s.k,m.k&1?5:3);
 }
 // a match of a league round: one of yours that was not watched is played and noted here;
 // nothing comes back for one already in the table
@@ -72,13 +113,15 @@ function jrlPlay(k,a,b,order=0){
  const got=jrlGame(k,a,b),home=a===s.n,[x,y,ot]=got;
  const res={x:home?x:y,y:home?y:x,ot},opp=yOpponent(k,home?b:a);
  log.push({k:r,...res,home,opp,st:tellJuniors(kind,opp,home,res)});sidePlayed(kind);
+ yMirror(kind,k,r,opp,!home,res,log.at(-1).st);
  return got;
 }
 // the other team in one of your matches, as strong as its real results say
 function yTeam(kind,i){
  const c=G.clubs[i],s=ySide(kind),n=JRL_TEAMS[s.k].findIndex((t,n)=>n!==s.n&&yOpponent(s.k,n)===i);
  const six=buildLines(c.youth),lineup=Array.from({length:GK1+1},(_,j)=>six[j]||c.youth.find(p=>!six.includes(p)&&!!p.gk===(j===GK1))||c.youth[j%c.youth.length]);
- const d=n<0?0:Math.round(32+JRL_TEAMS[s.k][n].s*5-youthStrength(c));
+ // (another side of your own is as strong as its players are)
+ const d=n<0||yDerby(kind,i)?0:Math.round(jrlPower(s.k,n)-youthStrength(c));
  const scaled=(p,slot)=>{const q={...atPos(p,slot)};for(const x of[...SKILLS,...(q.gk?['gkp']:[])])q[x]=clamp(q[x]+d,20,95);return{...fit({...q,fit:p.fit??100}),name:tagName(p),ovr:rating(q)};};
  return{name:c.name,special:specialFor(lineup,false),tactics:[0,1,2].map(()=>c.tactics||newPlan({})),lineup:lineup.map(scaled),reserve:six[GK1+1]?{...scaled(six[GK1+1],GK1+1),gk:true}:null};
 }

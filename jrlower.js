@@ -24,9 +24,17 @@ const JRL_MAIN={'ARTE Gorily Plzeň':'ATT Gorily Plzeň','Akademie FBŠ SLAVIA P
  'Hornets Brno ZŠ Horní':'Hornets Brno','FBC DEK Český Těšín':'FBC AGA24 Český Těšín','FATPIPE Traverza Chodov':'FAT PIPE Traverza',
  'FBŠ Hattrick Brno':'Hattrick Brno','Florbal Hradec Králové':'Florbal Respect Hradec Králové','Kanonýři Kladno bílí':'Kanonýři Kladno','FBC Česká Lípa white':'FBC Česká Lípa'};
 const jrlMain=name=>JRL_MAIN[name]||name;
-const JRL_TEAMS=Object.fromEntries(Object.entries(JRL).map(([k,v])=>[k,v.split(';').map(t=>{const[name,s]=t.split(':');return{name,s:+s};})]));
+const JRL_BASE=Object.fromEntries(Object.entries(JRL).map(([k,v])=>[k,v.split(';').map(t=>{const[name,s]=t.split(':');return{name,s:+s};})]));
+// The sides of every league this season. At first they are the real ones above; after every season some go up and
+// some go down (jrmoves.js), and the career then keeps its own lists. A league never changes its number of sides
+const JRL_TEAMS=new Proxy(JRL_BASE,{get:(base,k)=>{const own=base[k]&&G?.jrlTeams?.[k];return own&&own.length===base[k].length?own:base[k];}});
 const jrlName=k=>`${k[0]}. liga juniorů - skupina ${k.slice(2)}`;
 const jrlBaskets=k=>k==='2-4';
+// How good a side is (t.s, from 0 to 3) is measured within its own league. A 3. liga side is weaker than a 2. liga
+// side with the same figure by this much, and a side that changes its level has its figure changed by as much
+const JRL_STEP=.7,jrlLevel=k=>k[0]==='3'?-JRL_STEP:0;
+// the strength of its best six, as players are rated
+const jrlPower=(k,n)=>32+(JRL_TEAMS[k][n].s+jrlLevel(k))*5;
 // The basket league: five rounds of four matches. In a round everybody meets the four others of his basket once, two of
 // them on each of two weekends; then the winner of every basket goes up and the last one goes down.
 // L.round counts the weekends, L.day holds the points of the round that is being played.
@@ -172,13 +180,21 @@ function jrlAdvance(){
  for(const L of Object.values(G.jrl.leagues))if(!L.two&&!L.round&&L.rec.every(r=>!r.p))L.two=1;
  // your own league: your matches are in by now, only a day you were free is left to the others
  const mine=G.jr?.season===G.season?G.jr.reg?.k:null;
- if(mine)for(let n=0;n<40;n++){const L=G.jrl.leagues[mine];if(L.round>=jrlRounds(mine)||jrlDate(mine,L.round)>=now)break;const was=L.round;sidePass(now,['youth']);if(L.round===was)jrlOthers();if(L.round===was)break;}
+ if(mine)for(let n=0;n<40;n++){const L=G.jrl.leagues[mine];if(L.round>=jrlRounds(mine)||jrlDate(mine,L.round)>=now)break;const was=L.round;sidePass(now,['youth',...yShared()]);if(L.round===was)jrlOthers();if(L.round===was)break;}
+ if(mine&&yShared().length)sidePass(now,yShared());
  for(const k in G.jrl.leagues){if(k===mine)continue;const L=G.jrl.leagues[k],lag=G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?DAY:0;while(L.round<jrlRounds(k)&&jrlDate(k,L.round)+lag<now)jrlBaskets(k)?jrlTournament(k):jrlRound(k);}
 }
 // ---- your juniors in a regional league: when the real club's juniors play there, so do yours ----
-// a second or third junior side is never yours; a club already in a national junior league stays there
-const jrlIsOwn=team=>!/ (B|C)$/.test(team)&&!JUNIOR_SIDES[team]&&jrlMain(team).toLowerCase()===G.clubs[0].name.toLowerCase();
-const jrlHome=()=>Object.values(JR_GROUPS).some(g=>g.teams.split(';').includes(G.clubs[0].name))?undefined:Object.keys(JRL_TEAMS).find(k=>JRL_TEAMS[k].some(t=>jrlIsOwn(t.name)));
+// a second or third junior side is never yours (t.two: a second side that carries no letter)
+const jrlIsOwn=t=>!t.two&&!/ (B|C)$/.test(t.name)&&!JUNIOR_SIDES[t.name]&&jrlMain(t.name).toLowerCase()===G.clubs[0].name.toLowerCase();
+// The regional league your U19 team plays in, if it does. In the real lists a club of the national junior leagues
+// stays there whatever the regional lists say; once sides have gone up and down, the career's own lists decide
+const jrlHome=()=>!G.jrlTeams&&Object.values(JR_GROUPS).some(g=>g.teams.split(';').includes(G.clubs[0].name))?undefined:Object.keys(JRL).find(k=>JRL_TEAMS[k].some(jrlIsOwn));
+// the club that place n of a league is when the side is one of yours; undefined for all the others
+function jrlMine(k,n){
+ if(G.jr?.reg?.k===k&&jrlIsOwn(JRL_TEAMS[k][n]))return 0;
+ const s=jrlSides(0).find(s=>s.k===k&&s.n===n);return s?jrlSideClub(s,0):undefined;
+}
 // an opponent that has no men's club in the pyramid waits outside it, like a club that left
 function jrlClub(name,busy){
  // the club's own youth team, unless it is already playing elsewhere: then a second side
@@ -201,7 +217,7 @@ function jrlSideClub(side,i){
  c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
  if(!c.jrSet){
   c.jrSet=true;fillYouth(c,at,YOUTH_MIN);
-  const d=Math.round(32+JRL_TEAMS[side.k][side.n].s*5-youthStrength(c));
+  const d=Math.round(jrlPower(side.k,side.n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }else fillYouth(c,at,YOUTH_MIN);
  return at;
@@ -211,7 +227,7 @@ const jrlOwnSide=i=>i>0&&jrlSides(0).some(s=>G.clubs[i].name===reserveName(G.clu
 // your own second sides are as strong as the players you give them
 function jrlStrength(k,n){
  const side=jrlSides(0).find(s=>s.k===k&&s.n===n);
- return side?clamp((youthStrength(G.clubs[jrlSideClub(side,0)])-32)/5,0,3):JRL_TEAMS[k][n].s+G.jrl.leagues[k].form[n];
+ return side?clamp((youthStrength(G.clubs[jrlSideClub(side,0)])-32)/5-jrlLevel(k),0,3):JRL_TEAMS[k][n].s+G.jrl.leagues[k].form[n];
 }
 // moving a junior between your own youth squads
 function jrlMove(id,to){
@@ -232,13 +248,13 @@ function jrlJoin(){
  const k=jrlHome();if(!k)return;
  if(G.jrl?.season!==G.season)jrlBuild();
  const national=new Set([...G.jr.quali.groups.flat()]);
- const busy=new Set(national),mineAt=JRL_TEAMS[k].findIndex(t=>jrlIsOwn(t.name));
- const ids=JRL_TEAMS[k].map((t,n)=>{const i=n===mineAt?0:jrlClub(t.name,busy);busy.add(i);return i;});
+ const busy=new Set(national),mineAt=JRL_TEAMS[k].findIndex(jrlIsOwn);
+ const ids=JRL_TEAMS[k].map((t,n)=>{const i=n===mineAt?0:jrlMine(k,n)??jrlClub(t.name,busy);busy.add(i);return i;});
  ids.forEach((i,n)=>{
   if(!i||national.has(i)||jrlOwnSide(i))return;
   const c=G.clubs[i];c.youth=c.youth||[];c.yt=c.yt||emptyRecord();fillYouth(c,i,YOUTH_MIN);
   // as strong as the side's results in real life say
-  const d=Math.round(32+JRL_TEAMS[k][n].s*5-youthStrength(c));
+  const d=Math.round(jrlPower(k,n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  });
  G.jr.reg={k,ids,played:{}};
@@ -259,19 +275,27 @@ function jrlOwnMatches(){
  return list;
 }
 // the day of basket weekend t (a league with your second or third juniors plays on the Sunday)
-const jrlTourDate=(k,t)=>jrlDate(k,t)+(G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?DAY:0);
+const jrlTourDate=(k,t)=>jrlDate(k,t)+(G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?yDayOff(k):0);
 // Your match there has been played, by you or without you: it goes into the table at once, and the others of the
 // round play along. Its own calendar is the league's; the national juniors have theirs
 function jrlRecordOwn(n,opp,home,{x,y,ot,st}){
- const r=G.jr.reg,log=G.jr.log=G.jr.log||[];if(log.some(q=>!q.po&&q.round===n))return;
+ const r=G.jr.reg,log=G.jr.log=G.jr.log||[],derby=yDerby('youth',opp),theirs=jrlOwnHost(n)===opp;if(log.some(q=>!q.po&&q.round===n))return;
  r.played[n]=jrlOwnPair(n)||(home?[0,opp]:[opp,0]);
  jrlEnterOwn(home?0:opp,home?opp:0,home?x:y,home?y:x,ot);
  log.push({round:n,x,y,ot,st:st||tellJuniors('youth',opp,home,{x,y,ot})});sidePlayed('youth');
  jrReport(n,opp,home,x,y,ot);
- const k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);
- // in the baskets some of their matches come after your first one, the rest after your second
- if(jrlBaskets(k)){if(n>>1===L.round&&L.round<JRL_TOURS)n&1?jrlTournament(k,me):jrlTourPlay(k,3,me);}
+ const k=r.k,L=G.jrl.leagues[k];
+ // (against your own B or C side the result is that side's as well)
+ if(derby)yMirror('youth',k,n,opp,theirs,{x,y,ot},log.at(-1).st);
+ if(jrlBaskets(k)){if(n>>1===L.round)jrlWeekend();}
  else while(L.round<=n)jrlOthers();
+}
+// The basket weekend of your U19 team's league: some of the others' matches come after the first one of yours, the
+// rest once every side of yours has played both of its matches
+function jrlWeekend(){
+ const r=G.jr.reg,k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);if(L.round>=JRL_TOURS)return;
+ const all=[2*L.round,2*L.round+1].every(n=>r.played[n]&&yShared().every(x=>yLog(x).some(q=>q.k===n)));
+ all?jrlTournament(k,me):jrlTourPlay(k,3,me);
 }
 // puts your result into the regional table
 function jrlEnterOwn(a,b,x,y,ot){
@@ -282,10 +306,12 @@ function jrlEnterOwn(a,b,x,y,ot){
   if(jrlBaskets(r.k)){const day=(L.day=L.day||{})[i]=L.day[i]||[0,0];day[0]+=pts;day[1]+=f-g;}
  }
 }
-// the matches of the next round of your league without you
+// the matches of the next round of your league without you; those of your B and C sides there have to be played on
+// their own, like yours
 function jrlOthers(){
  const r=G.jr.reg,k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);if(jrlBaskets(k))return;
- for(const[a,b]of jrlPairs(k,L.round))if(a!==me&&b!==me)jrlPlay(k,a,b);
+ const own=[me,...yShared().map(x=>ySide(x).n)];
+ for(const[a,b]of jrlPairs(k,L.round))if(!own.includes(a)&&!own.includes(b))jrlPlay(k,a,b);
  L.round++;
 }
 const jrlTable=()=>{const r=G.jr.reg,L=G.jrl.leagues[r.k];return[...r.ids.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b]));};
@@ -315,10 +341,10 @@ function jrlBasketTables(k,row){
 }
 function jrlPage(level,only){
  jrlAdvance();
- const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k,k=only||(keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0]),L=G.jrl.leagues[k],teams=JRL_TEAMS[k],mine=JRL_TEAMS[k].findIndex(t=>jrlIsOwn(t.name));
+ const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k,k=only||(keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0]),L=G.jrl.leagues[k],teams=JRL_TEAMS[k],mine=JRL_TEAMS[k].findIndex(jrlIsOwn),marks=jrMarks();
  const pick=only?'':`<div class="row sub">${keys.map(x=>`<button data-jrl="${x}" class="${x===k?'on':''}">${x.slice(2)}</button>`).join('')}</div>`;
  const row=(i,n,r,zone='',more='',mark='')=>{const t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''} ${zone}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}${mark}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td>${more}</tr>`;};
  const body=jrlBaskets(k)?jrlBasketTables(k,row)
-  :`<h3>Table</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${[...teams.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b])).map((i,n)=>row(i,n,L.rec[i])).join('')}</table>`;
- return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2>${jrlBaskets(k)?'':`<p><small>Round ${L.round}/${jrlRounds(k)}</small></p>`}${body}</div>`;
+  :`<h3>Table</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${[...teams.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b])).map((i,n)=>row(i,n,L.rec[i],marks.up.has(k+'|'+i)?'up':marks.down.has(k+'|'+i)?'down':'')).join('')}</table>`;
+ return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2>${jrlBaskets(k)?'':`<p><small>Round ${L.round}/${jrlRounds(k)}</small></p>`}${body}${jrlMoveNote(k,marks)}</div>`;
 }

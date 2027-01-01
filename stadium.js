@@ -27,30 +27,24 @@ function buildSeats(){
 }
 // the step whose model is on show; -1 is the hall as it is now
 let stonePick=-1;
+// how far the stadium has come: the steps of the ten that the hall has reached (all of them once nothing is left to build)
+const stadiumLevel=(cap=capacity())=>nextStep(cap)<0?STADIUM_STEPS.length:STADIUM_STEPS.filter(s=>s[0]<=cap).length;
+// The stadium is a facility like the others: a level, what it gives now, what the next level gives, and one button.
+// Beside it stands the model of the hall, which can also be shown as it will be after any of the steps to come.
 function stadiumCard(){
- const cap=capacity(),next=nextStep(),c=crowd(),big=crowd(undefined,2.2).total,pull=Math.round((hallPull()-1)*100);
- if(stonePick>=0&&STADIUM_STEPS[stonePick][0]<=cap)stonePick=-1;
- const shown=stonePick<0?cap:STADIUM_STEPS[stonePick][0],step=STADIUM_STEPS[stonePick],cost=next<0?0:stepCost(next);
- const tile=(a,b,small='')=>`<div><small>${a}</small><b>${b}</b>${small?` <span>${small}</span>`:''}</div>`;
- const now=`<button data-stone="-1" class="now${stonePick<0?' on':''}" aria-pressed="${stonePick<0}"><b>${cap}</b><small>Now</small></button>`;
- // the steps in order, with the hall as it is now in its place among them
- let placed=false;
- const stones=STADIUM_STEPS.map(([to],k)=>{
-  const have=to<=cap,skip=!have&&(next<0||k<next),here=to===cap;let h='';
-  if(!placed&&to>=cap){placed=true;h=now;}
-  if(here)return h;
-  return h+`<button data-stone="${k}" class="${have?'have':skip?'skip':k===next?'next':''}${stonePick===k?' on':''}" aria-pressed="${stonePick===k}" ${have||skip?'disabled':''}><b>${to}</b><small>${have?'✓':skip?'Skipped':k===next?'Next':`Step ${k+1}`}</small></button>`;
- }).join('')+(placed?'':now);
- const build=next<0?`<p class="st-full"><b>The stadium is complete.</b> <span>${cap>MAX_SEATS?'It is already bigger than the last step.':'There is nothing more to build.'}</span></p>`
-  :`<button class="go" data-build="1" ${G.money>=cost?'':'disabled'}>Build ${STADIUM_STEPS[next][0]-cap} more places for ${eur(cost)}</button>${G.money>=cost?'':'<small>Not enough money yet.</small>'}`;
- return`<div class="card stadium"><h2>Stadium <small>${hallName(0)}</small></h2>
- <div class="st-view"><figure class="hall3d" data-hall="0" data-cap="${shown}"></figure>
- <div class="st-side"><div class="st-title"><b>${shown} places</b><span>${step?step[2]:'Your hall as it is now'}</span></div>
- ${step&&stonePick!==next?`<small>${stonePick>next?'The steps before this one have to be built first.':''}</small>`:''}
- <div class="tc-tiles">${tile('Capacity',cap,G.seats.standing?`(${G.seats.standing} standing)`:'')}${tile('Expected crowd',c.total,demand()>cap?`(${demand()} would like to come)`:'')}${tile('Per home match',eur(ticketMoney()))}${tile('Play-off final',big,big===cap?'(full)':'')}${tile('Drawn by a better hall',`+${pull} %`)}${tile('Upkeep',eur(stadiumUpkeep()),'per month')}</div>
- ${build}</div></div>
- <div class="stones" role="group" aria-label="Steps of the stadium">${stones}</div>
- <small><span>The hall grows in ten steps up to ${MAX_SEATS} places.</span> <span>Every step you build also draws ${Math.round(STEP_PULL*100)} % more people to your home matches.</span> <span>Click a step to see what the hall would look like.</span></small></div>`;
+ const cap=capacity(),next=nextStep(),level=stadiumLevel(cap),cost=next<0?0:stepCost(next);
+ if(stonePick>=0&&(next<0||stonePick<next))stonePick=-1;
+ const shown=stonePick<0?cap:STADIUM_STEPS[stonePick][0],later=next<0?[]:STADIUM_STEPS.map((s,k)=>k).filter(k=>k>=next);
+ const show=later.length?`<label><span>Show the hall</span> <select data-stoneview="1"><option value="-1"${stonePick<0?' selected':''}>as it is now</option>${later.map(k=>`<option value="${k}"${stonePick===k?' selected':''}>${k===next?`after the next upgrade: ${STADIUM_STEPS[k][0]} places`:`with ${STADIUM_STEPS[k][0]} places`}</option>`).join('')}</select></label>`:'';
+ // (the steps of the stadium cost a little every month: see stadiumUpkeep)
+ const after=Math.round(((G.seats.spent||0)+cost)*.012);
+ return`<div class="card stadium"><div class="st-view">
+ <div class="st-model"><figure class="hall3d" data-hall="0" data-cap="${shown}"></figure><div class="st-show"><b>${hallName(0)}</b>${show}</div></div>
+ <div class="st-side"><h2>Stadium <small>level ${level}/${STADIUM_STEPS.length}</small></h2>
+ <div class="pips">${STADIUM_STEPS.map((s,i)=>`<i class="${i<level?'full':''}"></i>`).join('')}</div>
+ <span>More places for the people who come to your home matches.</span><span>Every upgrade also draws ${Math.round(STEP_PULL*100)} % more of them.</span>
+ <b>Now: ${cap} places · about ${crowd().total} spectators · ${eur(ticketMoney())} per home match</b><small>Upkeep: ${eur(stadiumUpkeep())} per month</small>
+ ${next<0?'<small>Fully upgraded</small>':`<small>Next: ${STADIUM_STEPS[next][0]} places · ${STADIUM_STEPS[next][2]} · upkeep ${eur(after)} per month</small><button class="go" data-build="1" ${G.money>=cost?'':'disabled'}>Upgrade for ${eur(cost)}</button>`}</div></div></div>`;
 }
 
 // ---- the extended hall ----

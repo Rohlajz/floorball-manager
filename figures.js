@@ -172,138 +172,65 @@ function hairShell(r,thick,mess,drop,seed,shape){
  }
  return shapeHead(geo,r,grow,shape);
 }
-// ---- a goalkeeper's mask ----
-// As floorball goalkeepers wear them: a hard painted shell over the forehead, the crown, the cheeks and a long
-// chin; in front of the face a cage of steel wire, fixed to the edge of the shell; and behind, where the shell is
-// open, a plate on straps that holds it to the head.
+// A goalkeeper's mask: a hard glossy shell with a raised panel over the forehead, a ledge above the
+// eyes, cheeks set back behind an edge and a long jutting chin, open in front of the face.
 // (u,v,w) is a direction from the middle of the head: forward, up and to the side.
-const maskEase=(v,a,b)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);},MASK_MID=[-.012,.04,0];
 function maskPoint(u,v,w,size=1){
- const side=Math.abs(w),low=Math.max(0,-v),front=maskEase(u,-.1,.55);
- let x=.238*u,y=.24*v,z=.224*w,k=1;
- // a ridge runs back over the crown from the middle of the forehead
- k+=.028*(1-maskEase(side,.08,.2))*maskEase(v,.3,.6)*(1-.6*maskEase(-u,.5,.9));
- // the brow: a ledge above the eyes
- k+=.03*maskEase(v,.2,.3)*(1-maskEase(v,.32,.48))*maskEase(u,.1,.5);
- // a rib runs back from the corner of the eyes; under it the cheek is flat and set in
- k+=.03*maskEase(v,-.12,0)*(1-maskEase(v,.06,.24))*maskEase(side,.5,.75);k-=.028*(1-maskEase(v,-.22,-.1))*maskEase(side,.4,.65);
+ const ease=(v,a,b)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);},side=Math.abs(w),low=Math.max(0,-v),front=ease(u,-.1,.55);
+ let x=.262*u,y=.292*v,z=.236*w,k=1;
+ // the panel over the forehead widens towards the back; its edges are sharp
+ k+=.05*(1-ease(side,.2+.12*(1-u),.27+.12*(1-u)))*ease(v,.36,.5);
+ // the ledge above the eyes, and the hollow over it
+ k+=.045*ease(v,.24,.32)*(1-ease(v,.36,.5))*ease(u,.1,.5);
+ // the widest place is a rib that runs back from the corner of the eyes; under it the cheek is set in
+ k+=.05*ease(v,-.1,.02)*(1-ease(v,.1,.3))*ease(side,.45,.7);k-=.045*(1-ease(v,-.2,-.1))*ease(side,.35,.6);
  x*=k;y*=k;z*=k;
- // the chin reaches forward and down, and is narrower than the cheeks
- x+=.08*Math.pow(low,1.3)*front;y-=.1*Math.pow(low,1.6)*front;z*=1-.12*low*front;
- return v3(x*size+MASK_MID[0],y*size+MASK_MID[1],z*size);
+ // the chin reaches forward and down and keeps its width; behind, the shell ends above the neck
+ x+=.1*Math.pow(low,1.3)*front;y-=.15*Math.pow(low,1.6)*front;z*=1+(.38*ease(low,.55,.95)-.1*low)*front;
+ y*=1-.36*ease(low,.05,.65)*(1-front);
+ return v3(x*size-.012,y*size+.045,z*size);
 }
-// The opening for the face: how far from straight ahead its edge is, at each angle round it (0 is the top).
-function maskOpening(f){const up=Math.cos(f),out=Math.sin(f),n=up>0?4:2.5;return Math.pow(Math.pow(Math.abs(up/(up>0?.42:.78)),n)+Math.pow(Math.abs(out/.92),n),-1/n);}
-// How far round the shell goes: far back over the crown, to behind the ears at the sides, a short way under the jaw
-function maskReach(f){const up=Math.cos(f);return 2.04+.42*Math.pow(Math.max(0,up),1.5)-.66*Math.pow(Math.max(0,-up),1.2);}
-const maskDir=(a,f)=>[Math.cos(a),Math.sin(a)*Math.cos(f),Math.sin(a)*Math.sin(f)];
-// The paint is one round picture, seen from above: the crown in the middle, the rim of the mask half way out.
-const maskUV=p=>{const x=p.x-MASK_MID[0],y=p.y-MASK_MID[1],l=Math.hypot(x,y,p.z)||1,t=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*.5,az=Math.atan2(p.z,x);return[.5+t*Math.cos(az),.5+t*Math.sin(az)];};
-// kind: a stripe over the crown, a flash on each side, a coloured crown, or a frame round the face
-function maskPicture(base,accent,second,kind){
- const key=['mask',base,accent,second,kind].join();
- if(!PAINTED.has(key)){
-  const N=seg(384,256),c=canvas(N,N,g=>{
-   const img=g.createImageData(N,N),px=img.data,inks=[base,accent,second,'#15181d'].map(h=>{const c=new THREE.Color(h);return[c.r*255,c.g*255,c.b*255];});
-   const vents=[[.5,.74,.43],[.2,.84,.5],[-.12,.86,.5]];
-   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const dx=(x+.5)/N*2-1,dy=1-(y+.5)/N*2,th=Math.min(1,Math.hypot(dx,dy))*Math.PI,az=Math.atan2(dy,dx),v=Math.cos(th),u=Math.sin(th)*Math.cos(az),w=Math.sin(th)*Math.sin(az),side=Math.abs(w);
-    let k=0;
-    if(kind===0){
-     if(v>.12&&side<.1)k=1;else if(v>.12&&side<.135)k=2;
-    }else if(kind===1){
-     // a flash: narrow by the cheek, wider towards the back
-     const back=.58-u,top=-.04+.52*back,bottom=-.04-.36*back;
-     if(side>.36&&back>0&&v<top&&v>bottom)k=1;else if(side>.36&&back>0&&v<top+.07&&v>top+.025)k=2;
-    }else if(kind===2){
-     const edge=.47+.07*Math.cos(6*az);
-     if(v>edge)k=1;else if(v>edge-.07&&v<edge-.03)k=2;
-     if(v<-.55&&u>.15)k=1;
-    }else{
-     // round the opening for the face
-     const past=Math.acos(Math.max(-1,Math.min(1,u)))-maskOpening(Math.atan2(w,v));
-     if(past<.2)k=1;else if(past<.25)k=2;
-    }
-    // the plate behind carries a small stripe of its own
-    if(u<-.78&&side<.09&&Math.abs(v)<.32)k=kind===3?2:1;
-    // air holes on top
-    for(const[a,b,e]of vents)if(Math.hypot((u-a)*.8,v-b,(side-e)*1.5)<.042)k=3;
-    const o=(y*N+x)*4,ink=inks[k];px[o]=ink[0];px[o+1]=ink[1];px[o+2]=ink[2];px[o+3]=255;
-   }
-   g.putImageData(img,0,0);
-  });
-  const map=new THREE.CanvasTexture(c);map.anisotropy=4;PAINTED.set(key,map);
- }
- return PAINTED.get(key);
-}
-// the shell, and behind the head the plate: an upright oval. "round" and "rings" are how finely it is made
-function maskShell(size,rings,round){
- const pos=[],uv=[],index=[],mid=v3(...MASK_MID),put=p=>{pos.push(p.x,p.y,p.z);uv.push(...maskUV(p));};
+function maskShell(size){
+ const rings=seg(30,16),round=seg(72,40),pos=[],index=[];
  for(let i=0;i<=rings;i++)for(let j=0;j<=round;j++){
-  const f=j/round*Math.PI*2,t=i/rings,from=maskOpening(f),p=maskPoint(...maskDir(from+(maskReach(f)-from)*Math.pow(t,1.15),f),size);
-  // a lip round the opening
-  put(p.sub(mid).multiplyScalar(1+.035*Math.exp(-Math.pow(t/.07,2))).add(mid));
-  if(i&&j){const q=i*(round+1)+j,o=q-round-1;index.push(o-1,q-1,o,o,q-1,q);}
+  // the opening: straight along the top, a deep bow below
+  const f=j/round*Math.PI*2,up=Math.cos(f),out=Math.sin(f),n=up>0?4:2.3,from=(Math.abs(up/(up>0?.37:.74))**n+Math.abs(out/.93)**n)**(-1/n),a=from+(Math.PI-from)*Math.pow(i/rings,1.25);
+  pos.push(...maskPoint(Math.cos(a),Math.sin(a)*up,Math.sin(a)*out,size).toArray());
+  if(i&&j){const p=i*(round+1)+j,q=p-round-1;index.push(q-1,p-1,q,q,p-1,p);}
  }
- const first=pos.length/3,n=Math.max(2,rings>>2),m=round>>1,B=v3(-1,.06,0).normalize(),U2=v3(.06,1,0).normalize(),S=v3(0,0,1);
- put(maskPoint(B.x,B.y,B.z,size*.985));
- for(let i=1;i<=n;i++)for(let j=0;j<=m;j++){
-  const phi=j/m*Math.PI*2,alpha=i/n/Math.hypot(Math.cos(phi)/.56,Math.sin(phi)/.47),d=B.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(U2,Math.sin(alpha)*Math.cos(phi)).addScaledVector(S,Math.sin(alpha)*Math.sin(phi));
-  put(maskPoint(d.x,d.y,d.z,size*.985));
-  if(j){const q=first+1+(i-1)*(m+1)+j;if(i===1)index.push(first,q-1,q);else{const o=q-m-1;index.push(o-1,q-1,o,o,q-1,q);}}
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();return geo;
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));geo.setIndex(index);geo.computeVertexNormals();return geo;
 }
 function mask(g,o){
- const pick=o.seed||11,mid=v3(...MASK_MID),dark=soft(0x14171c,.8);dark.side=THREE.DoubleSide;
- // its colours: the shell's own, the goalkeeper's shirt (or red or black, where the two are too much alike), and a line between them
- const shade=c=>'#'+c.getHexString(),light=c=>c.r*.3+c.g*.59+c.b*.11,base=o.helmet.color,shirt=(o.sleeve||o.helmet).color;
- const far=Math.abs(base.r-shirt.r)+Math.abs(base.g-shirt.g)+Math.abs(base.b-shirt.b)>.6,accent=far?shade(shirt):light(base)>.5?['#e8402f','#1f55c0','#1b1e24'][pick%3]:['#e8402f','#f2c21c','#f4f6f8'][pick%3];
- const paint=new THREE.MeshPhongMaterial({color:0xffffff,map:maskPicture(shade(base),accent,light(base)>.5?'#1b1e24':'#f4f6f8',(pick>>>2)%4),specular:0x8a8a8a,shininess:60,side:THREE.DoubleSide});
- add(g,maskShell(1,seg(22,12),seg(64,36)),paint,0,0,0);
- // what is seen in the gaps behind: a close cap, and inside the shell its dark lining
- add(g,maskShell(.955,seg(8,5),seg(32,20)),dark,0,0,0);
- // (the back half of a ball: it must not come through his face)
- add(g,new THREE.SphereGeometry(.212,seg(16,10),seg(12,8),-Math.PI/2,Math.PI),o.hair||dark,-.006,.04,0);
- // ---- the cage: its wires are drawn on a round sheet (s across, t up) whose rim is the edge of the opening;
- // the sheet bulges out in front of the face ----
- const sheet=(s,t)=>{const r=Math.min(1,Math.hypot(s,t)),f=Math.atan2(s,t),p=maskPoint(...maskDir(r*maskOpening(f),f));return p.sub(mid).multiplyScalar(1.02+.2*(1-r*r)).add(mid);};
- const wires=[],wire=(points,closed=false,r=.0046)=>wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([s,t])=>sheet(s,t)),closed,'catmullrom',.5),closed?seg(48,28):Math.max(4,Math.round(points.length*seg(3,2))),r,seg(5,3),closed));
- // from one side of the sheet to the other, at the height t(s)
- const across=(t,from=-1,to=1,n=9)=>Array.from({length:n},(_,i)=>{const s=from+(to-from)*i/(n-1),y=typeof t==='function'?t(s):t;return[s*Math.sqrt(Math.max(0,1-y*y))*(from===-1&&to===1?1:1),y];}),
-  down=(s,from,to,n=7)=>Array.from({length:n},(_,i)=>{const t=from+(to-from)*i/(n-1);return[s,t];}),inside=list=>list.filter(([s,t])=>s*s+t*t<=1.0001);
- wire(Array.from({length:28},(_,i)=>[Math.sin(i/28*Math.PI*2),Math.cos(i/28*Math.PI*2)]),true,.0064);
- const steel=[0xc9d0d9,0x20242b,0xf4f6f8,0xc9d0d9][(pick>>>4)%4];
- if((pick>>>6)%2){
-  // straight wires: a grid
-  for(const t of[.64,.32,0,-.32,-.64])wire(across(t));
-  for(const s of[-.05,.05])wire(down(s,-.998,.998,9));
-  for(const s of[-.5,.5])wire(down(s,-.86,.86,7));
- }else{
-  // two large eyes: one wire over the brow, and under each eye one that runs up and outwards from the nose
-  wire(across(s=>.6-.1*s*s));
-  for(const s of[-.05,.05])wire(down(s,-.998,.998,9));
-  for(const e of[-1,1]){
-   wire([[e*.05,-.1],[e*.3,-.09],[e*.58,-.02],[e*.82,.1],[e*.975,.22]]);
-   wire([[e*.05,-.4],[e*.35,-.4],[e*.65,-.36],[e*.915,-.4]]);wire([[e*.05,-.7],[e*.38,-.7],[e*.7,-.71]]);
-   wire(down(e*.42,-.905,-.09,6));wire(down(e*.4,.585,.915,3));wire(down(e*.72,-.69,.04,5));
-  }
+ const pick=o.seed||11,gloss=(color,shine=70)=>new THREE.MeshPhongMaterial({color,specular:0x9a9a9a,shininess:shine,side:THREE.DoubleSide});
+ const dark=soft(0x14171c,.8),steel=[0xc9d0d9,0x20242b,0xc9d0d9,0xf4f6f8][(pick>>>4)%4];dark.side=THREE.DoubleSide;
+ add(g,maskShell(1),gloss(o.helmet.color),0,0,0);add(g,maskShell(.95),dark,0,0,0);
+ // the cage bulges in front of the opening
+ const at=(y,z)=>v3(-.012+.335*Math.sqrt(Math.max(.04,1-((y+.01)/.37)**2-(z/.262)**2)),y,z),wires=[];
+ const bar=(points,closed=false,r=.0052)=>wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([y,z])=>at(y,z)),closed,'catmullrom',.5),closed?seg(40,24):seg(12,7),r,seg(5,3),closed));
+ const oval=(y,ry,rz,n=14)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[y+Math.cos(a)*ry,Math.sin(a)*rz];});
+ const half=[[.158,.06],[.158,.13],[.15,.19],[.105,.212],[.03,.21],[-.05,.188],[-.12,.148],[-.17,.09]];
+ bar([[.158,0],...half,[-.188,0],...half.map(([y,z])=>[y,-z]).reverse()],true,.0072);
+ // the large eye and the small one under it, crossing each other
+ bar(oval(.05,.088,.142),true);bar([[-.183,.105],[-.12,.118],[-.06,.095],[-.034,.045],[-.03,0],[-.034,-.045],[-.06,-.095],[-.12,-.118],[-.183,-.105]]);
+ for(const s of[-1,1]){
+  bar([[.158,s*.011],[-.01,s*.011],[-.188,s*.011]]);
+  bar([[.158,s*.075],[.12,s*.1]]);bar([[.156,s*.15],[.1,s*.128]]);
+  bar([[.13,s*.205],[.06,s*.172],[-.03,s*.15],[-.11,s*.152]]);bar([[.03,s*.21],[-.01,s*.17],[-.045,s*.1]]);
+  const clip=at(-.186,s*.055);for(const[dx,r]of[[-.012,.011],[-.026,.013]]){const m=new THREE.SphereGeometry(r,seg(8,5),seg(6,4));m.translate(clip.x+dx,clip.y-.012,clip.z);wires.push(m);}
  }
- // where it is screwed to the shell: two clips on the forehead, one at each cheek and two on the chin
- for(const[s,t]of[[-.32,.96],[.32,.96],[-.99,-.12],[.99,-.12],[-.3,-.955],[.3,-.955]]){const p=sheet(s,t),m=new THREE.SphereGeometry(.0135,seg(8,5),seg(6,4));m.translate(p.x,p.y,p.z);wires.push(m);}
- add(g,joined(wires),new THREE.MeshPhongMaterial({color:steel,specular:0x9a9a9a,shininess:110}),0,0,0);
- // the cup his chin rests in
- ball3(g,.06,dark,v3(.128,-.19,0),.8,.55,1.25);
- // ---- the straps: flat bands lying on the head, from the shell to the plate ----
- const strap=(dirs,width=.03)=>{
-  const P=dirs.map(d=>maskPoint(d.x,d.y,d.z,.995)),pos=[],index=[];
-  P.forEach((p,i)=>{const along=P[Math.min(P.length-1,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize(),out=p.clone().sub(mid).normalize(),side=out.cross(along).normalize().multiplyScalar(width/2);
-   pos.push(p.x+side.x,p.y+side.y,p.z+side.z,p.x-side.x,p.y-side.y,p.z-side.z);if(i){const q=i*2;index.push(q-2,q-1,q,q,q-1,q+1);}});
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));geo.setIndex(index);geo.computeVertexNormals();add(g,geo,dark,0,0,0);
- };
- const round=(az,el)=>v3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)),band=(a,b,n=5)=>Array.from({length:n},(_,i)=>round(a[0]+(b[0]-a[0])*i/(n-1),a[1]+(b[1]-a[1])*i/(n-1)));
- for(const e of[-1,1]){strap(band([e*1.95,.34],[e*2.72,.2]));strap(band([e*1.95,-.3],[e*2.74,-.2]));}
- strap(band([Math.PI,.82],[Math.PI,.46],4).map(d=>v3(d.x,d.y,0).normalize()));
+ add(g,joined(wires),gloss(steel,120),0,0,0);
+ // each of these lies flat on the shell: straps, long slots over the forehead, three slots in the jaw
+ const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),flat=(geo,u,v,w,mat=dark,turn=0)=>{
+  const n=v3(u,v,w).normalize(),p=maskPoint(n.x,n.y,n.z),e=.03,q=maskPoint(...n.clone().add(v3(0,e,0)).normalize().toArray()),r=maskPoint(...v3(n.x*Math.cos(e)-n.z*Math.sin(e),n.y,n.x*Math.sin(e)+n.z*Math.cos(e)).toArray());
+  const up=q.sub(p).normalize(),out=r.sub(p).normalize().cross(up).normalize();if(out.dot(n)<0)out.negate();
+  const m=add(g,geo,mat,p.x,p.y,p.z);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(out),up,out));m.rotateZ(turn);return m;};
+ const plate=soft(steel,.4);
+ for(const s of[-1,1]){
+  for(const v of[.3,-.33]){for(const u of[-.2,-.42,-.68])flat(box(.062,.04,.012),u,v,s*Math.sqrt(1-Math.min(.9,u*u+v*v)));flat(box(.02,.05,.018),-.08,v,s,plate);}
+  for(const[u,v,w]of[[.62,.66,.5],[.3,.78,.56],[-.05,.8,.6]])flat(new THREE.SphereGeometry(.02,seg(10,6),4),u,v,s*w,dark,.5*s).scale.set(.6,1.25,.16);
+  for(let i=0;i<3;i++)flat(box(.014,.036,.008),.5-i*.16,-.62+i*.04,s*(.52+i*.1),dark,s*.45);
+ }
 }
 const skinOf=seed=>SKINS[seed===undefined?2:seed%SKINS.length],hairOf=seed=>HAIRS[(seed>>>3||0)%(skinOf(seed)<0xd00000?2:HAIRS.length)];
 // the faces of earlier matches make room, the oldest first

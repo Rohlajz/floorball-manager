@@ -1,6 +1,7 @@
 // The junior (U19) competitions as Český florbal runs them: a qualification (groups, then a
 // knockout) for the twelve places in the CE liga juniorů, two groups of the 1. liga juniorů for
-// the others, then a shared play-off. No juniors are relegated.
+// the others, then a shared play-off. After the season the last four sides of each 1. liga group go down to the
+// 2. liga, and the best sides of the 2. liga take their places (jrmoves.js).
 const JR_ROUNDS=22;
 // qualification match days: six in the groups, then two in the knockout
 const JR_QG=6,JR_Q=8;
@@ -30,6 +31,8 @@ const JR_GROUPS={
 const JR_STRONG=['ACEMA Sparta Praha','FAT PIPE Florbal Chodov','Florbal MB','Tatran Střešovice','Kanonýři Kladno','FbŠ Florbal Bohemians'];
 function youthBase(i){
  const c=G.clubs[i],listed=k=>JR_GROUPS[k].teams.split(';').includes(c.name);
+ // a side that came up from a regional league stays about as good as it was when it won it
+ if(c.jrUp)return c.jrUp;
  if(listed('CE'))return JR_STRONG.includes(c.name)?56:52;
  // a little of the men's strength still shows
  const lean=clamp(Math.round(((c.level||50)-50)/10),-2,2);
@@ -38,8 +41,10 @@ function youthBase(i){
 // move a club's juniors so that its best six come out at the level its league calls for; your own
 // players are only ever raised, and only once
 function balanceYouth(own){
+ // (your B and C juniors are kept with other clubs' entries, but they are yours: as good as you make them)
+ const mine=new Set(jrlSides(0).map(s=>reserveName(G.clubs[0].name,s.x)));
  G.clubs.forEach((c,i)=>{
-  if((!i&&!own)||!c.youth?.length)return;
+  if((!i&&!own)||!c.youth?.length||i&&mine.has(c.name))return;
   const lean=()=>rnd(3)-1,target=youthBase(i)+(fixedStart?seeded('junior|'+G.clubs[i].name,lean):i?lean():0);
   for(let pass=0;pass<2;pass++){
    const d=Math.round(target-youthStrength(c));
@@ -60,7 +65,9 @@ function bestAverage(list){
 }
 function capYouth(i){
  const c=G.clubs[i],men=i?c.players:G.squad;
- if(c.gone||!c.youth?.length||!men?.length||YOUTH_FREE.includes(c.name))return;
+ // (not the juniors of a small club that have come up to the national leagues: they are better than its men; and
+ // not your own B and C juniors, whose squads are kept with your men's B and C teams)
+ if(c.gone||c.jrUp||!c.youth?.length||!men?.length||YOUTH_FREE.includes(c.name)||jrlOwnSide(i))return;
  for(let n=0;n<3;n++){
   const over=Math.ceil(bestAverage(c.youth)-bestAverage(men)+YOUTH_GAP-1e-9);if(over<=0)return;
   for(const p of c.youth)setRating(p,Math.max(15,rating(p)-over),p.pot-over);
@@ -287,7 +294,7 @@ function jrAdvance(){
 // the new season is starting early: whatever the juniors still had to play is played now
 function jrFinish(){
  // a regional league of yours is played to its end, however many weekends are left
- if(G.jr.reg)for(let k=0;k<40&&sideMatches('youth').some(m=>!m.done);k++)sidePass(Infinity,['youth']);
+ if(G.jr.reg)for(let k=0;k<40&&['youth',...yShared()].some(x=>sideMatches(x).some(m=>!m.done));k++)sidePass(Infinity,['youth',...yShared()]);
  while(G.jr.round<jrRounds()){
   jrDraws();const n=G.jr.round;sidePass(Infinity,['youth']);
   if(G.jr.round===n)jrRound();
@@ -355,7 +362,10 @@ function jrCompetition(only){
  const coming=jrCalendar().find(m=>m.date>=today()&&jrOpen(m)),next=coming?jrLine(coming):'',nextCard=next?`<div class="card">${next}</div>`:'';
  if(mode==='q')return tabs+nextCard+jrQualiPage(only);
  if(!drawn)return tabs+nextCard+'<div class="card"><p>The CE liga and 1. liga groups are set after the qualification.</p></div>';
+ // (the 1. liga sides that would go down if the season ended now: the last four of each group)
+ const low=jrMarks().clubs;
  const groups=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;
- return tabs+(only?'':groups)+nextCard+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${Math.max(0,jr.round-jrQ())}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
-  <small>${JR_KEYS[view].map(([c,t])=>`<i class="key ${c}"></i>${t}`).join(' · ')}. No team is relegated.</small></div>`;
+ return tabs+(only?'':groups)+nextCard+`<div class="card scroll"><h2>${JR_GROUPS[view].name} <small>round ${Math.max(0,jr.round-jrQ())}/${JR_ROUNDS}</small></h2><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${jrTable(view).map((i,k)=>{const r=G.clubs[i].yt;return`<tr class="${i===0?'me':''} ${jrZone(view,k)||(low.has(i)?'down':'')}"><td class="left">${k+1}. ${jrTeam(i)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`;}).join('')}</table>
+  <small>${JR_KEYS[view].map(([c,t])=>`<i class="key ${c}"></i>${t}`).join(' · ')}${view==='CE'?'. No team of the CE liga is relegated.':' · <i class="key down"></i><span>Goes down to the 2. liga</span>'}</small>
+  ${view==='CE'?'':'<p><small><span>After the season the last four teams of each 1. liga group go down to the 2. liga: each to the group nearest to its home that has a free place.</span> <span>If the club\'s B team plays in that group, the B team goes down to the 3. liga; where there is no 3. liga, both play in the same group.</span> <span>The winners of the seven 2. liga groups and the runner-up of the biggest group take their places in the next qualification.</span></small></p>'}</div>`;
 }

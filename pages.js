@@ -205,7 +205,7 @@ function messagesPage(){
  <div class="mail${m&&m.id===lastStop?' now':''}"><div class="card list">${list.map(x=>msgRow(x).replace('class="msg ',`class="msg ${m&&m.id===x.id?'on ':''}`)).join('')||'<small>Nothing yet.</small>'}</div><article class="card read">${detail}</article></div>`;
 }
 // Leagues page: a bubble with the countries, then one with that country's leagues from top to bottom
-const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland'];
+const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland','International'];
 // the whole season in a bubble over the home page
 function seasonFixtures(){
  return`<div class="shade" data-close="1"><div class="bubble season" role="dialog" aria-label="Season fixtures"><div class="bhead"><h2>Fixtures · season ${seasonName()}</h2><button data-close="1" aria-label="Close">✕</button></div>${fixtureList(true)}</div></div>`;
@@ -220,12 +220,17 @@ const LREGIONS=[['cf','český florbal',''],
 const divRegion=v=>v.tier<5?'cf':String(v.tier===5?+(v.name.match(/skupina (\d)/)||[])[1]:(LREGIONS.find(r=>r[3]?.test(v.name))||[])[0]);
 function leaguePicker(){
  const d=divOf(shownDiv)||myDiv();
- const countries=`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
-  <button class="${leaguePick==='country'?'':'on'}" data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
- const ages=leaguePick!=='country'?`<div class="bubble ages" role="dialog" aria-label="Age groups in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2><button data-close="1" aria-label="Close">✕</button></div>${[['men','Men'],['u19','Youth (U19)']].map(([v,t])=>`<button class="${leaguePick==='league'&&leagueAge===v?'on':''}" data-age="${v}">${t}</button>`).join('')}<button disabled>Youth (U17)<small>Not in the game yet</small></button></div>`:'';
+ // (once a country is chosen its window goes away: the next one carries the country's name. Opening Leagues and
+ // cups again starts from the countries.)
+ const countries=leaguePick!=='country'?'':`<div class="bubble" role="dialog" aria-label="Choose a country"><div class="bhead"><h2>Country</h2><button data-close="1" aria-label="Close">✕</button></div>
+  <button data-country="1">${COUNTRY}</button>${OTHER_COUNTRIES.map(n=>`<button disabled>${n}<small>Not in the game yet</small></button>`).join('')}</div>`;
+ // the same question as on the Squads page: the men, the women, the juniors (under 19) or the youth (under 17).
+ // (No women's leagues and no under-17 leagues are in the game yet: those two have no description and cannot be chosen.)
+ const groups=[['men','Men','Leagues and the Czech Cup'],['women','Women',null],['u19','Juniors (U19)','From the CE liga to the 3. liga'],['u17','Youth (U17)',null]];
+ const ages=leaguePick!=='country'?`<div class="bubble ages" role="dialog" aria-label="Age groups in ${COUNTRY}"><div class="bhead"><h2>${COUNTRY}</h2><button data-close="1" aria-label="Close">✕</button></div><p>Which leagues do you want to see?</p>${groups.map(([v,t,about])=>about===null?`<button disabled>${t}<small>Not in the game yet</small></button>`:`<button class="${leaguePick==='league'&&leagueAge===v?'on':''}" data-age="${v}" aria-pressed="${leaguePick==='league'&&leagueAge===v}">${t}<small>${about}</small></button>`).join('')}</div>`:'';
  const u19=leagueAge==='u19'&&!!G.jr;
  const mineRegion=u19?(G.jr.reg?G.jr.reg.k.slice(2)[0]:'cf'):divRegion(myDiv());
- const regions=leaguePick!=='league'?'':`<div class="bubble regions" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${u19?'Youth (U19)':'Men'}</h2><button data-close="1" aria-label="Close">✕</button></div><div class="rlist">${LREGIONS.map(([id,name,short])=>`<button class="${leagueRegion===String(id)?'on':''}" data-lreg="${id}">${name}${short?` (${short})`:''}${String(id)===mineRegion?'<small>Your league</small>':''}</button>`).join('')}</div></div>`;
+ const regions=leaguePick!=='league'?'':`<div class="bubble regions" role="dialog" aria-label="Leagues in ${COUNTRY}"><div class="bhead"><h2>${u19?'Juniors (U19)':'Men'}</h2><button data-close="1" aria-label="Close">✕</button></div><div class="rlist">${LREGIONS.map(([id,name,short])=>`<button class="${leagueRegion===String(id)?'on':''}" data-lreg="${id}">${name}${short?` (${short})`:''}${String(id)===mineRegion?'<small>Your league</small>':''}</button>`).join('')}</div></div>`;
  const region=LREGIONS.find(r=>String(r[0])===leagueRegion);
  const tier=(label,buttons)=>buttons.length?`<div class="tier"><em>${label}</em><div>${buttons.join('')}</div></div>`:'';
  const men=()=>{
@@ -243,7 +248,7 @@ function leaguePicker(){
    return tier(n,keys.filter(k=>k.slice(2)[0]===leagueRegion).map(k=>`<button class="${on(page==='l'+n&&shown===k)}" data-u19="${k}">${jrlName(k)}${k===G.jr.reg?.k?'<small>Your league</small>':''}</button>`));
   }).join('');
  };
- const leagues=region?`<div class="bubble lgs" role="dialog" aria-label="${region[1]}"><div class="bhead"><h2>${region[2]||region[1]}</h2></div>${u19?juniors():men()}</div>`:'';
+ const leagues=region&&leaguePick==='league'?`<div class="bubble lgs" role="dialog" aria-label="${region[1]}"><div class="bhead"><h2>${region[2]||region[1]}</h2></div>${u19?juniors():men()}</div>`:'';
  return`<div class="shade left" data-close="1"><div class="bubbles${leaguePick==='league'?' deep':''}">${countries}${ages}${regions}${leagues}</div></div>`;
 }
 // which of the junior pages is being read

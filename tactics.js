@@ -1,19 +1,19 @@
 // every line has its own plan; this is the Tactics page under Squad
 const TACTIC={
- // (named as in floorball, from the front: those who go for the ball first, then the middle, then the back)
- formation:['Formation',{'2-1-2':'Two wings up front, the center between the lines, two defenders back.',
-  '1-2-2':'The center alone up front, a wing behind him on each side, two defenders back.',
-  '2-2-1':'Two wings up front, the center and the right defender behind them, the left defender alone at the back.',
-  '1-3-1':'The center up front, both wings and the right defender across the middle, the left defender at the back.'}],
+ // (named from the back: the defenders first, then the middle, then those who go for the ball first)
+ formation:['Formation',{'2-1-2':'Two defenders back, the center between the lines, two wings up front.',
+  '2-2-1':'Two defenders back, a wing in front of each of them, the center alone up front.',
+  '1-2-2':'The left defender alone at the back, the center and the right defender in front of him, two wings up front.',
+  '1-3-1':'The left defender at the back, both wings and the right defender across the middle, the center up front.'}],
  mentality:['Mentality',{Defensive:'The line stands deeper, closer to its own goal.',Balanced:'The line keeps its normal height.',Attacking:'The line stands higher up the floor.'}],
  press:['Pressing',{Low:'Waits in its own half before going for the ball. Saves energy.',Normal:'The front of the formation goes for the ball, the others hold their places.',High:'The front goes for the ball and the next players step up to the men it can be passed to. Wins it more often, but the line tires faster.'}],
  shoot:['Shooting',{Patient:'Shoots only from close range.',Normal:'Shoots from a sensible distance.','On sight':'Shoots early and from far out. More shots, harder ones to score.'}]};
 // strong side and weak side of every choice; the formations follow simulated matches between equal teams
 const SIDES={
  '2-1-2':['Two forwards hunt the ball together, and every part of the floor is covered','Nothing that stands out'],
- '1-2-2':['Four players behind the ball: hard to play through','One forward alone seldom wins the ball up front'],
- '2-2-1':['Four players near their goal in attack, and two forwards hunting the ball','Only one defender is left at the back'],
- '1-3-1':['Three across the middle cut off passes: concedes the fewest goals','Scores the fewest goals, and only one defender is at the back'],
+ '2-2-1':['Four players behind the ball: hard to play through','One forward alone seldom wins the ball up front: scores few goals'],
+ '1-2-2':['Four players near their goal in attack, and two forwards hunting the ball: scores the most goals','Only one defender is left at the back: concedes the most'],
+ '1-3-1':['Three across the middle cut off passes: concedes the fewest goals','Scores few goals, and only one defender is at the back'],
  Defensive:['More players near your own goal','Long way to the opponent\'s goal'],
  Balanced:['No extra risk','No extra push either'],
  Attacking:['Wins the ball and shoots closer to their goal','Space behind for counter-attacks'],

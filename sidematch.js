@@ -16,7 +16,7 @@ function sideTake(kind,k,opp,home,date){
 const sideRuns=kind=>isYSide(kind)?!!G.jr&&!!ySide(kind):kind==='youth'?!!G.jr:resIndex(kind)>=0&&G.clubs[resIndex(kind)].div!==G.clubs[0].div;
 // when two of your own teams meet, the match belongs to the higher one, so that it is played once
 const derbyKind=(a,b)=>RES.find(k=>resIndex(k)===a||resIndex(k)===b)||null;
-const notMine=(kind,m)=>RES.includes(kind)&&!m.po&&derbyKind(resIndex(kind),m.opp)!==kind;
+const notMine=(kind,m)=>isYSide(kind)?yNotMine(kind,m):RES.includes(kind)&&!m.po&&derbyKind(resIndex(kind),m.opp)!==kind;
 const youthWaiting=()=>Object.values(sideState().wait).some(w=>w.kind==='youth');
 // the date of one of your matches in the B or youth league
 const sideDate=(kind,k)=>sideMatches(kind).find(m=>!m.po&&m.k===k)?.date??0;
@@ -81,7 +81,17 @@ function sideDue(){
   // lower leagues play twice a day: the one still to come is offered
   const on=sideMatches(kind).filter(m=>m.date===t&&!m.po&&!notMine(kind,m)),m=on.find(m=>!m.done&&!m.played)||on[0];
   // a higher team playing today takes the day, also once its match is over
-  if(m)return m.done||m.played?null:{kind,m};
+  if(!m)continue;
+  if(!m.done&&!m.played)return{kind,m};
+  // (two junior sides of yours in one league always play on the same day: there the lower one follows when
+  // the higher one is done)
+  const league=MY_U19.includes(kind)?jSide(kind)?.k:null;
+  for(const lower of league?MY_U19.slice(MY_U19.indexOf(kind)+1):[]){
+   if(jSide(lower)?.k!==league)continue;
+   const left=sideMatches(lower).find(m=>m.date===t&&!m.po&&!notMine(lower,m)&&!m.done&&!m.played);
+   if(left)return{kind:lower,m:left};
+  }
+  return null;
  }
  return null;
 }
@@ -97,10 +107,14 @@ function sideCard(){
 // ---- the match itself ----
 let sideNow=null;
 function sideTeam(kind,i){
- if(isYSide(kind)){
-  if(i)return yTeam(kind,i);
-  const six=matchLineup(kind),all=teamPool(kind),lineup=Array.from({length:GK1+1},(_,k)=>six[k]||all.find(p=>!six.includes(p)&&!!p.gk===(k===GK1))||all[k%all.length]);
-  return{name:G.clubs[0].name,special:specialFor(lineup,false),tactics:sidePlans(kind),
+ // against another junior side of your own: that one plays as you (or its coach) picked it
+ const other=i&&(kind==='youth'||isYSide(kind))?yDerby(kind,i):null;
+ if(isYSide(kind)||other){
+  if(i&&!other)return yTeam(kind,i);
+  // (nobody plays for both: whoever is picked for the team you lead is left out of the other one)
+  const own=other||kind,busy=new Set(other?matchLineup(kind).filter(Boolean):[]);
+  const six=matchLineup(own).map(p=>p&&busy.has(p)?null:p),all=teamPool(own).filter(p=>!busy.has(p)),lineup=Array.from({length:GK1+1},(_,k)=>six[k]||all.find(p=>!six.includes(p)&&!!p.gk===(k===GK1))||all[k%all.length]);
+  return{name:other?G.clubs[i].name:G.clubs[0].name,special:specialFor(lineup,false),tactics:sidePlans(own),
    lineup:lineup.map((p,k)=>({...fit({...atPos(p,k),fit:p.fit??100}),name:tagName(p),ovr:rating(p)})),
    reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
  }
@@ -145,7 +159,10 @@ function playSide(mode,manage){
  if(manage)sidePlans(kind);
  jrBusy=kind==='youth'?jrClash(m):{};const junior=kind==='youth'||isYSide(kind);
  sideNow={kind,m,manage};opp=m.opp;fanNight=null;atHome=m.home;matchHurt=[];verdicts=[];
- kickOff(sideTeam(kind,0),sideTeam(kind,m.opp),true,false,junior?'league':leagueRules(tierOf(resIndex(kind))),
+ const mine=sideTeam(kind,0);
+ // (against another junior side of your own both are called by their letter)
+ if(isYSide(kind)&&yDerby(kind,m.opp))mine.name=G.clubs[yIndex(kind)].name;
+ kickOff(mine,sideTeam(kind,m.opp),true,false,junior?'league':leagueRules(tierOf(resIndex(kind))),
   junior?20:leagueMinutes(tierOf(resIndex(kind))),junior||tierOf(resIndex(kind))<=4);settled=false;
  coached=!manage&&!!teamCoach(kind);planTab='squad';
  gate=sideCrowd(kind,m);

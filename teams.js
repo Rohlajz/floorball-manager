@@ -117,7 +117,7 @@ function openJunior(d){
  if(d.uteam!==undefined){teamShown=+d.uteam;teamYouth={};}
  else{
   const[k,n]=d.jteam.split('|'),team=JRL_TEAMS[k][+n].name;
-  const own=G.jr.reg?.k===k&&jrlIsOwn(team),side=jrlSides(0).find(s=>s.k===k&&s.n===+n);
+  const own=G.jr.reg?.k===k&&jrlIsOwn(JRL_TEAMS[k][+n]),side=jrlSides(0).find(s=>s.k===k&&s.n===+n);
   teamShown=own?0:side?jrlSideClub(side,0):yOpponent(k,+n);teamYouth={k,n:+n,team};
  }
  squadShown=null;
@@ -128,7 +128,7 @@ function youthCard(i){
  const tile=(a,b,small='')=>`<div><small>${a}</small><b>${b}</b>${small?` <span>${small}</span>`:''}</div>`;
  const row=p=>`<tr><td class="left">${face(p,28)}<button class="name" data-card="${p.id}">${p.name}</button></td><td><span class="chip ${p.gk?'gk':p.pos==='LD'||p.pos==='RD'?'def':''}">${p.pos}${p.gk?'':`<small>${p.hand}</small>`}</span></td><td>${p.age}</td><td class="ovr">${rating(p)}</td><td>${potText(p)}</td></tr>`;
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${name}">
- <div class="tc-head">${crest(club,54)}<div><h2>${name}</h2><small>${t.town?t.town+' · ':''}${k?jrlName(k):'Youth (U19)'}</small></div><button data-close="1" aria-label="Close">✕</button></div>
+ <div class="tc-head">${crest(club,54)}<div><h2>${name}</h2><small>${t.town?t.town+' · ':''}${k?jrlName(k):'Juniors (U19)'}</small></div><button data-close="1" aria-label="Close">✕</button></div>
  ${kitRow(club,list)}
  <div class="tc-tiles">${tile('Points',r?.pts??0,`(${r?.p??0} games)`)}${tile('Score',(r?.gf??0)+':'+(r?.ga??0))}${tile('Strength',list.length?Math.round(youthStrength(c)):'–')}${tile('Players',list.length)}</div>
  <div class="tc-tiles">${tile('Stadium',hallName(i))}${tile('Capacity',clubCapacity(i))}</div>

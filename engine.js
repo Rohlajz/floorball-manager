@@ -23,21 +23,21 @@ const leagueRules=tier=>tier>4?'regional':'league';
 const leagueMinutes=tier=>tier>4?15:20;
 let ot={len:300/CLOCK,size:3,shots:3};
 // [distance from own goal line, offset from the middle] for the five skaters: centre, left and right defender, left
-// and right wing. A formation is named as floorball names it, from the front: first those who go for the ball in
-// the other half, then the middle of the floor, then the back.
+// and right wing. A formation is named from the back: first the defenders, then the middle of the floor, then those
+// who go for the ball in the other half.
 const FORMATIONS={
- // two wings up, the centre between the lines, two defenders back
+ // two defenders back, the centre between the lines, two wings up
  '2-1-2':[[270,0],[150,-110],[150,110],[420,-150],[420,150]],
- // the centre on top, a wing behind him on either side, two defenders back
- '1-2-2':[[430,0],[140,-90],[140,90],[290,-170],[290,170]],
- // two wings up, the centre and one defender behind them, the other defender alone at the back
- '2-2-1':[[300,-85],[135,0],[300,85],[440,-112],[440,112]],
- // the centre on top, three across the middle, one defender back
+ // two defenders back, a wing in front of each, the centre on top
+ '2-2-1':[[430,0],[165,-80],[165,80],[295,-125],[295,125]],
+ // one defender alone at the back, the centre and the other defender in front of him, two wings up
+ '1-2-2':[[300,-85],[135,0],[300,85],[440,-112],[440,112]],
+ // one defender back, three across the middle, the centre on top
  '1-3-1':[[440,0],[140,0],[270,0],[290,-170],[290,170]]};
 // the level each of the five plays on in his formation: 2 is the front, 1 the middle, 0 the back
-const LEVELS={'2-1-2':[1,0,0,2,2],'1-2-2':[2,0,0,1,1],'2-2-1':[1,0,1,2,2],'1-3-1':[2,0,1,1,1]};
-// The shapes of the special units, by number of players: distance from the own goal, then to the side. (They are
-// named as a power play is: from the point man down to the goal.)
+const LEVELS={'2-1-2':[1,0,0,2,2],'2-2-1':[2,0,0,1,1],'1-2-2':[1,0,1,2,2],'1-3-1':[2,0,1,1,1]};
+// The shapes of the special units, by number of players: distance from the own goal, then to the side (named the
+// same way, from the back)
 const SHAPES={'2-1-2':[[270,0],[150,-110],[150,110],[420,-150],[420,150]],'2-2-1':[[430,0],[140,-90],[140,90],[290,-170],[290,170]],
  '1-2-2':[[140,0],[260,-150],[260,150],[430,-90],[430,90]],'1-3-1':[[440,0],[140,0],[270,0],[290,-170],[290,170]],Box:[[160,-95],[160,95],[340,-95],[340,95]],Diamond:[[130,0],[250,-140],[250,140],[390,0]],
  Triangle:[[140,0],[300,-110],[300,110]],'Reverse triangle':[[170,-100],[170,100],[360,0]],
@@ -654,7 +654,7 @@ function goTo(p,x,y,max,dt){
  steer(p,(dx*c-dy*k)/d*s,(dx*k+dy*c)/d*s,max,dt);
 }
 // the slot: close to the opponents' goal and in front of it
-const SPREAD=.72,REACH=19.5,BLOCK=.55;
+const SPREAD=.72,REACH=19.5,BLOCK=.45,STICK_STOP=.1;
 function inSlot(p){const front=(GX[1-p.t]-p.x)*(p.t?-1:1);return front>35&&front<230&&Math.abs(p.y-GY)<120;}
 // 3 metres on a 40 metre rink, and how long opponents have to get that far
 const KEEPER_SPACE=73,KEEPER_GRACE=1,FREE_WAIT=2.6;
@@ -1530,7 +1530,7 @@ function carry(own){
 const sinceStruck=()=>shot?shot.after:played-(ball.struck??-9);
 const reaction=k=>shot?clamp(.07+(100-k.gkp)/900+shot.nerve/900-(k.int-60)/1500,.04,.22):0.055+(100-k.gkp)/900+(ball.hidden?0.08:0);
 // how fast he slides across his goal, and how fast and how far his arms and legs go out from his body
-const SLIDE=85,LIMB=85,SET=2,HOLES=.77,CAUGHT=.45,OPEN_PLAY=.085;
+const SLIDE=85,LIMB=85,SET=2,HOLES=.77,CAUGHT=.45,OPEN_PLAY=.092;
 // A ball going past him: does he get something to it? "away" is how far from the middle of his body it
 // passes. His body stops nearly everything, and he kneels with his arms and legs apart; to get them out
 // further, into the corners, takes time
@@ -1775,6 +1775,12 @@ function planStick(p){
   if(p.tipSeen!==ball.struck){p.tipSeen=ball.struck;const front=(GX[1-p.t]-p.x)*(p.t?-1:1);p.tips=front>16&&front<160&&Math.abs(p.y-GY)<100&&Math.random()<.3+p.int/200?ball.struck:null;}
   if(p.tips!==ball.struck&&hyp(ball.vx,ball.vy)>=300)return;
  }
+ // A shot of theirs is fast: he gets his stick down to it only some of the time, a good defender more often.
+ // (Otherwise only his body can be in its way.)
+ if(ball.shot===1-p.t){
+  if(p.stopSeen!==ball.struck){p.stopSeen=ball.struck;p.stops=Math.random()<STICK_STOP+p.def/250?ball.struck:null;}
+  if(p.stops!==ball.struck&&hyp(ball.vx,ball.vy)>=300)return;
+ }
  // a pass he can strike first time
  if(!p.onet&&p.otSeen!==ball.turned){const yes=wantsOneTimer(p);if(yes!==null)p.otSeen=ball.turned;if(yes)p.onet={id:ball.turned};}
  if(p.onet){const w=windUp(p);if(w){p.meets=w;return;}p.onet=null;}
@@ -1903,7 +1909,7 @@ function looseBall(dt,on){
     const g=p.t?-1:1,off=lat*p.fx||Math.random()-.5;
     ball.touch=p.t;touched(p,true);ball.x=p.x+g*(p.r+3);ball.y=p.y+clamp(off,-14,14);ball.vx=g*speed*(.1+Math.random()*.22);ball.vy=Math.sign(off)*speed*(.14+Math.random()*.3);
    }else if(!p.gk&&!shot&&p.cd<=0&&z<=KNEE+.1&&Math.abs(z-(p.sh||0))<.32&&hyp(ball.x-p.x-p.sx,ball.y-p.y-p.sy)<CATCH
-     &&(ball.shot!==p.t||ball.last===p||p.tips===ball.struck||speed<300)){
+     &&(ball.shot!==p.t||ball.last===p||p.tips===ball.struck||speed<300)&&(ball.shot!==1-p.t||speed<300||p.stops===ball.struck)){
     // the blade is at the ball: he has it, strikes it or turns it on, or it comes off his stick
     if(stickTouch(p,speed))return;
    }else if(!p.gk&&!shot&&p.cd<=0&&z<.8&&speed>110&&ball.shot===null&&d<LEGS){

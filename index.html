@@ -39,8 +39,10 @@ small{opacity:.7}
 .bubbles{width:min(930px,100%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-height:100%;overflow:auto}
 .bubble{box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 16px;width:min(280px,100%);box-shadow:0 18px 50px #000a}
 .bubble+.bubble{width:min(400px,100%)}.bubble+.bubble.ages{width:min(220px,100%)}
-@media(max-width:600px){.bubbles.deep>.bubble:first-child{display:none}.bubble+.bubble.ages{width:100%}.bubble+.bubble{width:100%}}
+@media(max-width:600px){.bubble+.bubble.ages{width:100%}.bubble+.bubble{width:100%}.shade.left .bubbles>.bubble:only-child{width:100%}}
 .bhead{display:flex;justify-content:space-between;align-items:center;min-height:34px}.bhead h2{margin:0;font-size:17px}
+.bubble.sqask{width:min(250px,100%)}.sqask>p,.bubble.ages>p{margin:0 0 2px;color:var(--muted);font-size:13px}.sqask>button.on small,.bubble.ages>button.on small{color:var(--ink);opacity:.85}.bubbles.sq>.bubble.doors{width:min(380px,100%)}
+@media(max-width:600px){.bubbles.sq.open>.bubble.sqask{display:flex;gap:6px;flex-wrap:wrap;width:100%}.bubbles.sq.open>.sqask .bhead,.bubbles.sq.open>.sqask p{width:100%}.bubbles.sq.open>.sqask>button{flex:1;width:auto;margin-top:0;font-size:13px}.bubbles.sq.open>.sqask>button small{display:none}.bubbles.sq>.bubble.doors{width:100%}}
 .bubble>button{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.bubble>button small{display:block;font-weight:400}
 .bubble .tier{margin-top:8px}.bubble .tier>div{padding:0!important}
 .player td{white-space:normal}
@@ -409,13 +411,12 @@ button.res:hover{background:#ffffff1c}button.res:focus-visible{outline:2px solid
 /* leagues and cups: the windows open towards the right, and the last one is wide enough for a tier a line */
 .rlist button{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px}.rlist button small{display:block;font-weight:400}.rlist button.on small{color:var(--ink)}
 .bubbles.deep{width:100%;flex-wrap:nowrap;justify-content:flex-start}
-.bubbles.deep>.bubble:first-child{flex:0 0 150px}.bubbles.deep>.bubble.ages{flex:0 0 160px}
+.bubbles.deep>.bubble.ages{flex:0 0 160px}
 .bubbles.deep>.bubble.regions{flex:0 1 250px;width:auto;max-height:calc(100vh - 72px);overflow:auto}
 .bubbles.deep>.bubble.lgs{flex:1 1 0;min-width:0;width:auto;max-width:760px;max-height:calc(100vh - 72px);overflow:auto}
-@media(min-width:901px) and (max-width:1399px){.bubbles.deep>.bubble:first-child{display:none}}
 .bubbles.deep .tier>div{flex-wrap:nowrap;justify-content:stretch;overflow-x:auto;padding:0!important}
 .bubbles.deep .tier button{flex:1 0 72px;min-width:0;padding:8px 4px;font-size:12px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
-@media(max-width:900px){.bubbles.deep>.bubble:first-child{display:none}.bubbles.deep>.bubble.ages{flex-basis:96px;padding:12px 8px}}
+@media(max-width:900px){.bubbles.deep>.bubble.ages{flex-basis:96px;padding:12px 8px}.bubbles.deep>.bubble.ages>p,.bubbles.deep>.bubble.ages>button small{display:none}}
 @media(min-width:900px){.bubbles.deep .tier>div{gap:5px}.bubbles.deep .tier button{flex:1 1 0;font-size:11px;padding:8px 1px}}
 @media(max-width:600px){.bubbles.deep{flex-wrap:wrap}.bubbles.deep>.bubble.ages{flex:0 0 100%;padding:14px 16px}.bubbles.deep>.bubble.regions,.bubbles.deep>.bubble.lgs{flex:0 0 100%;max-height:none}.bubbles.deep>.bubble.ages{display:flex;gap:6px;flex-wrap:wrap}.bubbles.deep>.bubble.ages .bhead{width:100%}.bubbles.deep>.bubble.ages>button{flex:1;width:auto;margin-top:0;font-size:12px}.bubbles.deep .rlist button{margin-top:4px;padding:6px 10px;font-size:12px}}
 .crest{vertical-align:middle;margin-right:7px;flex:none}
@@ -479,21 +480,12 @@ button.mini.sure,tr.ending button.mini.sure{background:#8f1d17;border-color:#ff8
 .hall3d{margin:8px 0;text-align:center}.hall3d canvas{display:block;margin:0 auto;border-radius:12px;background:radial-gradient(ellipse at top,#263650,#0e1623)}.hall3d figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 .hall3d canvas{touch-action:pan-y;cursor:grab;max-width:100%}.hall3d canvas:active{cursor:grabbing}
 /* the stadium page: the model, what it costs, and the steps as stones on a path */
-.st-view{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:center}
+.st-view{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:center}
 .st-view .hall3d{margin:0;min-height:120px}
-.st-side{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.st-side .tc-tiles{width:100%;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
-.st-title{display:flex;flex-direction:column}.st-title b{font-size:24px;line-height:1.1}.st-title span{color:var(--muted)}
-.st-side .go{width:100%}.st-full{margin:0}
-.stones{display:flex;gap:10px;margin:16px 0 10px;position:relative;align-items:center}
-.stones::before{content:"";position:absolute;left:3%;right:3%;top:50%;border-top:3px dashed #ffffff26}
-.stones button{position:relative;flex:1 1 0;min-width:0;margin:0;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;border:2px solid #8b95a8;color:#eef2f8;background:radial-gradient(ellipse at 35% 25%,#77829a,#4d576c 70%);border-radius:46% 54% 50% 50%/56% 50% 50% 44%;box-shadow:0 3px 0 #1c2331}
-.stones button:nth-child(even){border-radius:54% 46% 47% 53%/48% 57% 43% 52%}
-.stones button b{font-size:15px}.stones button small{font-size:10px;color:inherit;opacity:.85;white-space:nowrap}
-.stones button.have{background:#2c5d43;border-color:#3f8a63;opacity:.8}.stones button.skip{background:#2b3242;border-color:#465067;opacity:.55}
-.stones button.now{background:radial-gradient(ellipse at 35% 25%,#3fae78,#1f6f49 75%);border-color:#7fe0ae;opacity:1}
-.stones button.next{border-color:var(--accent);background:radial-gradient(ellipse at 35% 25%,#8d7a34,#5d4d16 75%)}
-.stones button.on{outline:3px solid var(--accent);outline-offset:2px}
-@media(max-width:760px){.st-view{grid-template-columns:minmax(0,1fr)}.stones{flex-wrap:wrap;gap:8px}.stones::before{display:none}.stones button{flex:1 1 17%;min-width:58px}}
+.st-side{display:flex;flex-direction:column;gap:6px;align-self:stretch;justify-content:center}.st-side h2{margin:0}.st-side .pips{margin:2px 0 4px}
+.st-side .go{width:100%;margin-top:8px}
+.st-show{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}.st-show label{display:flex;gap:8px;align-items:center;color:var(--muted)}.st-show select{margin:0;width:auto;max-width:100%}
+@media(max-width:760px){.st-view{grid-template-columns:minmax(0,1fr)}}
 .player.teamcard{width:min(920px,100%);padding:0 18px 16px;color:var(--text)}
 .tc-head{display:flex;align-items:center;gap:14px;position:sticky;top:0;background:var(--panel);padding:16px 0 12px;border-bottom:1px solid var(--line);z-index:1}
 .tc-head>div{flex:1;min-width:0}.tc-kits{text-align:center;width:max-content;max-width:100%;margin:12px 0 0 auto}.kits{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 22px}.kits figure{margin:0}.kits figure div{display:flex;gap:2px}
@@ -568,39 +560,39 @@ td:has(>.name[data-drag]) .face{width:28px;height:28px;margin-right:6px}
 <div id="report"></div>
 <script>(()=>{let box,n=0;const say=m=>{if(n++>7)return;if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#7a1620;color:#fff;font:14px/1.5 monospace;padding:12px 14px;border-radius:10px;white-space:pre-wrap';box.textContent='The game hit a problem:';(document.body||document.documentElement).appendChild(box);}box.textContent+='\n'+m;};const file=u=>String(u||'').split('/').pop().split('?')[0];addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')say('File did not load: '+file(t.src));else if(t===window)say(e.message+'  ('+file(e.filename)+', line '+e.lineno+')');},true);})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=2027-01-01.1419"></script>
-<script src="brain.js?v=2027-01-01.1419"></script><script src="units.js?v=2027-01-01.1419"></script><script src="penalty.js?v=2027-01-01.1419"></script>
-<script src="celebrate.js?v=2027-01-01.1419"></script>
-<script src="view3d.js?v=2027-01-01.1419"></script>
-<script src="figures.js?v=2027-01-01.1419"></script><script src="stick.js?v=2027-01-01.1419"></script><script src="keeper.js?v=2027-01-01.1419"></script>
-<script src="arena.js?v=2027-01-01.1419"></script>
-<script src="crest.js?v=2027-01-01.1419"></script><script src="teams.js?v=2027-01-01.1419"></script><script src="halls.js?v=2027-01-01.1419"></script><script src="hall3d.js?v=2027-01-01.1419"></script><script src="stadium.js?v=2027-01-01.1419"></script>
-<script src="squad.js?v=2027-01-01.1419"></script>
-<script src="tactics.js?v=2027-01-01.1419"></script>
-<script src="special.js?v=2027-01-01.1419"></script>
-<script src="kitfonts.js?v=2027-01-01.1419"></script><script src="matchkit.js?v=2027-01-01.1419"></script>
-<script src="numbers.js?v=2027-01-01.1419"></script>
-<script src="youth.js?v=2027-01-01.1419"></script>
-<script src="juniors.js?v=2027-01-01.1419"></script><script src="jrlower.js?v=2027-01-01.1419"></script>
-<script src="yside.js?v=2027-01-01.1419"></script>
-<script src="league.js?v=2027-01-01.1419"></script>
-<script src="playoffs.js?v=2027-01-01.1419"></script>
-<script src="cup.js?v=2027-01-01.1419"></script>
-<script src="bracket.js?v=2027-01-01.1419"></script>
-<script src="finance.js?v=2027-01-01.1419"></script><script src="market.js?v=2027-01-01.1419"></script><script src="negotiate.js?v=2027-01-01.1419"></script><script src="facilities.js?v=2027-01-01.1419"></script><script src="rosters.js?v=2027-01-01.1419"></script><script src="card.js?v=2027-01-01.1419"></script><script src="growth.js?v=2027-01-01.1419"></script><script src="inbox.js?v=2027-01-01.1419"></script><script src="pages.js?v=2027-01-01.1419"></script><script src="xlsx.js?v=2027-01-01.1419"></script><script src="faces.js?v=2027-01-01.1419"></script><script src="settings.js?v=2027-01-01.1419"></script><script src="ratings.js?v=2027-01-01.1419"></script><script src="results.js?v=2027-01-01.1419"></script><script src="setup.js?v=2027-01-01.1419"></script><script src="staff.js?v=2027-01-01.1419"></script><script src="sponsors.js?v=2027-01-01.1419"></script><script src="overview.js?v=2027-01-01.1419"></script><script src="scouting.js?v=2027-01-01.1419"></script><script src="hall.js?v=2027-01-01.1419"></script><script src="contracts.js?v=2027-01-01.1419"></script><script src="deals.js?v=2027-01-01.1419"></script><script src="goals.js?v=2027-01-01.1419"></script><script src="staffdeals.js?v=2027-01-01.1419"></script><script src="replay.js?v=2027-01-01.1419"></script><script src="training.js?v=2027-01-01.1419"></script>
-<script src="health.js?v=2027-01-01.1419"></script>
-<script src="news.js?v=2027-01-01.1419"></script>
-<script src="timing.js?v=2027-01-01.1419"></script>
-<script src="sidematch.js?v=2027-01-01.1419"></script>
-<script src="coaches.js?v=2027-01-01.1419"></script>
-<script src="squads.js?v=2027-01-01.1419"></script>
-<script src="injury.js?v=2027-01-01.1419"></script>
-<script src="kept.js?v=2027-01-01.1419"></script>
-<script src="precontract.js?v=2027-01-01.1419"></script>
-<script src="club.js?v=2027-01-01.1419"></script>
-<script src="i18n.js?v=2027-01-01.1419"></script>
-<script src="update.js?v=2027-01-01.1419"></script>
+<script src="engine.js?v=2027-01-01.2032"></script>
+<script src="brain.js?v=2027-01-01.2032"></script><script src="units.js?v=2027-01-01.2032"></script><script src="penalty.js?v=2027-01-01.2032"></script>
+<script src="celebrate.js?v=2027-01-01.2032"></script>
+<script src="view3d.js?v=2027-01-01.2032"></script>
+<script src="figures.js?v=2027-01-01.2032"></script><script src="stick.js?v=2027-01-01.2032"></script><script src="keeper.js?v=2027-01-01.2032"></script>
+<script src="arena.js?v=2027-01-01.2032"></script>
+<script src="crest.js?v=2027-01-01.2032"></script><script src="teams.js?v=2027-01-01.2032"></script><script src="halls.js?v=2027-01-01.2032"></script><script src="hall3d.js?v=2027-01-01.2032"></script><script src="stadium.js?v=2027-01-01.2032"></script>
+<script src="squad.js?v=2027-01-01.2032"></script>
+<script src="tactics.js?v=2027-01-01.2032"></script>
+<script src="special.js?v=2027-01-01.2032"></script>
+<script src="kitfonts.js?v=2027-01-01.2032"></script><script src="matchkit.js?v=2027-01-01.2032"></script>
+<script src="numbers.js?v=2027-01-01.2032"></script>
+<script src="youth.js?v=2027-01-01.2032"></script>
+<script src="juniors.js?v=2027-01-01.2032"></script><script src="jrlower.js?v=2027-01-01.2032"></script>
+<script src="yside.js?v=2027-01-01.2032"></script><script src="jrmoves.js?v=2027-01-01.2032"></script>
+<script src="league.js?v=2027-01-01.2032"></script>
+<script src="playoffs.js?v=2027-01-01.2032"></script>
+<script src="cup.js?v=2027-01-01.2032"></script>
+<script src="bracket.js?v=2027-01-01.2032"></script>
+<script src="finance.js?v=2027-01-01.2032"></script><script src="market.js?v=2027-01-01.2032"></script><script src="negotiate.js?v=2027-01-01.2032"></script><script src="facilities.js?v=2027-01-01.2032"></script><script src="rosters.js?v=2027-01-01.2032"></script><script src="card.js?v=2027-01-01.2032"></script><script src="growth.js?v=2027-01-01.2032"></script><script src="inbox.js?v=2027-01-01.2032"></script><script src="pages.js?v=2027-01-01.2032"></script><script src="xlsx.js?v=2027-01-01.2032"></script><script src="faces.js?v=2027-01-01.2032"></script><script src="settings.js?v=2027-01-01.2032"></script><script src="ratings.js?v=2027-01-01.2032"></script><script src="results.js?v=2027-01-01.2032"></script><script src="setup.js?v=2027-01-01.2032"></script><script src="staff.js?v=2027-01-01.2032"></script><script src="sponsors.js?v=2027-01-01.2032"></script><script src="overview.js?v=2027-01-01.2032"></script><script src="scouting.js?v=2027-01-01.2032"></script><script src="hall.js?v=2027-01-01.2032"></script><script src="contracts.js?v=2027-01-01.2032"></script><script src="deals.js?v=2027-01-01.2032"></script><script src="goals.js?v=2027-01-01.2032"></script><script src="staffdeals.js?v=2027-01-01.2032"></script><script src="replay.js?v=2027-01-01.2032"></script><script src="training.js?v=2027-01-01.2032"></script>
+<script src="health.js?v=2027-01-01.2032"></script>
+<script src="news.js?v=2027-01-01.2032"></script>
+<script src="timing.js?v=2027-01-01.2032"></script>
+<script src="sidematch.js?v=2027-01-01.2032"></script>
+<script src="coaches.js?v=2027-01-01.2032"></script>
+<script src="squads.js?v=2027-01-01.2032"></script>
+<script src="injury.js?v=2027-01-01.2032"></script>
+<script src="kept.js?v=2027-01-01.2032"></script>
+<script src="precontract.js?v=2027-01-01.2032"></script>
+<script src="club.js?v=2027-01-01.2032"></script>
+<script src="i18n.js?v=2027-01-01.2032"></script>
+<script src="update.js?v=2027-01-01.2032"></script>
 <div id="preparing" hidden>Getting the match ready…</div>
-<script src="kitfontdata.js?v=2027-01-01.1419" async></script>
+<script src="kitfontdata.js?v=2027-01-01.2032" async></script>
 </body>
 </html>
