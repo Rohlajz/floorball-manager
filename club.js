@@ -301,7 +301,7 @@ function showQuickReport(){
  box.innerHTML=reportWindow(doctorNote()+matchReport(),'Match statistics');
 }
 function startEngine(next){
- kickOff(side(0),side(opp),true,!!next.series||!!next.cup&&cupStep(next.cup.slot)>=0,next.series?.name==='Superfinále'?'superfinal':next.series?'playoff':next.cup?cupRules(next.cup.m,next.cup.slot):leagueRules(myDiv().tier),next.cup?cupMinutes(next.cup.m,next.cup.slot):leagueMinutes(myDiv().tier),
+ kickOff(side(0),side(opp),true,!!next.series||!!next.cup&&cupKO(next.cup.slot),next.series?.name==='Superfinále'?'superfinal':next.series?'playoff':next.cup?cupRules(next.cup.m,next.cup.slot):leagueRules(myDiv().tier),next.cup?cupMinutes(next.cup.m,next.cup.slot):leagueMinutes(myDiv().tier),
   // cup: from the 4th round
   next.cup?cupStep(next.cup.slot)>=2:myDiv().tier<=4);settled=false;
  // two matches with the goals added: the first may end level, the second starts from the score of the first
@@ -495,7 +495,7 @@ function settleMatch(){
  }
  let youthNews='';
  if(cup){
-  youthNews=cupStep(cup.slot)<0?'':x>y?cup.slot===cupFinal()?'You have won the Czech Cup!':'You go through to the next round of the cup.':'You are out of the Czech Cup.';
+  youthNews=!cupKO(cup.slot)?'':x>y?cup.slot===cupFinal()?'You have won the Czech Cup!':'You go through to the next round of the cup.':'You are out of the Czech Cup.';
   cupSettle(next,x,y,endedBy());
  }else if(po){
   const s=next.series;
@@ -587,6 +587,11 @@ $('office').oninput=e=>{
 $('office').onchange=e=>{
  const d=e.target.dataset;
  if(d.photo){uploadPhoto(+d.photo,e.target.files[0]);return;}
+ if(d.hage){historyOpen.age=e.target.value;historyOpen.region=historyOpen.div=null;render();return;}
+ if(d.hregion){historyOpen.region=e.target.value;historyOpen.div=null;render();return;}
+ if(d.hleague){historyOpen.div=e.target.value;render();return;}
+ if(d.edage){edAge=e.target.value;edRegion=edLeague=edTeam=edNote='';render();return;}
+ if(d.edregion){edRegion=e.target.value;edLeague=edTeam=edNote='';render();return;}
  if(d.edleague){edLeague=e.target.value;edTeam=edNote='';render();return;}
  if(d.edteam){edTeam=e.target.value;edNote='';render();return;}
  if(d.budget){save();render();return;}
@@ -683,6 +688,8 @@ $('office').onclick=e=>{
  else if(d.view)G.poView=d.view;
  else if(d.lview)leagueView=d.lview;
  else if(d.lsort)statSort=d.lsort;
+ else if(d.lsortgk)statSortGk=d.lsortgk;
+ else if(d.lkind)statKind=d.lkind;
  else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='resume'?(tab='Home',halted?.date||today()+DAY):d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
  else if(d.go==='instant'){playMatch('quick');return;}
  // building the hall takes a moment: say so first, and let the screen be drawn before starting
@@ -700,6 +707,7 @@ $('office').onclick=e=>{
  else if(d.fire)fireStaff(d.fire);
  else if(d.names){downloadNames();return;}
  else if(d.namesup){uploadNames();return;}
+ else if(d.edsort)edSortBy(d.edsort);
  else if(d.edopen){edOpen=+d.edopen;edNote='';}
  else if(d.edclose){edOpen=null;edNote='';}
  else if(d.edsave){saveEdit();return;}
@@ -738,7 +746,7 @@ $('office').onclick=e=>{
  else if(d.marketsort)sortTransfers(d.marketsort);
  else if(d.mfclear)mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
  else if(d.next){
-  jrFinish();juniorMoves();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
+  jrFinish();juniorSnapshot();juniorMoves();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
   for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
    if(p.age>27)p.pot=rating(p);}
   const home=back+returnLoans()+releaseExpired(),arrived=preArrive();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);preConfirmations(arrived);
@@ -797,12 +805,37 @@ addEventListener('keydown',e=>{
 });
 
 load();render();
+// A screen shows its pictures at even intervals, but the time between two frames as the browser reports it wobbles by
+// a millisecond or two, and players moved by exactly that much are seen to stutter. So a frame counts as one interval
+// of the screen, or as two or three when pictures were missed. What that leaves out is made good little by little,
+// so the match keeps exactly its speed
+const PACES=[];let paceOwed=0;
+function evenStep(raw){
+ if(raw>.002&&raw<.1){PACES.push(raw);if(PACES.length>30)PACES.shift();}
+ if(PACES.length<12)return raw;
+ const mid=[...PACES].sort((a,b)=>a-b)[PACES.length>>1],n=Math.round(raw/mid);
+ if(n<1||n>4||Math.abs(raw-n*mid)>mid*.25){paceOwed=0;return raw;}
+ paceOwed+=raw-n*mid;
+ const fix=clamp(paceOwed,-mid*.08,mid*.08);paceOwed-=fix;
+ return n*mid+fix;
+}
+// the kit pictures and logos of the next match are fetched while you are still in the office
+let warmedFor='',warmAt=0;
+function warmMatch(){
+ if(!G||choosing||typeof Image==='undefined')return;
+ const next=nextGame();if(!next)return;
+ const key=G.season+'|'+next.opp;if(key===warmedFor)return;warmedFor=key;
+ const names=[G.clubs[0].name,G.clubs[next.opp].name];
+ const go=()=>{for(const n of names){logoReady(n);for(const l of['Home','Away','Goalie'])kitLoad(n,l).then(url=>url&&picture(url)).catch(()=>{});}};
+ window.requestIdleCallback?requestIdleCallback(go,{timeout:2500}):setTimeout(go,600);
+}
 let last=performance.now(),hudAt=0,hudState='';
 let keptAt=0;
 (function loop(now){
  if(quickRun){last=now;requestAnimationFrame(loop);return;}
+ if(state==='off'&&now-warmAt>2000){warmAt=now;try{warmMatch();}catch(e){}}
  // a late frame is made up for in small steps, so that the match keeps its speed on a slow device
- const real=Math.min(.12,Math.max(0,(now-last)/1000)||0),steps=Math.max(1,Math.ceil(real/.034)),dt=real/steps;last=now;
+ const real=Math.min(.12,evenStep(Math.max(0,(now-last)/1000)||0)),steps=Math.max(1,Math.ceil(real/.034)),dt=real/steps;last=now;
  const waiting=state!=='off'&&matchLoading();
  $('loading').hidden=!waiting;
  if(waiting){carried=0;drawView(real);hud();}

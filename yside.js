@@ -19,6 +19,8 @@ const jIndex=kind=>kind==='youth'?0:yIndex(kind);
 // the other side of yours that a club is, and whether the match is the other one's to play
 const yDerby=(kind,opp)=>MY_U19.find(x=>x!==kind&&jSide(x)&&jIndex(x)===opp)||null;
 const yNotMine=(kind,m)=>{const o=yDerby(kind,m.opp);return!!o&&MY_U19.indexOf(o)<MY_U19.indexOf(kind);};
+// the 2. liga and the 3. liga juniorů are played over 3 × 15 minutes, the national junior leagues over 3 × 20
+const JRL_MINUTES=15,jrMinutes=kind=>isYSide(kind)||kind==='youth'&&!!G.jr?.reg?JRL_MINUTES:20;
 // your B and C sides in the league of your U19 team: they play on its days
 const yShared=()=>G.jr?.reg?YSIDES.filter(x=>ySide(x)?.k===G.jr.reg.k):[];
 const yDayOff=k=>G.jr?.reg?.k===k?0:DAY;
@@ -55,11 +57,14 @@ function yOpponent(k,n){
  c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
  // (another side of your own has the players you gave it)
  if(!i||jrlOwnSide(i))return i;
- const before=c.youth.length;fillYouth(c,i,YOUTH_MIN);if(i>0&&c.youth.length>before)capYouth(i);
- if(i>0&&c.gone&&!c.jrSet){
+ // a B or C side is as good as its league from the first day, like the side of a club outside the pyramid
+ const lettered=!!jrlBase(JRL_TEAMS[k][n].name)[1];
+ const before=c.youth.length;fillYouth(c,i,YOUTH_MIN);if(i>0&&c.youth.length>before&&!lettered)capYouth(i);
+ if(i>0&&(c.gone||lettered)&&!c.jrSet){
   c.jrSet=true;const d=Math.round(jrlPower(k,n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }
+ youthEdits(c);
  return i;
 }
 // the season's list for the calendar and the fixtures

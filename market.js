@@ -52,7 +52,7 @@ function blocked(o){
 }
 function signPlayer(o,fee,pay,years){
  const p=o.p;
- book('buys',fee);
+ meetPlayer(p);book('buys',fee);
  G.pre=preSigned().filter(x=>x.id!==p.id);delete p.pre;delete p.suitor;
  p.salary=pay;if(years)p.until=seasonYear()+years-1;
  if(o.club===null)G.market=G.market.filter(q=>q!==p);

@@ -27,37 +27,44 @@ function madeHistory(p){
   const z=between(12,22),club=clubs[rnd(clubs.length)].name,form=Math.max(.15,(rating(p)-30-back*2)/30);
   const row={season:1-back,comp,phase:'Regular season',team:club,z};
   if(p.gk)Object.assign(row,{zch:between(Math.ceil(z/2),z),bo:0});
-  if(p.gk){row.min=row.zch*60;row.bo=Math.round(row.zch*between(35,65)/10);}
+  if(p.gk){row.min=row.zch*60;row.bo=Math.round(row.zch*between(35,65)/10);row.sv=Math.round(row.zch*between(100,145)/10);}
   else{const k=forward(p)?1:.5;Object.assign(row,{b:Math.round(z*form*k*between(5,11)/10),a:Math.round(z*form*between(3,9)/10),tm:2*between(0,6)});}
   p.history.push(row);
  }
  return p.history;
 }
 // adds one match to the player's line for this season, competition and phase
-function recordMatch(p,{comp,phase,goals,assists,fouls,conceded}){
+function recordMatch(p,{comp,phase,goals,assists,fouls,conceded,saves=0}){
  p.log=p.log||[];
  let row=p.log.find(r=>r.season===G.season&&r.comp===comp&&r.phase===phase);
- if(!row){row={season:G.season,comp,phase,team:G.clubs[0].name,z:0,...(p.gk?{zch:0,min:0,bo:0}:{b:0,a:0,tm:0})};p.log.push(row);}
+ if(!row){row={season:G.season,comp,phase,team:G.clubs[0].name,z:0,...(p.gk?{zch:0,min:0,bo:0,sv:0}:{b:0,a:0,tm:0})};p.log.push(row);}
  row.z++;
- if(p.gk){row.zch++;row.min+=60;row.bo+=conceded;}
+ // (a line begun before saves were counted stays without them)
+ if(p.gk){row.zch++;row.min+=60;row.bo+=conceded;if(row.sv!==undefined)row.sv+=saves;}
  else{row.b+=goals;row.a+=assists;row.tm+=fouls*2;}
 }
 // every season, one line for each team he played for, and the whole career at the bottom
+// A goalkeeper's line also has the shots he saved and the goals he let in; "known" is false where a part of
+// it comes from the time before those were counted
 function careerList(p){
- const rows=new Map(),add=(season,team,z,g,a,tm)=>{
+ const rows=new Map(),add=(season,team,z,g,a,tm,sv,ga)=>{
   if(!z)return;
-  const key=season+'|'+team,r=rows.get(key)||{season,team,z:0,g:0,a:0,tm:0};
-  r.z+=z;r.g+=g;r.a+=a;r.tm+=tm;rows.set(key,r);
+  const key=season+'|'+team,r=rows.get(key)||{season,team,z:0,g:0,a:0,tm:0,sv:0,ga:0,known:true};
+  r.z+=z;r.g+=g;r.a+=a;r.tm+=tm;
+  if(sv===undefined||ga===undefined)r.known=false;else{r.sv+=sv;r.ga+=ga;}
+  rows.set(key,r);
  };
- for(const r of[...history(p),...(p.log||[])])add(r.season,r.team,r.z,r.b||0,r.a||0,r.tm||0);
+ for(const r of[...history(p),...(p.log||[])])add(r.season,r.team,r.z,r.b||0,r.a||0,r.tm||0,r.sv,r.bo);
  for(const r of p.cr||[])add(...r);
  const list=[...rows.values()].sort((a,b)=>b.season-a.season);
- return{list,total:list.reduce((s,r)=>({z:s.z+r.z,g:s.g+r.g,a:s.a+r.a,tm:s.tm+r.tm}),{z:0,g:0,a:0,tm:0})};
+ return{list,total:list.reduce((s,r)=>({z:s.z+r.z,g:s.g+r.g,a:s.a+r.a,tm:s.tm+r.tm,sv:s.sv+(r.known?r.sv:0),ga:s.ga+(r.known?r.ga:0),known:s.known||r.known}),{z:0,g:0,a:0,tm:0,sv:0,ga:0,known:false})};
 }
+// of the shots on his goal, the share he saved
+const savePct=(sv,ga)=>sv+ga?(Math.round(sv/(sv+ga)*1000)/10).toFixed(1)+' %':'–';
 function careerTable(p){
  const{list,total}=careerList(p);
- const cells=r=>[r.z,r.g,r.a,r.g+r.a,r.tm].map(v=>`<td>${v}</td>`).join('');
- const heads=[['GP','Matches played'],['G','Goals'],['A','Assists'],['PTS','Points'],['PIM','Penalty minutes']];
+ const cells=r=>(p.gk?[r.z,r.known?r.sv:'–',r.known?r.ga:'–',r.known?savePct(r.sv,r.ga):'–']:[r.z,r.g,r.a,r.g+r.a,r.tm]).map(v=>`<td>${v}</td>`).join('');
+ const heads=p.gk?[['GP','Matches played'],['SV','Shots saved'],['GA','Goals conceded'],['SV%','Save percentage']]:[['GP','Matches played'],['G','Goals'],['A','Assists'],['PTS','Points'],['PIM','Penalty minutes']];
  return`${list.length?'':`<small>${p.real?'No matches in this career yet.':'No senior matches yet.'}</small>`}<div class="scroll"><table class="career"><tr><th>Season</th><th>Team</th>${heads.map(([h,t])=>`<th title="${t}">${h}</th>`).join('')}</tr>${list.map(r=>`<tr><td>${seasonName(r.season)}</td><td>${r.team}</td>${cells(r)}</tr>`).join('')}<tr class="season"><td>Career total</td><td></td>${cells(total)}</tr></table></div>`;
 }
 // ---- how his rating has moved ----
@@ -225,7 +232,7 @@ function compareBody(p){
  const val=(x,k)=>k==='fac'?faceoffSkill(x):k==='cnf'?confidenceOf(x):x[k];
  return`<table class="cmp"><tr class="who">${[p,null,q].map(x=>x?`<td>${face(x,44)}<b>${x.name}</b><small>${teamBadge(x)}</small></td>`:'<th></th>').join('')}</tr>
  ${row('Rating',rating(p),rating(q))}${row('Potential',potText(p),potText(q),potRange(p)[0]+potRange(p)[1],potRange(q)[0]+potRange(q)[1])}${row('Age',p.age,q.age,0,0)}${row('Position',p.pos,q.pos,0,0)}${row('Value',eur(value(p)),eur(value(q)),value(p),value(q))}${row('Wage per month',eur(wage(p)),eur(wage(q)),0,0)}${row('Fitness',p.fit??100,q.fit??100)}
- ${row('Matches',cp.z,cq.z)}${row('Goals',cp.g,cq.g)}${row('Assists',cp.a,cq.a)}${row('Points',cp.g+cp.a,cq.g+cq.a)}${row('Penalty minutes',cp.tm,cq.tm,cp.tm,cq.tm,true)}</table>
+ ${row('Matches',cp.z,cq.z)}${p.gk&&q.gk?row('Shots saved',cp.known?cp.sv:'–',cq.known?cq.sv:'–',cp.sv,cq.sv)+row('Goals conceded',cp.known?cp.ga:'–',cq.known?cq.ga:'–',cp.known?cp.ga:1e9,cq.known?cq.ga:1e9,true)+row('Save percentage',savePct(cp.sv,cp.ga),savePct(cq.sv,cq.ga),cp.sv/(cp.sv+cp.ga||1),cq.sv/(cq.sv+cq.ga||1)):row('Goals',cp.g,cq.g)+row('Assists',cp.a,cq.a)+row('Points',cp.g+cp.a,cq.g+cq.a)+row('Penalty minutes',cp.tm,cq.tm,cp.tm,cq.tm,true)}</table>
  ${webOfTwo(keys.map(label),keys.map(k=>val(p,k)),keys.map(k=>val(q,k)))}
  <table class="cmp">${keys.map(k=>row(label(k),val(p,k),val(q,k))).join('')}</table>
  ${!!p.gk===!!q.gk?'':'<small>A goalkeeper and an outfield player: only the skills both have are compared.</small>'}
@@ -337,7 +344,7 @@ function playerCard(p){
  ${photoControls(p)}</div></div>`;
  return`<div class="shade" data-close="1"><div class="player profile" role="dialog" aria-label="${p.name}">
  <div class="phead">${face(p,72)}<span class="jersey">${p.num?'#'+p.num:'–'}</span><div class="pname"><h2>${p.name}</h2><small>${mine?G.clubs[0].name:market?(listed.club===null?'Free for transfer':`${G.clubs[listed.club].name} · for ${listed.type}`):other?other.name:'Youth team'}</small></div>
- <div class="prate"><div><small>Rating</small><b class="${grade(rating(p))}">${rating(p)}</b></div><div><small>Potential</small><b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b></div></div><button data-close="1" aria-label="Close">✕</button></div>
+ <div class="prate"><div><small>Rating</small><b class="${grade(rating(p))}">${rating(p)}</b></div><div${isMine(p)?' title="The coaches know his potential better every month he is at the club. After two years at most they know it exactly."':''}><small>Potential</small><b class="${grade(Math.max(p.pot,rating(p)))}">${potText(p)}</b></div></div><button data-close="1" aria-label="Close">✕</button></div>
  <div class="ctabs">${CARD_TABS.map(([k,t])=>`<button data-cardtab="${k}" class="${cardTab===k?'on':''}" aria-pressed="${cardTab===k}">${t}</button>`).join('')}</div>
  ${cardTab==='progress'?progressChart(p):cardTab==='career'?careerTable(p):overall()}
  ${cardButtons(p)}</div></div>${cardWindow(p)}`;

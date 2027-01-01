@@ -77,7 +77,7 @@ function afterMatch({players,x,y,ot,extra='',next,money,improved,note,others}){
  const comp=next.cup?'Czech Cup':next.series?next.series.name:myDiv().name,phase=next.cup?'Cup':next.series?'Play-offs':'Regular season';
  for(const m of marks){
   const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
-  m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
+  m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y-(otKind(ot)==='SO'&&y>x?1:0),saves:tally.saves[0]});
  }
  G.results.push({season:G.season,round:next.series||next.cup?null:G.round-1,date:next.date,label:next.cup?'Czech Cup · '+next.cup.label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral,st:keepMatch()});
  G.results=G.results.filter(r=>r.season===G.season);

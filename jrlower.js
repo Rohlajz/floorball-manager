@@ -220,6 +220,7 @@ function jrlSideClub(side,i){
   const d=Math.round(jrlPower(side.k,side.n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }else fillYouth(c,at,YOUTH_MIN);
+ youthEdits(c);
  return at;
 }
 const jrlOwnSides=()=>jrlSides(0).map(s=>({...s,i:jrlSideClub(s,0)}));
@@ -256,6 +257,7 @@ function jrlJoin(){
   // as strong as the side's results in real life say
   const d=Math.round(jrlPower(k,n)-youthStrength(c));
   for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
+  youthEdits(c);
  });
  G.jr.reg={k,ids,played:{}};
 }
@@ -346,5 +348,5 @@ function jrlPage(level,only){
  const row=(i,n,r,zone='',more='',mark='')=>{const t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''} ${zone}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}${mark}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td>${more}</tr>`;};
  const body=jrlBaskets(k)?jrlBasketTables(k,row)
   :`<h3>Table</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${[...teams.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b])).map((i,n)=>row(i,n,L.rec[i],marks.up.has(k+'|'+i)?'up':marks.down.has(k+'|'+i)?'down':'')).join('')}</table>`;
- return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2>${jrlBaskets(k)?'':`<p><small>Round ${L.round}/${jrlRounds(k)}</small></p>`}${body}${jrlMoveNote(k,marks)}</div>`;
+ return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2><p><small>${jrlBaskets(k)?'':`<span>Round ${L.round}/${jrlRounds(k)}</span> · `}<span>Matches are played over 3 × 15 minutes</span></small></p>${body}${jrlMoveNote(k,marks)}</div>`;
 }

@@ -1920,6 +1920,37 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+Overall rating~Hodnocení
+overall rating~hodnocení
+The coaches know his potential better every month he is at the club. After two years at most they know it exactly.~Trenéři znají jeho potenciál s každým měsícem v klubu lépe. Nejpozději po dvou letech ho znají přesně.
+The junior tables of this season were not saved.~Juniorské tabulky této sezóny nejsou uložené.
+Czech junior champions:~Mistr ČR juniorů:
+{}: regular season~{1}: základní část
+Field players~Hráči v poli
+{}: goalkeeper statistics~{1}: statistiky brankářů
+League games this season, play-off included. GP matches, SV shots saved, GA goals conceded, SV% share of shots saved. Press a heading to sort.~Ligové zápasy sezóny včetně play-off. Z zápasy, ZÁK zákroky, OG obdržené góly, ÚSP úspěšnost zákroků. Kliknutím na záhlaví seřadíte.
+SV~ZÁK
+GA~OG
+SV%~ÚSP
+Shots saved~Zákroky
+Goals conceded~Obdržené góly
+You come in for qualifying round 2, against a winner of round 1.~Nastupujete ve 2. kvalifikačním kole proti vítězi 1. kola.
+Qualifying round 1~1. kvalifikační kolo
+Qualifying round 2~2. kvalifikační kolo
+qualifying round 1~1. kvalifikační kolo
+qualifying round 2~2. kvalifikační kolo
+Qualifying~Kvalifikace
+We start in qualifying round {}. We play for a place in open group {}.~Začínáme v {1}. kvalifikačním kole. Hrajeme o místo v otevřené skupině {2}.
+Q: this place goes to the winner of the qualifying.~Q: o toto místo se hraje v kvalifikaci.
+The winners of qualifying round 2 play in the open groups. The letter is the group a match is for.~Vítězové 2. kvalifikačního kola hrají v otevřených skupinách. Písmeno označuje skupinu, o kterou se zápas hraje.
+Change~Změnit
+Region~Region
+Women (not in the game yet)~Ženy (ve hře zatím nejsou)
+Youth (U17) (not in the game yet)~Dorostenci (U17) (ve hře zatím nejsou)
+Junior players are made up until you change them.~Junioři jsou smyšlení hráči, dokud je nezměníte.
+No team to show here.~Není tu žádný tým k zobrazení.
+Sort~Seřadit
+Matches are played over 3 × 15 minutes~Hraje se 3 × 15 minut
 International~Mezinárodní
 This region has no 3. liga: the main, B and C teams of a club may all play in this league.~V tomto regionu není 3. liga: A tým, B-tým i C-tým jednoho klubu můžou hrát všechny v této lize.
 If the club's B team plays in that group, the B team goes down to the 3. liga; where there is no 3. liga, both play in the same group.~Pokud v té skupině hraje B-tým klubu, sestoupí tento B-tým do 3. ligy; tam, kde 3. liga není, hrají oba ve stejné skupině.

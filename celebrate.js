@@ -36,7 +36,7 @@ function startParty(t,name,final){
  party.crew=rest.map((q,k)=>atBench(q,t,k,rest.length));
  // a goal is also a change of lines, unless it has just ended the match
  let next=[];
- if(!overtime&&!final){lineTurn++;line=(line+1)%3;next=faceoffFive();}
+ if(!overtime&&!final){freshShift();line=(line+1)%3;next=faceoffFive();}
  const dest=p=>next.find(q=>q.t===p.t&&q.name===p.name)||null;
  // the other side changes too: those coming on for the face-off start from their bench
  const there=new Set(players.filter(p=>p.t!==t&&!p.idle).map(p=>p.name));

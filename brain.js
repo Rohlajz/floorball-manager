@@ -385,6 +385,9 @@ function onTheBall(p,dt,sp,tac){
  const dir=p.t?-1:1,tx=GX[1-p.t],front=(tx-p.x)*dir;
  lookAround(p,dt);
  if(p.held!==ball.took){p.held=ball.took;p.since0=played;p.way=undefined;p.mull=p.hurry>played?.03:.07+(100-p.ctl)/420+(100-p.int)/520;}
+ // the last seconds of a period or of the match: there is only just time for the ball to get there, so he has
+ // a go at goal from where he is, even from his own half
+ if(!shootout&&time<hyp(tx-p.x,GY-p.y)/LAST_PACE+.15){lastShot(p);return;}
  // short of players: away with it. With a man more in front of their goal: see units.js
  const defend=!!p.down&&(p.x-W/2)*dir<40;
  if(defend&&p!==freeHit&&unitSweep(p,dt,sp))return;

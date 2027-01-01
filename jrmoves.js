@@ -169,6 +169,7 @@ function juniorMoves(){
    fillYouth(c,up,YOUTH_MIN);
    const shift=Math.round(c.jrUp-youthStrength(c));
    for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+shift,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+shift));}
+   youthEdits(c);
    const known=TEAMS[mainName(c.name)]||TEAMS[c.name]||{};
    // (where it is at home, if that is not known: the middle of the region it came from)
    if(!townPlace(known.town||c.town)&&!known.region)c.geo=JR_AREAS[jrlRegion(u.k)];

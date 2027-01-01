@@ -18,10 +18,14 @@ function makeYouth(level,gk){
 // your academy decides how good your newcomers are
 const youthLevel=i=>youthBase(i)+(i===0?(G.fac.academy-1)*2+Math.round(scoutPower()*2):0);
 function fillYouth(c,i,size=youthSize(i)){
- fixed(`youth|${c.name}|${c.youth.length}`,()=>{
+ // A club's first juniors are the same in every career, whenever they are made: so they can be changed in the team
+ // editor (c.yNew: just made, the editor's changes still to be put on them; see youthEdits)
+ const first=!c.youth.length&&!c.yMade;
+ (fixedStart||first?seeded:(key,fn)=>fn())(`youth|${c.name}|${c.youth.length}`,()=>{
  while(c.youth.filter(p=>p.gk).length<size.gk)c.youth.push(makeYouth(youthLevel(i),true));
  while(c.youth.filter(p=>!p.gk).length<size.skaters)c.youth.push(Object.assign(makeYouth(youthLevel(i)),{pos:rarest(c.youth)}));
  });
+ if(c.youth.length){if(first)c.yNew=1;c.yMade=1;}
 }
 const emptyRecord=()=>({p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
 // also gives youth teams to careers saved before they existed
@@ -202,7 +206,7 @@ function signYouth(p,i){
   send('transfer','Club secretary',`Offer for ${p.name} refused`,G.news);
   return false;
  }
- book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,i);
+ meetPlayer(p);book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,i);
  G.news=`${tagName(p)} is now ours.`;
  send('transfer','Club secretary',`${p.name} joins the youth team`,G.news);
  return true;

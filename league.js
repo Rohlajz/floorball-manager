@@ -346,7 +346,7 @@ function simulate(a,b,kind){
  // the regional and district leagues go straight to penalty shots; the deciding one is nobody's goal
  const end=ot?Math.random()<.35||!OVERTIME[leagueRules(tierOf(a))].minutes?'SO':'OT':'',shot=end==='SO'?1:0;
  record(a,b,x,y,end);logGame(a,b,x,y,end);
- const seen=[creditGame(a,x-(x>y?shot:0)),creditGame(b,y-(y>x?shot:0))];
+ const fa=x-(x>y?shot:0),fb=y-(y>x?shot:0),seen=[creditGame(a,fa,fb),creditGame(b,fb,fa)];
  if(kind)keepReserve(a,b,tellReserve(kind,a,b,x,y,end,seen));
  else keepBrief(a,seen,leagueMinutes(tierOf(a)),OVERTIME[leagueRules(tierOf(a))].minutes);
  return end;

@@ -86,7 +86,7 @@ const{keeperRig,moveKeeper}=(()=>{
   const own=p.x<W/2?0:1,out=own?-1:1,front=(p.x-GX[own])*out,far=hyp(ball.x-p.x,ball.y-p.y);
   const running=!!(p.leaving||p.coming)||(joy||state==='timeout')&&v>20||!mine&&!p.save&&v>95&&front>45;
   const upright=joy&&!!p.upright||inTimeout(),offer=!!p.pose&&!running,glad=joy&&!replay&&party&&party.team===p.t&&!p.sad&&!running&&!upright&&!offer,sad=joy&&!!p.sad;
-  const wind=mine&&p.wind>0,throws=p.swing>0&&!mine,rolls=!!p.to&&hyp(p.to.x-p.x,p.to.y-p.y)<ROLL,stands=running||upright||offer||glad||mine&&p.hold>.4||wind||throws;
+  const wind=mine&&p.wind>0,throws=p.swing>0&&!mine,rolls=!!p.rolls,stands=running||upright||offer||glad||mine&&p.hold>.4||wind||throws;
   q.rise+=clamp((stands?1:0)-q.rise,-t/.36,t/(running?.28:.42));
   const ready=sad?0:state==='shot'?1:clamp((440-far)/170,0,1)*(state==='play'||mine?1:.6);
   q.ready+=(ready-q.ready)*(1-Math.exp(-t*4));

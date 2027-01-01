@@ -70,7 +70,7 @@ function tellJuniors(kind,opp,home,{x,y,ot},extra=5){
  // (two of your own junior sides may meet: then both are named by their letter and play as you picked them)
  const other=yDerby(kind,opp);
  const seen=[matchLineup(kind),other?matchLineup(other):buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list)};});
- return inventMatch({names:[other?G.clubs[jIndex(kind)].name:G.clubs[0].name,G.clubs[opp].name],home,x,y,ot,seen,extra});
+ return inventMatch({names:[other?G.clubs[jIndex(kind)].name:G.clubs[0].name,G.clubs[opp].name],home,x,y,ot,seen,extra,minutes:jrMinutes(kind)});
 }
 // puts it with the result in the list of the reserve team, and of the other one when two of yours met
 function keepReserve(a,b,st){

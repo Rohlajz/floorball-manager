@@ -8,6 +8,7 @@ function trackOwn(){
  if(!G?.date)return;
  const d=dayNo(today());
  for(const p of myPlayers()){
+  p.kn??=d;
   const v=Math.round(exactRating(p)*10);
   if(p.rx?.s!==G.season){p.rx={s:G.season,l:[[d,v]]};continue;}
   const l=p.rx.l,last=l.at(-1);if(last[1]===v)continue;

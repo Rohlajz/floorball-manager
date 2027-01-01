@@ -26,7 +26,7 @@ function sideRecord(kind,k,opp,home,{x,y,ot,st}){
   const b=resIndex(kind),[h,a,f,g]=home?[b,opp,x,y]:[opp,b,y,x],shot=ot==='SO'?1:0;
   record(h,a,f,g,ot);logGame(h,a,f,g,ot);
   if(st){creditKept(b,0,st);creditKept(opp,1,st);}
-  else st=tellReserve(kind,h,a,f,g,ot,[creditGame(h,f-(f>g?shot:0)),creditGame(a,g-(g>f?shot:0))]);
+  else st=tellReserve(kind,h,a,f,g,ot,[creditGame(h,f-(f>g?shot:0),g-(g>f?shot:0)),creditGame(a,g-(g>f?shot:0),f-(f>g?shot:0))]);
   keepReserve(h,a,st);
   return;
  }
@@ -163,7 +163,7 @@ function playSide(mode,manage){
  // (against another junior side of your own both are called by their letter)
  if(isYSide(kind)&&yDerby(kind,m.opp))mine.name=G.clubs[yIndex(kind)].name;
  kickOff(mine,sideTeam(kind,m.opp),true,false,junior?'league':leagueRules(tierOf(resIndex(kind))),
-  junior?20:leagueMinutes(tierOf(resIndex(kind))),junior||tierOf(resIndex(kind))<=4);settled=false;
+  junior?jrMinutes(kind):leagueMinutes(tierOf(resIndex(kind))),junior||tierOf(resIndex(kind))<=4);settled=false;
  coached=!manage&&!!teamCoach(kind);planTab='squad';
  gate=sideCrowd(kind,m);
  if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();jrBusy={};showQuickReport();return;}

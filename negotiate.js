@@ -6,16 +6,29 @@ const seasonYear=()=>FIRST_YEAR+G.season; // the summer this season ends
 const contractEnd=p=>{const own=p.fromMain||G.squad.includes(p);return p.until&&(own||p.until>=seasonYear())?p.until:own?FIRST_YEAR+G.season+(p.id*7)%3:seasonYear()+(3-(seasonYear()+p.id*7)%3)%3;};
 // potential is only known roughly; a better scout narrows the range
 // the range a scout reports: 10 points for a five-star scout, 22 for a one-star one.
-// Players nobody has looked at are less certain still, and your own you know a little better
-const scoutWidth=q=>Math.round(25-3*q),unseenWidth=q=>Math.round(28-3*q),ownWidth=q=>Math.round(14-1.2*q);
+// A player nobody has scouted is far less certain: 38 points with no scout at the club, 28 with a five-star one,
+// always more than after the weakest scout has seen him. Your own players you know a little better
+const scoutWidth=q=>Math.round(25-3*q),unseenWidth=q=>Math.round(38-2*q),ownWidth=q=>Math.round(14-1.2*q);
+// The longer a player is at the club, in any of its teams, the better he is known: the range shrinks day by day, and
+// after two years only one number is left. p.kn is the day he came, and p.kw how wide his range was when he signed
+const KNOWN_AFTER=730;
+const isMine=p=>G.squad.includes(p)||G.clubs[0].youth.includes(p)||p.kn!==undefined&&(reservePlayers().includes(p)||myJuniors().includes(p));
+function potWidth(p){
+ const q=Math.max(p.scoutedBy||0,scoutStars()),seen=p.scouted?scoutWidth(q):unseenWidth(q);
+ if(!isMine(p))return seen;
+ const days=p.kn===undefined?0:Math.max(0,dayNo(today())-p.kn);
+ return Math.round((p.kw===undefined?ownWidth(q):Math.min(p.kw,seen))*Math.max(0,1-days/KNOWN_AFTER));
+}
+// a player signed from elsewhere is known no better than he was the day before
+function meetPlayer(p){delete p.kn;p.kw=potWidth(p);p.kn=dayNo(today());}
 function potRange(p){
- // the better the scout who looked at him, the smaller the range
- const top=Math.max(p.pot,rating(p)),q=Math.max(p.scoutedBy||0,scoutStars()),
-  mine=G.squad.includes(p)||G.clubs[0].youth.includes(p),width=mine?ownWidth(q):p.scouted?scoutWidth(q):unseenWidth(q),below=(p.id*13)%(width+1);
+ // the better the scout who looked at him, the smaller the range. Where in it his potential lies stays the same
+ // while it shrinks, so a narrower range always lies inside the wider one
+ const top=Math.max(p.pot,rating(p)),width=potWidth(p),below=Math.round(width*((p.id*13)%101)/100);
  // an old player has nothing left to find out: he will not get better
  if(p.age>30)return[top,top];
  const low=Math.max(rating(p),top-below);
- return[low,Math.min(99,Math.max(low+2,top+width-below))];
+ return[low,Math.min(99,Math.max(low+Math.min(2,width),top+width-below))];
 }
 const potText=p=>{const[a,b]=potRange(p);return a===b?String(a):a+'–'+b;};
 const nationality=p=>p.nat||(p.real?'Not listed':'Czech');

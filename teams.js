@@ -404,9 +404,18 @@ function kitBase(name,label){
  return`kits/${league}/${team}/${label.toLowerCase()}`;
 }
 // the address of a changed or added kit picture, or null when the game's own drawing applies
+// (on the website it takes a few questions to the server to find one, so the answer is kept until the page is loaded again)
+const KIT_LOADS=new Map();
 function kitLoad(name,label){
  if(window.claude)return Promise.resolve(kitAsset(name,label));
  if(typeof Image==='undefined')return Promise.resolve(null);
+ const key=name+'|'+label,known=KIT_LOADS.get(key);
+ if(known)return known;
+ const found=kitSearch(name,label);
+ KIT_LOADS.set(key,found);found.then(url=>{if(!url)KIT_LOADS.delete(key);});
+ return found;
+}
+function kitSearch(name,label){
  const base=kitBase(name,label);
  return new Promise(done=>{
   const attempt=([ext,...rest])=>{

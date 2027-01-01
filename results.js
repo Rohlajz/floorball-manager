@@ -111,8 +111,17 @@ function careerRow(p,team){
  if(!r){r=[G.season,team,0,0,0,0];rows.push(r);}
  return r;
 }
-const CR_AT={gp:2,g:3,a:4,pim:5};
-function addLine(p,key,n,i){const s=seasonLine(p);s[key]=(s[key]||0)+n;if(i)careerRow(p,G.clubs[i].name)[CR_AT[key]]+=n;}
+// (a goalkeeper's row goes on with the shots he saved and the goals he let in)
+const CR_AT={gp:2,g:3,a:4,pim:5,sv:6,ga:7};
+function addLine(p,key,n,i){const s=seasonLine(p);s[key]=(s[key]||0)+n;if(i){const r=careerRow(p,G.clubs[i].name),k=CR_AT[key];r[k]=(r[k]||0)+n;}}
+// the goalkeeper's evening. In his club's row of the season both figures begin together, so that a row from
+// before they were counted is told apart
+function creditKeeper(k,saves,against,i){
+ if(!k||!k.gk)return;
+ addLine(k,'sv',saves,i);addLine(k,'ga',against,i);
+}
+// saves that fit a result that was only worked out, as in the figures of such a match (kept.js)
+const madeUpSaves=(goals,against,part=1)=>Math.max(2,Math.round((12.2+bell()*6-(goals-against)*.6)*part));
 // a career saved before the cards kept every season: take over what is counted this season
 function startCareerRows(){
  if(G.crows)return;G.crows=1;
@@ -140,7 +149,11 @@ function creditGoals(i,count,list=turnout(i)){
  for(const[p,helper]of goals){addLine(p,'g',1,i);if(helper)addLine(helper,'a',1,i);}
  return goals;
 }
-function creditGame(i,goals){const list=turnout(i),fouls=creditTurnout(i,list),out={fouls,goals:creditGoals(i,goals,list)};if(resKind(i))sidePlayed(resKind(i));return out;}
+function creditGame(i,goals,against){
+ const list=turnout(i),fouls=creditTurnout(i,list),out={fouls,goals:creditGoals(i,goals,list)};
+ if(against!==undefined&&list.length)creditKeeper(list.find(p=>p.gk),madeUpSaves(goals,against,leagueMinutes(tierOf(i))/20),against,i);
+ if(resKind(i))sidePlayed(resKind(i));return out;
+}
 // a reserve match that was played out counts as it went: t is the side club i had in it
 function creditKept(i,t,st){
  const list=turnout(i),by=new Map([...playersOf(i),...list].map(p=>[tagName(p),p]));
@@ -150,11 +163,14 @@ function creditKept(i,t,st){
   if(p)addLine(p,what==='G'?'g':'pim',what==='G'?1:what==='D'?4:2,i);
   if(q)addLine(q,'a',1,i);
  }
+ creditKeeper(list.find(p=>p.gk),openFigures(st.f).saves[t],st.s[1-t]-(st.w&&st.s[1-t]>st.s[t]?1:0),i);
  if(resKind(i))sidePlayed(resKind(i));
 }
 // your own match is played out, so both sides' goals and penalties are the ones seen on the floor
 function creditMatch(opp,mine){
- G.stats=2;mine.forEach(p=>p&&addLine(p,'gp',1,0));turnout(opp).forEach(p=>addLine(p,'gp',1,opp));
+ const theirs=turnout(opp),let_in=t=>score[1-t]-(shootout&&score[1-t]>score[t]?1:0);
+ G.stats=2;mine.forEach(p=>p&&addLine(p,'gp',1,0));theirs.forEach(p=>addLine(p,'gp',1,opp));
+ creditKeeper(mine.find(p=>p&&p.gk),tally.saves[0],let_in(0),0);creditKeeper(theirs.find(p=>p.gk),tally.saves[1],let_in(1),opp);
  const sides=[0,opp].map(i=>new Map(playersOf(i).map(p=>[tagName(p),p])));
  for(const e of events){
   const what=/^(Goal|Penalty|Double penalty): (.*)$/.exec(e.text);
@@ -177,15 +193,27 @@ function startStats(){
  });
  for(const p of G.squad)for(const r of p.log||[])if(r.season===G.season&&r.phase!=='Cup'){addLine(p,'gp',r.z);addLine(p,'g',r.b||0);addLine(p,'a',r.a||0);addLine(p,'pim',r.tm||0);}
 }
-let statSort='pts';
+let statSort='pts',statKind='skaters',statSortGk='pct';
+const statKinds=()=>`<div class="row">${[['skaters','Field players'],['gk','Goalkeepers']].map(([v,t])=>`<button data-lkind="${v}" class="${statKind===v?'on':''}" aria-pressed="${statKind===v}">${t}</button>`).join('')}</div>`;
+// the goalkeepers of a league: matches, shots saved, goals conceded and the share of shots saved
+function keeperTable(d){
+ const pct=r=>r.sv+r.ga?r.sv/(r.sv+r.ga):-1,value={pct,sv:r=>r.sv,ga:r=>-r.ga,gp:r=>r.gp};
+ const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>p.gk&&p.ls?.season===G.season&&p.ls.gp>0).map(p=>({i,p,gp:p.ls.gp,sv:p.ls.sv||0,ga:p.ls.ga||0})));
+ rows.sort((x,y)=>value[statSortGk](y)-value[statSortGk](x)||pct(y)-pct(x)||y.gp-x.gp||x.p.name.localeCompare(y.p.name,'cs'));
+ rows.splice(100);
+ const head=(k,label,title)=>`<th title="${title}" aria-sort="${statSortGk===k?k==='ga'?'ascending':'descending':'none'}"><button class="sorthead${statSortGk===k?' on':''}" data-lsortgk="${k}">${label}${statSortGk===k?k==='ga'?' ↑':' ↓':''}</button></th>`;
+ return`<div class="card scroll"><h2>${d.name}: goalkeeper statistics</h2>${statKinds()}<small>League games this season, play-off included. GP matches, SV shots saved, GA goals conceded, SV% share of shots saved. Press a heading to sort.</small>
+ ${rows.length?`<table class="stats"><tr><th>#</th><th class="left">Player</th>${head('gp','GP','Matches played')}${head('sv','SV','Shots saved')}${head('ga','GA','Goals conceded')}${head('pct','SV%','Save percentage')}</tr>${rows.map((r,n)=>`<tr class="${r.i?'':'me'}"><td>${n+1}.</td><td class="left"><span class="who"><span title="${G.clubs[r.i].name}">${crest(G.clubs[r.i].name,16)}</span> <button class="name" data-card="${r.p.id}">${r.p.name}</button></span></td><td>${r.gp}</td><td>${r.sv}</td><td>${r.ga}</td><td><b>${savePct(r.sv,r.ga)}</b></td></tr>`).join('')}</table>`:'<p>No matches played yet.</p>'}</div>`;
+}
 function statsTable(d){
+ if(statKind==='gk')return keeperTable(d);
  const value={pts:r=>r.g+r.a,g:r=>r.g,a:r=>r.a,gp:r=>r.gp,pim:r=>r.pim};
- const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>p.ls?.season===G.season&&p.ls.gp>0).map(p=>({i,p,g:p.ls.g,a:p.ls.a,gp:p.ls.gp,pim:p.ls.pim||0})));
+ const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>!p.gk&&p.ls?.season===G.season&&p.ls.gp>0).map(p=>({i,p,g:p.ls.g,a:p.ls.a,gp:p.ls.gp,pim:p.ls.pim||0})));
  rows.sort((x,y)=>value[statSort](y)-value[statSort](x)||value.pts(y)-value.pts(x)||y.g-x.g||x.p.name.localeCompare(y.p.name,'cs'));
 // the first hundred, by whichever column is sorted on
  rows.splice(100);
  const head=(k,label,title)=>`<th title="${title}" aria-sort="${statSort===k?'descending':'none'}"><button class="sorthead${statSort===k?' on':''}" data-lsort="${k}">${label}${statSort===k?' ↓':''}</button></th>`;
- return`<div class="card scroll"><h2>${d.name}: player statistics</h2><small>The top 100 players, league games this season, play-off included. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.</small>
+ return`<div class="card scroll"><h2>${d.name}: player statistics</h2>${statKinds()}<small>The top 100 players, league games this season, play-off included. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.</small>
  ${rows.length?`<table class="stats"><tr><th>#</th><th class="left">Player</th>${head('gp','GP','Matches played')}${head('g','G','Goals')}${head('a','A','Assists')}${head('pts','PTS','Points')}${head('pim','PIM','Penalty minutes')}</tr>${rows.map((r,n)=>`<tr class="${r.i?'':'me'}"><td>${n+1}.</td><td class="left"><span class="who"><span title="${G.clubs[r.i].name}">${crest(G.clubs[r.i].name,16)}</span> <button class="name" data-card="${r.p.id}">${r.p.name}</button></span></td><td>${r.gp}</td><td>${r.g}</td><td>${r.a}</td><td><b>${r.g+r.a}</b></td><td>${r.pim}</td></tr>`).join('')}</table>`:'<p>No matches played yet.</p>'}</div>`;
 }
 
