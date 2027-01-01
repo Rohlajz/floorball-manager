@@ -69,7 +69,7 @@ function hurtAfter(list){
   if(!h.t)verdicts.push({ill:h.ill,name:h.name,what:h.what,days});
  }
 }
-const doctorNote=()=>verdicts.length?`<div class="card doctor"><h3>Team doctor</h3>${verdicts.map(v=>`<p>${v.ill?'🤒':'🤕'} <span>${v.name} ${v.what}.</span> <span>Days out: ${v.days}.</span></p>`).join('')}</div>`:'';
+const doctorNote=(list=kept?kept.verdicts||[]:verdicts)=>list.length?`<div class="card doctor"><h3>Team doctor</h3>${list.map(v=>`<p>${v.ill?'🤒':'🤕'} <span>${v.name} ${v.what}.</span> <span>Days out: ${v.days}.</span></p>`).join('')}</div>`:'';
 function closeHurt(){$('hurt').innerHTML='';if(state==='pause')pause();}
 $('hurt').onclick=e=>{
  if(e.target.closest('[data-hurtgo]'))closeHurt();

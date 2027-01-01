@@ -65,6 +65,7 @@ const monthNow=()=>{const d=new Date(today());return d.getUTCFullYear()*12+d.get
 // p.rh holds [month, rating] for the first month seen and every month the rating changed
 function trackRatings(){
  if(!G?.date)return;
+ trackOwn();
  const m=monthNow();
  for(const p of[...G.squad,...(G.market||[]),...G.clubs.flatMap(c=>[...(c.players||[]),...(c.youth||[])])]){
   const r=rating(p),h=p.rh||(p.rh=[]),last=h[h.length-1];
@@ -76,34 +77,6 @@ function trackRatings(){
  }
 }
 const RH_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const monthLabel=m=>`${RH_MONTHS[m%12]} ${Math.floor(m/12)}`;
-function progressChart(p){
- const now=monthNow(),seen=p.rh?.length?p.rh:[[now,rating(p)]],first=Math.min(now,seen[0][0]);
- const at=m=>m>=now?rating(p):([...seen].reverse().find(e=>e[0]<=m)||seen[0])[1];
- const months=[];for(let m=first;m<=now;m++)months.push(m);
- const values=months.map(at),before=[...values].reverse().find(v=>v!==rating(p));
- const trend=before===undefined?'same':rating(p)>before?'up':'down';
- const low=Math.max(0,Math.floor((Math.min(...values)-4)/5)*5),high=Math.min(100,Math.ceil((Math.max(...values)+4)/5)*5);
- const W=560,H=260,left=34,right=16,top=14,bottom=30;
- const x=i=>left+(values.length>1?i/(values.length-1):1)*(W-left-right),y=v=>top+(high-v)/(high-low)*(H-top-bottom);
- // one month only: a level line across the chart
- const points=values.length>1?values.map((v,i)=>[x(i),y(v)]):[[left,y(values[0])],[W-right,y(values[0])]];
- const line=points.map(c=>c.map(n=>n.toFixed(1)).join()).join(' '),end=points[points.length-1];
- const step=high-low>30?10:5,grid=[];for(let v=low;v<=high;v+=step)grid.push(v);
- // months along the bottom while the history is short, years after two seasons
- let ticks=months.map((m,i)=>[i,m]);
- if(months.length>24)ticks=ticks.filter(([,m])=>m%12===0).map(([i,m])=>[i,String(m/12)]);
- else{const every=Math.ceil(months.length/6);ticks=ticks.filter(([i])=>(months.length-1-i)%every===0).map(([i,m])=>[i,`${RH_MONTHS[m%12]} ${String(Math.floor(m/12)).slice(2)}`]);}
- const words={up:'Developing',down:'Dropping',same:'No change yet'}[trend];
- return`<div class="progress ${trend}"><p><b>${words}</b> · rating ${values[0]} in ${monthLabel(first)}, ${rating(p)} now</p>
- <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${words}: rating ${values[0]} to ${rating(p)}">
- ${grid.map(v=>`<line class="grid" x1="${left}" x2="${W-right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
- <polygon class="area" points="${points[0][0]},${H-bottom} ${line} ${end[0]},${H-bottom}"/>
- <polyline class="line" points="${line}"/>
- <circle class="end" cx="${end[0]}" cy="${end[1]}" r="6"/>
- ${ticks.map(([i,t])=>{const at=values.length>1?x(i):W-right;return`<text x="${at}" y="${H-8}" text-anchor="${at>W-50?'end':at<left+20?'start':'middle'}">${t}</text>`;}).join('')}
- </svg></div>`;
-}
 // green from 70, orange from 50, red below
 const grade=v=>v>=70?'good':v>=50?'mid':'low';
 // skills drawn as a cobweb: one spoke per skill, 0 in the middle and 100 at the outer ring
@@ -149,7 +122,7 @@ function canLeave(p){
 }
 // moving him down from the card: the reason it cannot be done, '-' if he is there already
 const sendBlock=(p,to)=>homeTeam(p)===to?'-':teamsBlock(p,[to]);
-const SEND=Object.fromEntries(['b','c','d','e'].map(k=>['to'+k,{to:k,label:`Send to ${k.toUpperCase()} team`,text:p=>`${p.name} moves to the ${k.toUpperCase()} team and plays only for it.`}]));
+const SEND=Object.fromEntries(['b','c','d','e'].map(k=>['to'+k,{to:k,label:`Send to ${k.toUpperCase()} team`,text:p=>`<span>${p.name} moves to the ${k.toUpperCase()} team</span>${teamCoach(k)?'. <span>Its coach decides in which matches he plays.</span>':' <span>and plays only for it.</span>'}`}]));
 // the junior sides; men choose one after "Send to youth team"
 for(const k of['youth','yb','yc'])SEND['j:'+k]={to:k,label:'Send to U19 '+({youth:'A',yb:'B',yc:'C'})[k],text:p=>`${p.name} moves to U19 ${({youth:'A',yb:'B',yc:'C'})[k]} and plays only for it. Youth players are not paid a wage.`};
 const sendWhy=(p,to)=>isJunior(to)||isJunior(teamOf(p))?juniorBlock(p,to):sendBlock(p,to);
@@ -160,7 +133,7 @@ function cardButtons(p){
   const team=teamOf(p);
  if(team&&!p.loan){
   const can=canLeave(p),talks=brokenOff(p.id),youth=isJunior(team);
-  const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':''].filter(Boolean).join(' · ');
+  const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':'',!youth&&wantsToStay(p)?'He wants to stay: he hopes for a future here':''].filter(Boolean).join(' · ');
   const sends=Object.entries(SEND).filter(([,s])=>RES.includes(s.to)?resIndex(s.to)>=0:youth&&juniorSides().includes(s.to)&&s.to!==team).map(([k,s])=>({...s,k,why:sendWhy(p,s.to)}));
   // a man of the senior teams has one button, and picks the side in the window after it
   if(!youth){
@@ -190,7 +163,7 @@ function signing(p){
   return{youth:young,noSale:why,noLoan:'Youth players are not loaned.'};
  }
  const listed=offers().find(o=>o.p===p),club=G.clubs.findIndex((c,i)=>i&&(c.players||[]).includes(p)),entry=(G.listed||[]).find(l=>l.id===p.id);
- const common=tooHigh(club)?'He is not interested: his league is too far above yours.':G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
+ const common=tooHigh(club)?'He is not interested: his league is too far above yours.':club>0&&wantsToStay(p)&&!bidFor(p.id)?STAY_WHY:G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
  if(!listed&&club<0)return{noSale:'He cannot be signed.',noLoan:'He cannot be loaned.'};
  // a man his club has not put up itself (or only a scout has found) can be asked for either way
  const free=listed?.type==='free',open=!entry||entry.asked||entry.scouted,lent=!!entry&&!open&&(entry.loan||entry.lent)&&!entry.refused;
@@ -266,7 +239,9 @@ function cardWindow(p){
   // with more than four teams only one, two or all of them can be chosen: the list would be endless
   const have=TEAMS_ALL.filter(k=>!RES.includes(k)||resIndex(k)>=0).length;
   const now=teamsOf(p).join(),choices=TEAM_CHOICES.filter(t=>t.every(k=>!RES.includes(k)||resIndex(k)>=0)&&(have<5||t.length<3||t.length===have||t.join()===now)).filter(t=>t.join()===now||!teamsBlock(p,t)).map(t=>{const on=t.join()===now;return`<button class="flag ${on?'on':''}" data-teams="${t.join()}" aria-pressed="${on}"><b>${t.length===have&&have>3?'All teams':TEAM_TITLES[t.join()]}</b></button>`;}).join('');
-  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${choices}</div></div>`;
+  // in a team with a coach you can leave it to him
+  const free=coachFree(p),auto=teamCoach(homeTeam(p))?`<button class="flag ${free?'on':''}" data-teams="auto" aria-pressed="${free}"><b>The coaches decide</b><small>They use him where he learns most and rest him when he is tired.</small></button>`:'';
+  return`<div class="shade sub"><div class="player pop" role="dialog" aria-label="Where ${p.name} can play"><div class="phead"><h2>Where can he play?</h2><button data-pop="" aria-label="Close">✕</button></div><small>He takes a place in his own team’s squad only; the other teams you tick can field him too. He changes squads only if you leave his own team out.</small>${auto}${free?choices.replaceAll('class="flag on"','class="flag "').replaceAll('aria-pressed="true"','aria-pressed="false"'):choices}</div></div>`;
  }
  const team=teamOf(p);
  let title,body;
@@ -320,6 +295,8 @@ function cardAction(kind){
  if(SEND[kind]){
   const{to}=SEND[kind];if(sendWhy(p,to))return;
   if(isJunior(to)||isJunior(teamOf(p)))moveJunior(p,to);else setTeams(p,[to]);
+  // from here on its coach may lend him
+  if(teamOf(p)===to){p.teams=[];delete p.pick;}
   // a new contract under discussion does not follow him to the juniors
   if(isJunior(to)&&bidFor(p.id)?.kind==='renew')dropBid(bidFor(p.id));
   save();return;
@@ -352,7 +329,7 @@ function playerCard(p){
  // facts typed into the team editor are shown for anyone
  const shown=(k,title,v)=>!p.real||p.set?.includes(k)?fact(title,v):'';
  // the skills web on the left, everything else beside it
- const overall=()=>`<div class="covr"><div class="cleft">${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]]),...(p.pos==='C'&&!p.gk?[['Faceoff',faceoffSkill(p)]]:[]),['Confidence',confidenceOf(p)]])}${homeTeam(p)?`<button class="cmpbtn" data-pop="teams">Teams · <span>${TEAM_TITLES[teamsOf(p).join()]}</span></button>`:''}</div>
+ const overall=()=>`<div class="covr"><div class="cleft">${cobweb([...(p.gk?[['Goalkeeping',p.gkp]]:[]),...(p.gk?GK_SKILLS:SKILLS).map(k=>[NAMES[k],p[k]]),...(p.pos==='C'&&!p.gk?[['Faceoff',faceoffSkill(p)]]:[]),['Confidence',confidenceOf(p)]])}${homeTeam(p)?`<button class="cmpbtn" data-pop="teams">Teams · <span>${coachFree(p)?'The coaches decide':TEAM_TITLES[teamsOf(p).join()]}</span></button>`:''}</div>
  <div class="cright"><button class="cmpbtn" data-pop="compare">⇄ Compare with another player</button><div class="facts">${fact('Contract',contractText(p,listed))}${fact('Player value',eur(value(p)))}${fact('Health',healthText(p))}${market?fact(listed.type==='loan'?'Wage if loaned (100%)':'Wage per month',eur(offerWage(listed))):''}${fact('Place of birth'+made,b.city)}${fact('Date of birth'+made,`${birthDate(p,born)} (${p.age})`)}</div>
  <div class="facts">${fact('Post',post)}${fact('Fitness',`<span class="${grade(p.fit)}">${p.fit}</span>`)}${fact('Category',p.age<=19?'Juniors':p.age>=35?'Veterans':'Men')}${(p.gk?'':shown('hand','Stick handling',HAND[p.hand]))+shown('h','Height',b.h+' cm')+shown('w','Weight',b.w+' kg')+shown('nat','Nationality',p.nat||'Czech')+shown('since','Member since',born+b.joined)}</div>
  ${p.renamed?'<small>You renamed this player. Ratings, skills and results are game values.</small>':''}

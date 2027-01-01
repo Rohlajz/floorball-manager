@@ -118,23 +118,40 @@ function startCareerRows(){
  if(G.crows)return;G.crows=1;
  if(G.stats>=2)G.clubs.forEach((c,i)=>{if(i)for(const p of playersOf(i)){const s=p.ls;if(s?.season===G.season&&s.gp>0)p.cr=[[G.season,c.name,s.gp,s.g,s.a,s.pim||0]];}});
 }
-// a game that is not played out: who was on the floor, and a few penalties, more for the less disciplined
-function creditTurnout(i){
- const list=turnout(i);if(!list.length)return;
- G.stats=2;list.forEach(p=>addLine(p,'gp',1,i));
- for(let n=poisson(2);n>0;n--)addLine(draw(list,p=>(110-(p.dis??60))**2*(p.gk?.1:1)),'pim',Math.random()<.08?4:2,i);
-}
-// its goals: forwards and good shooters score most, good passers set them up
-function creditGoals(i,count){
- const list=turnout(i),out=list.filter(p=>!p.gk);
- const lineShare=p=>1.3-Math.floor(Math.max(0,list.indexOf(p))/5)*.25;
- for(let n=0;n<count&&out.length>1;n++){
+// penalties of a game that is not played out: a few, more for the less disciplined; [player, minutes]
+const drawPenalties=list=>list.length?Array.from({length:poisson(2)},()=>[draw(list,p=>(110-(p.dis??60))**2*(p.gk?.1:1)),Math.random()<.08?4:2]):[];
+// its goals: forwards and good shooters score most, good passers set them up; [scorer, the one who passed]
+function drawGoals(list,count){
+ const out=list.filter(p=>!p.gk),lineShare=p=>1.3-Math.floor(Math.max(0,list.indexOf(p))/5)*.25;
+ return out.length<2?[]:Array.from({length:count},()=>{
   const scorer=draw(out,p=>(p.sho/50)**3*(forward(p)?1.6:.7)*lineShare(p));
-  addLine(scorer,'g',1,i);
-  if(Math.random()<.72)addLine(draw(out.filter(p=>p!==scorer),p=>(p.pas/50)**3*lineShare(p)),'a',1,i);
- }
+  return[scorer,Math.random()<.72?draw(out.filter(p=>p!==scorer),p=>(p.pas/50)**3*lineShare(p)):null];
+ });
 }
-function creditGame(i,goals){creditTurnout(i);creditGoals(i,goals);}
+// who was on the floor, and the penalties
+function creditTurnout(i,list=turnout(i)){
+ if(!list.length)return[];
+ G.stats=2;list.forEach(p=>addLine(p,'gp',1,i));
+ const fouls=drawPenalties(list);for(const[p,min]of fouls)addLine(p,'pim',min,i);
+ return fouls;
+}
+function creditGoals(i,count,list=turnout(i)){
+ const goals=drawGoals(list,count);
+ for(const[p,helper]of goals){addLine(p,'g',1,i);if(helper)addLine(helper,'a',1,i);}
+ return goals;
+}
+function creditGame(i,goals){const list=turnout(i),fouls=creditTurnout(i,list),out={fouls,goals:creditGoals(i,goals,list)};if(resKind(i))sidePlayed(resKind(i));return out;}
+// a reserve match that was played out counts as it went: t is the side club i had in it
+function creditKept(i,t,st){
+ const list=turnout(i),by=new Map([...playersOf(i),...list].map(p=>[tagName(p),p]));
+ G.stats=2;list.forEach(p=>addLine(p,'gp',1,i));
+ for(const[side,what,name,,helper,,og]of st.e){
+  const p=by.get(name),q=helper&&by.get(helper);if(side!==t||og)continue;
+  if(p)addLine(p,what==='G'?'g':'pim',what==='G'?1:what==='D'?4:2,i);
+  if(q)addLine(q,'a',1,i);
+ }
+ if(resKind(i))sidePlayed(resKind(i));
+}
 // your own match is played out, so both sides' goals and penalties are the ones seen on the floor
 function creditMatch(opp,mine){
  G.stats=2;mine.forEach(p=>p&&addLine(p,'gp',1,0));turnout(opp).forEach(p=>addLine(p,'gp',1,opp));
@@ -154,7 +171,7 @@ function startStats(){
  G.clubs.forEach((c,i)=>playersOf(i).forEach(p=>delete p.ls));
  G.clubs.forEach((c,i)=>{
   if(!i)return;
-  const games=(c.games||[]).filter(g=>!g.label.startsWith('Czech Cup')).length;
+  const games=(c.games||[]).filter(g=>!(g.label||'').startsWith('Czech Cup')).length;
   for(let n=0;n<games;n++)creditTurnout(i);
   if(games)creditGoals(i,c.gf||0);
  });

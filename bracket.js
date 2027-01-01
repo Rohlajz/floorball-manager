@@ -23,8 +23,9 @@ function bracketColumns(part){
  const cols=STAGES.map((title,n)=>{
   const built=G.po.stages[n];
   const found=built&&built.filter(part.pick);
-  // before the play-offs only the shape is shown, no teams
-  return{title:part.titles?.[n]||title,list:found?(G.po.preview?found.map(()=>null):found):Array(part.slots?.[n]||0).fill(null)};
+  // before the play-offs only the shape is shown, no teams; later, places for the series that are not known yet
+  const list=found?(G.po.preview?found.map(()=>null):found):[],places=G.po.done?0:(part.slots?.[n]||0)-list.length;
+  return{title:part.titles?.[n]||title,list:places>0?[...list,...Array(places).fill(null)]:list};
  }).filter(c=>c.list.length);
  return layoutColumns(cols);
 }
@@ -61,7 +62,7 @@ function bracketPreview(d){
  for(const v of DIVS)seeds[v.id]=seedList(v);
  G.po={v:2,seeds,stages:[],picks:{},choice:null,done:false,preview:true};
  try{
-  G.po.stages=[buildStage(0)];
+  G.po.stages=[PO_RULES.filter(r=>!r.n).flatMap(r=>r.make()||[])];
   return`<div class="card scroll"><h2>${d.name}: play-off bracket</h2><p><small>The play-offs have not started. The teams will be filled in when the regular season ends.</small></p>${bracketView(d)}</div>`;
  }finally{G.po=real;}
 }

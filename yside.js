@@ -18,18 +18,8 @@ function yLog(kind){
  if(G.jrl?.season!==G.season)jrlBuild();
  const all=G.jrl.log||(G.jrl.log={});return all[kind]||(all[kind]=[]);
 }
-// the pairs of matchday r as places in the league table, yours only; [home, away]
-function yPair(kind,r){
- const s=ySide(kind),k=s.k,L=G.jrl.leagues[k],size=JRL_TEAMS[k].length;
- if(jrlBaskets(k)){
-  if(r>>1!==L.round||L.round>=JRL_TOURS.length)return null;
-  const basket=L.baskets.find(b=>b.includes(s.n)),ring=(r>>1)%2?[0,2,4,1,3]:[0,1,2,3,4];
-  return[0,1,2,3,4].map(i=>[basket[ring[i]],basket[ring[(i+1)%5]]]).filter(m=>m.includes(s.n))[r&1];
- }
- const ids=[...Array(size).keys()];if(size%2)ids.push(-1);
- const pair=jrPairs(ids,r).find(m=>m.includes(s.n));
- return pair&&!pair.includes(-1)?pair:null;
-}
+// matchday r as places in the league, yours only: [home, away]
+const yPair=(kind,r)=>{const s=ySide(kind);return jrlMatch(s.k,r,s.n)?.pair||null;};
 // the opponent's club, with a squad to put on the floor
 function yOpponent(k,n){
  const i=jrlClub(JRL_TEAMS[k][n].name,new Set()),c=G.clubs[i];
@@ -45,15 +35,13 @@ function yOpponent(k,n){
 function yMatches(kind){
  const s=ySide(kind);if(!s||!G.jr)return[];
  const k=s.k,L=G.jrl?.season===G.season?G.jrl.leagues[k]:(jrlBuild(),G.jrl.leagues[k]),log=yLog(kind),list=[];
- const total=jrlBaskets(k)?2*JRL_TOURS.length:jrlRounds(k);
- for(let r=0;r<total;r++){
-  // the B juniors play the day after the U19 team and the C juniors the day before, so both can be watched
-  const done=log.find(m=>m.k===r),date=jrlDate(k,jrlBaskets(k)?r>>1:r)+(kind==='yb'?DAY:-DAY),time=r&1&&jrlBaskets(k)?'14:00':'10:00';
-  let home,opp;
+ for(let r=0;r<2*jrlDays(k);r++){
+  // both sides play the day after the U19 team, so that they can be watched too
+  const done=log.find(m=>m.k===r),round=jrlBaskets(k)?r>>1:r,date=jrlDate(k,round)+DAY,time=jrlClock(k,r,s.n);
+  let home,opp,host;
   if(done)({home,opp}=done);
-  else{const pair=yPair(kind,r);if(!pair)continue;home=pair[0]===s.n;opp=yOpponent(k,home?pair[1]:pair[0]);}
-  const round=jrlBaskets(k)?r>>1:r;
-  list.push({k:r,date,time,home,opp,label:'R'+(r+1),done,played:!!done||round<L.round});
+  else{const m=jrlMatch(k,r,s.n);if(!m)continue;home=m.home;opp=yOpponent(k,m.opp);if(!home&&m.host!==m.opp)host=yOpponent(k,m.host);}
+  list.push({k:r,date,time,home,opp,...(host===undefined?{}:{host}),label:'R'+(r+1),done,played:!!done||round<L.round});
  }
  return list;
 }
@@ -66,11 +54,13 @@ function yEnter(k,n,other,r,x,y,ot){
   if(jrlBaskets(k)){const day=(L.day=L.day||{})[i]=L.day[i]||[0,0];day[0]+=pts;day[1]+=f-g;}
  }
 }
-function yRecord(kind,m,{x,y,ot}){
+function yRecord(kind,m,{x,y,ot,st}){
  const s=ySide(kind),log=yLog(kind);if(log.some(q=>q.k===m.k))return;
  const pair=yPair(kind,m.k);if(!pair)return;
  yEnter(s.k,s.n,pair[0]===s.n?pair[1]:pair[0],m.k,x,y,ot);
- log.push({k:m.k,x,y,ot,home:m.home,opp:m.opp});
+ log.push({k:m.k,x,y,ot,home:m.home,opp:m.opp,st:st||tellJuniors(kind,m.opp,m.home,{x,y,ot})});sidePlayed(kind);
+ // the others in the baskets play along with you
+ if(jrlBaskets(s.k))jrlTourPlay(s.k,m.k&1?5:3);
 }
 // a match of a league round: one of yours that was not watched is played and noted here;
 // nothing comes back for one already in the table
@@ -80,7 +70,8 @@ function jrlPlay(k,a,b,order=0){
  const s=ySide(kind),L=G.jrl.leagues[k],r=jrlBaskets(k)?2*L.round+order:L.round,log=yLog(kind);
  if(log.some(q=>q.k===r))return null;
  const got=jrlGame(k,a,b),home=a===s.n,[x,y,ot]=got;
- log.push({k:r,x:home?x:y,y:home?y:x,ot,home,opp:yOpponent(k,home?b:a)});
+ const res={x:home?x:y,y:home?y:x,ot},opp=yOpponent(k,home?b:a);
+ log.push({k:r,...res,home,opp,st:tellJuniors(kind,opp,home,res)});sidePlayed(kind);
  return got;
 }
 // the other team in one of your matches, as strong as its real results say

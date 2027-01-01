@@ -24,7 +24,7 @@ function offers(){
  const free=G.market.map(p=>({p,type:'free',club:null,price:value(p)}));
  const listed=(G.listed||[]).flatMap(l=>{
   const c=G.clubs[l.club],p=myResIds().includes(l.club)?null:c.players.find(q=>q.id===l.id);
-  return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.lent?LOAN_ONLY_PRICE:l.scouted?1.5:1.15)/10)*10}]:[];
+  return p?[{p,type:l.loan?'loan':'sale',club:l.club,price:Math.round(value(p)*(l.loan?.2:l.lent?LOAN_ONLY_PRICE:l.scouted?1.5:1.15)/10)*10,asked:!!(l.asked||l.scouted)}]:[];
  });
  return[...free,...listed];
 }
@@ -32,9 +32,19 @@ const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0)+sentDownWages();
 const loans=()=>G.squad.filter(p=>p.loan).length;
 // a man playing two or more leagues above you will not come down
 const tooHigh=club=>club>0&&divOf(G.clubs[club].div).tier<=myDiv().tier-2;
+// Some men want to stay where they are, whatever their club has planned: they believe in a future there.
+// It is the same all season and is thought over again every summer. Young ones and old hands more often.
+const wantsToStay=p=>!p.loan&&nameHash('stay|'+p.name+'|'+p.id+'|'+G.season)%100<(p.age<=21?18:p.age>=31?22:12);
+const STAY_WHY='He does not want to leave: he hopes for a future at his club.';
+// everyone else at the other clubs: nobody has put them up, but you may ask
+function unlisted(){
+ const known=new Set((G.listed||[]).map(l=>l.id)),mine=myResIds();
+ return G.clubs.flatMap((c,i)=>i&&!c.gone&&c.div!=='REG'&&!mine.includes(i)?(c.players||[]).filter(p=>!known.has(p.id)&&!p.pre).map(p=>({p,type:'other',club:i,price:value(p)*1.5})):[]);
+}
 // why talks cannot start; money is checked when you make an offer
 function blocked(o){
  if(tooHigh(o.club))return'Not interested';
+ if(o.club!==null&&wantsToStay(o.p)&&!bidFor(o.p.id))return'Wants to stay';
  // a player out on loan does not take up a place
  if(G.squad.length>=MAX)return'Squad full';
  if(o.type==='loan'&&loans()>=MAX_LOANS)return'Loan limit';
@@ -126,20 +136,20 @@ function trHead(key,text,title){
 const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 function transferResults(){
  const words=plain(mf.q).split(/\s+/).filter(Boolean);
- const found=(mf.type==='pre'?preTargets():offers()).filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
+ const found=(mf.type==='pre'?preTargets():[...offers().map(o=>o.asked?{...o,type:'other'}:o),...(mf.type==='all'||mf.type==='other'?unlisted():[])]).filter(o=>(mf.league==='all'||(o.club===null?mf.league==='free':String(divOf(G.clubs[o.club].div).tier)===mf.league))
   &&(mf.type==='all'||o.type===mf.type)&&(mf.pos==='all'||o.p.pos===mf.pos)
   &&words.every(w=>plain(o.p.name+' '+(o.club===null?'free agent':G.clubs[o.club].name)).includes(w))
   &&(mf.minAge===''||o.p.age>=+mf.minAge)&&(mf.maxAge===''||o.p.age<=+mf.maxAge)&&(mf.maxWage===''||eurValue(offerWage(o))<=+mf.maxWage))
-  .sort((a,b)=>(TR_SORTS[trSort.key].of(a)-TR_SORTS[trSort.key].of(b))*trSort.dir||rating(b.p)-rating(a.p));
- const TYPE={free:'Free agent',sale:'For sale',loan:'For loan',pre:'Contract ending'};
+  .map(o=>[TR_SORTS[trSort.key].of(o)*trSort.dir,rating(o.p),o]).sort((a,b)=>a[0]-b[0]||b[1]-a[1]).map(x=>x[2]);
+ const TYPE={free:'Free agent',sale:'For sale',loan:'For loan',pre:'Contract ending',other:'Not listed'};
  const early=mf.type==='pre'&&!preOpen()?'<div class="card"><b>From 1 March you can talk to players whose contracts end this season.</b></div>':'';
  return`${early}<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
  ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
- <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}${trHead('age','Age','Age')}<th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name} <small>${TYPE[o.type]}</small>`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
+ <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}${trHead('age','Age','Age')}<th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`<button class="name" data-team="${o.club}" title="Open the team page">${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name}</button> <small>${TYPE[o.type]}</small>${wantsToStay(o.p)?` <small class="stays" title="${STAY_WHY}">Wants to stay</small>`:''}`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const number=(key,label)=>`<label>${label}<input type="number" min="0" data-mf="${key}" value="${mf[key]}" inputmode="numeric"></label>`;
- return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize'],['5','Regional League'],['6','District league']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents'],['pre','Contract ending']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
+ return bidsCard(false)+`<div class="card"><div class="filters"><label class="search">Search<input type="search" data-search="1" value="${mf.q.replace(/"/g,'&quot;')}" placeholder="Player or club" autocomplete="off"></label>${select('league','League',[['all','All'],['free','Free agents'],['1','Superliga'],['2','1. liga'],['3','Národní liga'],['4','Divize'],['5','Regional League'],['6','District league']])}${select('type','Offer',[['all','All'],['sale','For sale'],['loan','For loan'],['free','Free agents'],['other','Not listed'],['pre','Contract ending']])}${select('pos','Position',[['all','All'],...['GK',...POS].map(x=>[x,POSNAME[x]])])}${number('minAge','Min age')}${number('maxAge','Max age')}${number('maxWage','Max wage '+curSign())}<button data-mfclear="1">Clear</button></div></div>
  <div id="trResults">${transferResults()}</div>`;
 }

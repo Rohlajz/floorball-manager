@@ -194,5 +194,5 @@ function namesCard(){
  <div class="filters"><label>Excel file<input type="file" id="namesFile" accept=".xlsx"></label><button class="go" data-namesup="1">Upload names</button></div>${uploadNote?`<p><b>${uploadNote}</b></p>`:''}</div>`;
 }
 function settingsPage(){
- return editorCard()+namesCard()+kitCard()+logoCard();
+ return`<div class="card"><h2>Language, currency and match resolution</h2><button class="go" data-gear="1">Change</button></div>`+editorCard()+namesCard()+kitCard()+logoCard();
 }

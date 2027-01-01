@@ -12,7 +12,11 @@ FBC Mohelnice|MSH Mlýnská Mohelnice;Aligators Klobouky|SH Blučina|100;Florbal
 MVIL Ostrava|Sportovní hala Krásné Pole;FbK Horní Suchá|SH Horní Suchá|100;Z.F.K. Petrovice|SH ZŠ a MŠ Petrovice u Karviné;FBC Spartak Bílovec|SH ZŠ Komenského Bílovec;Kayaku Florbal Vsetín|SH Na Lapači Vsetín;Warriors Nový Jičín|ABC Nový Jičín|130;FBC Šternberk|Medvěd Aréna Moravský Beroun;FBC AGA24 Český Těšín|SH Svojsíkova Český Těšín|242;FBC ORCA Krnov|SH ZŠ Krnov|200;1. FBK Sršni Rožnov|SH SŠIEŘ Rožnov p. R.|350;FBC Hranice|SC Naparia Hranice|500;FBC ZŠ Uničov|SH Gymnázium Uničov|250`;
 const REAL_HALLS=Object.fromEntries(HALL_LIST.split(/[;\n]/).map(x=>{const[club,hall,cap]=x.split('|');return[club,[hall,cap?+cap:0]];}));
 const realHall=name=>Object.prototype.hasOwnProperty.call(REAL_HALLS,name)?REAL_HALLS[name]:null;
-// a real club you lead starts with at least the places its real hall has
+// a career starts in the hall of the club's page: with the places it has there
+function startSeats(){
+ const n=hallPlaces(0);G.seats={standing:0,seated:n,base:n,steps:0};G.realSeats=2;G.fac.stadium=hallLevel();
+}
+// careers from before that: a real club has at least the places of its real hall
 function addRealSeats(){
  if(G.realSeats===2)return;G.realSeats=2;
  const c=G.clubs[0],h=!c.own&&realHall(c.name);
@@ -41,14 +45,13 @@ function hallName(i){
  const town=(TEAMS[c.name]||TEAMS[main]||c).town;
  return'Sports hall '+(town||main);
 }
-// your own hall is the one you build; the others grow with league and strength
-function clubCapacity(i){
- i=hallClub(i);
- if(!i)return capacity();
- const c=G.clubs[i],tier=divOf(c.div).tier;
- const h=realHall(c.name);if(h&&h[1])return h[1];
+// the places of a hall nobody has extended: as published, or else by league and strength
+function hallPlaces(i){
+ const c=G.clubs[hallClub(i)],tier=divOf(c.div).tier,h=realHall(c.name);if(h&&h[1])return h[1];
  return Math.round(HALL_SIZE[tier]*(1+((c.level||LEVEL[tier])-LEVEL[tier])/40)/10)*10;
 }
+// your own hall is the one you extend
+const clubCapacity=i=>!i||!hallClub(i)?capacity():hallPlaces(i);
 // average home crowd so far, or null before the first home game
 function clubCrowd(i){
  const c=G.clubs[i];

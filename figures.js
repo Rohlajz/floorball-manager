@@ -123,7 +123,7 @@ function hairPicture(hair){
 // on that the brow, eye sockets, cheekbones, nose, lips and chin. Everybody's is a little different.
 const FACE=[[-1,.1],[-.965,.5],[-.92,.74],[-.86,.865],[-.79,.905],[-.71,.89],[-.63,.865],[-.52,.895],[-.42,.9],[-.3,.905],[-.1,.925],[.05,.915],[.18,.955],[.35,.95],[.55,.86],[.75,.68],[.9,.45],[1,0]];
 function headPoint(u,v,w,o){
- const bump=(v,at,wide)=>Math.exp(-(((v-at)/wide)**2)),flat=Math.hypot(u,w),c=flat>1e-6?u/flat:1,s=flat>1e-6?w/flat:0,side=Math.abs(s),low=Math.max(0,-v);
+ const bump=(v,at,wide)=>Math.exp(-(((v-at)/wide)**2)),flat=hyp(u,w),c=flat>1e-6?u/flat:1,s=flat>1e-6?w/flat:0,side=Math.abs(s),low=Math.max(0,-v);
  let k=1;while(k<FACE.length-1&&FACE[k][0]<v)k++;
  const[a,p]=FACE[k-1],[b,q]=FACE[k],reach=p+(q-p)*(v-a)/(b-a);
  // flatter in front than a ball, with a corner at the jaw
@@ -164,7 +164,7 @@ function skull(r,o){
 function hairShell(r,thick,mess,drop,seed,shape){
  const geo=new THREE.SphereGeometry(r,seg(56,34),seg(44,26)),p=geo.attributes.position,grow=[],o=seed%97;
  for(let i=0;i<p.count;i++){
-  const u=p.getX(i)/r,v=p.getY(i)/r,w=p.getZ(i)/r,turn=Math.acos(Math.max(-1,Math.min(1,u/(Math.hypot(u,w)||1))))/Math.PI;
+  const u=p.getX(i)/r,v=p.getY(i)/r,w=p.getZ(i)/r,turn=Math.acos(Math.max(-1,Math.min(1,u/(hyp(u,w)||1))))/Math.PI;
   const h=hairline(turn)-drop*Math.max(0,Math.min(1,(turn-.3)*2.5));
   const lock=Math.sin(u*9+o)*Math.sin(w*11+o*2)+.7*Math.sin(v*13+u*8+o*3)*Math.sin(w*17-o)+.5*Math.sin(u*23+w*19+o);
   const full=thick+mess*(.5+.5*lock)*Math.max(.25,v+.35)+mess*1.3*Math.max(0,u-.05)*Math.max(0,v-.45)*2;
@@ -172,65 +172,138 @@ function hairShell(r,thick,mess,drop,seed,shape){
  }
  return shapeHead(geo,r,grow,shape);
 }
-// A goalkeeper's mask: a hard glossy shell with a raised panel over the forehead, a ledge above the
-// eyes, cheeks set back behind an edge and a long jutting chin, open in front of the face.
+// ---- a goalkeeper's mask ----
+// As floorball goalkeepers wear them: a hard painted shell over the forehead, the crown, the cheeks and a long
+// chin; in front of the face a cage of steel wire, fixed to the edge of the shell; and behind, where the shell is
+// open, a plate on straps that holds it to the head.
 // (u,v,w) is a direction from the middle of the head: forward, up and to the side.
+const maskEase=(v,a,b)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);},MASK_MID=[-.012,.04,0];
 function maskPoint(u,v,w,size=1){
- const ease=(v,a,b)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);},side=Math.abs(w),low=Math.max(0,-v),front=ease(u,-.1,.55);
- let x=.262*u,y=.292*v,z=.236*w,k=1;
- // the panel over the forehead widens towards the back; its edges are sharp
- k+=.05*(1-ease(side,.2+.12*(1-u),.27+.12*(1-u)))*ease(v,.36,.5);
- // the ledge above the eyes, and the hollow over it
- k+=.045*ease(v,.24,.32)*(1-ease(v,.36,.5))*ease(u,.1,.5);
- // the widest place is a rib that runs back from the corner of the eyes; under it the cheek is set in
- k+=.05*ease(v,-.1,.02)*(1-ease(v,.1,.3))*ease(side,.45,.7);k-=.045*(1-ease(v,-.2,-.1))*ease(side,.35,.6);
+ const side=Math.abs(w),low=Math.max(0,-v),front=maskEase(u,-.1,.55);
+ let x=.238*u,y=.24*v,z=.224*w,k=1;
+ // a ridge runs back over the crown from the middle of the forehead
+ k+=.028*(1-maskEase(side,.08,.2))*maskEase(v,.3,.6)*(1-.6*maskEase(-u,.5,.9));
+ // the brow: a ledge above the eyes
+ k+=.03*maskEase(v,.2,.3)*(1-maskEase(v,.32,.48))*maskEase(u,.1,.5);
+ // a rib runs back from the corner of the eyes; under it the cheek is flat and set in
+ k+=.03*maskEase(v,-.12,0)*(1-maskEase(v,.06,.24))*maskEase(side,.5,.75);k-=.028*(1-maskEase(v,-.22,-.1))*maskEase(side,.4,.65);
  x*=k;y*=k;z*=k;
- // the chin reaches forward and down and keeps its width; behind, the shell ends above the neck
- x+=.1*Math.pow(low,1.3)*front;y-=.15*Math.pow(low,1.6)*front;z*=1+(.38*ease(low,.55,.95)-.1*low)*front;
- y*=1-.36*ease(low,.05,.65)*(1-front);
- return v3(x*size-.012,y*size+.045,z*size);
+ // the chin reaches forward and down, and is narrower than the cheeks
+ x+=.08*Math.pow(low,1.3)*front;y-=.1*Math.pow(low,1.6)*front;z*=1-.12*low*front;
+ return v3(x*size+MASK_MID[0],y*size+MASK_MID[1],z*size);
 }
-function maskShell(size){
- const rings=seg(30,16),round=seg(72,40),pos=[],index=[];
- for(let i=0;i<=rings;i++)for(let j=0;j<=round;j++){
-  // the opening: straight along the top, a deep bow below
-  const f=j/round*Math.PI*2,up=Math.cos(f),out=Math.sin(f),n=up>0?4:2.3,from=(Math.abs(up/(up>0?.37:.74))**n+Math.abs(out/.93)**n)**(-1/n),a=from+(Math.PI-from)*Math.pow(i/rings,1.25);
-  pos.push(...maskPoint(Math.cos(a),Math.sin(a)*up,Math.sin(a)*out,size).toArray());
-  if(i&&j){const p=i*(round+1)+j,q=p-round-1;index.push(q-1,p-1,q,q,p-1,p);}
+// The opening for the face: how far from straight ahead its edge is, at each angle round it (0 is the top).
+function maskOpening(f){const up=Math.cos(f),out=Math.sin(f),n=up>0?4:2.5;return Math.pow(Math.pow(Math.abs(up/(up>0?.42:.78)),n)+Math.pow(Math.abs(out/.92),n),-1/n);}
+// How far round the shell goes: far back over the crown, to behind the ears at the sides, a short way under the jaw
+function maskReach(f){const up=Math.cos(f);return 2.04+.42*Math.pow(Math.max(0,up),1.5)-.66*Math.pow(Math.max(0,-up),1.2);}
+const maskDir=(a,f)=>[Math.cos(a),Math.sin(a)*Math.cos(f),Math.sin(a)*Math.sin(f)];
+// The paint is one round picture, seen from above: the crown in the middle, the rim of the mask half way out.
+const maskUV=p=>{const x=p.x-MASK_MID[0],y=p.y-MASK_MID[1],l=Math.hypot(x,y,p.z)||1,t=Math.acos(Math.max(-1,Math.min(1,y/l)))/Math.PI*.5,az=Math.atan2(p.z,x);return[.5+t*Math.cos(az),.5+t*Math.sin(az)];};
+// kind: a stripe over the crown, a flash on each side, a coloured crown, or a frame round the face
+function maskPicture(base,accent,second,kind){
+ const key=['mask',base,accent,second,kind].join();
+ if(!PAINTED.has(key)){
+  const N=seg(384,256),c=canvas(N,N,g=>{
+   const img=g.createImageData(N,N),px=img.data,inks=[base,accent,second,'#15181d'].map(h=>{const c=new THREE.Color(h);return[c.r*255,c.g*255,c.b*255];});
+   const vents=[[.5,.74,.43],[.2,.84,.5],[-.12,.86,.5]];
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const dx=(x+.5)/N*2-1,dy=1-(y+.5)/N*2,th=Math.min(1,Math.hypot(dx,dy))*Math.PI,az=Math.atan2(dy,dx),v=Math.cos(th),u=Math.sin(th)*Math.cos(az),w=Math.sin(th)*Math.sin(az),side=Math.abs(w);
+    let k=0;
+    if(kind===0){
+     if(v>.12&&side<.1)k=1;else if(v>.12&&side<.135)k=2;
+    }else if(kind===1){
+     // a flash: narrow by the cheek, wider towards the back
+     const back=.58-u,top=-.04+.52*back,bottom=-.04-.36*back;
+     if(side>.36&&back>0&&v<top&&v>bottom)k=1;else if(side>.36&&back>0&&v<top+.07&&v>top+.025)k=2;
+    }else if(kind===2){
+     const edge=.47+.07*Math.cos(6*az);
+     if(v>edge)k=1;else if(v>edge-.07&&v<edge-.03)k=2;
+     if(v<-.55&&u>.15)k=1;
+    }else{
+     // round the opening for the face
+     const past=Math.acos(Math.max(-1,Math.min(1,u)))-maskOpening(Math.atan2(w,v));
+     if(past<.2)k=1;else if(past<.25)k=2;
+    }
+    // the plate behind carries a small stripe of its own
+    if(u<-.78&&side<.09&&Math.abs(v)<.32)k=kind===3?2:1;
+    // air holes on top
+    for(const[a,b,e]of vents)if(Math.hypot((u-a)*.8,v-b,(side-e)*1.5)<.042)k=3;
+    const o=(y*N+x)*4,ink=inks[k];px[o]=ink[0];px[o+1]=ink[1];px[o+2]=ink[2];px[o+3]=255;
+   }
+   g.putImageData(img,0,0);
+  });
+  const map=new THREE.CanvasTexture(c);map.anisotropy=4;PAINTED.set(key,map);
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));geo.setIndex(index);geo.computeVertexNormals();return geo;
+ return PAINTED.get(key);
+}
+// the shell, and behind the head the plate: an upright oval. "round" and "rings" are how finely it is made
+function maskShell(size,rings,round){
+ const pos=[],uv=[],index=[],mid=v3(...MASK_MID),put=p=>{pos.push(p.x,p.y,p.z);uv.push(...maskUV(p));};
+ for(let i=0;i<=rings;i++)for(let j=0;j<=round;j++){
+  const f=j/round*Math.PI*2,t=i/rings,from=maskOpening(f),p=maskPoint(...maskDir(from+(maskReach(f)-from)*Math.pow(t,1.15),f),size);
+  // a lip round the opening
+  put(p.sub(mid).multiplyScalar(1+.035*Math.exp(-Math.pow(t/.07,2))).add(mid));
+  if(i&&j){const q=i*(round+1)+j,o=q-round-1;index.push(o-1,q-1,o,o,q-1,q);}
+ }
+ const first=pos.length/3,n=Math.max(2,rings>>2),m=round>>1,B=v3(-1,.06,0).normalize(),U2=v3(.06,1,0).normalize(),S=v3(0,0,1);
+ put(maskPoint(B.x,B.y,B.z,size*.985));
+ for(let i=1;i<=n;i++)for(let j=0;j<=m;j++){
+  const phi=j/m*Math.PI*2,alpha=i/n/Math.hypot(Math.cos(phi)/.56,Math.sin(phi)/.47),d=B.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(U2,Math.sin(alpha)*Math.cos(phi)).addScaledVector(S,Math.sin(alpha)*Math.sin(phi));
+  put(maskPoint(d.x,d.y,d.z,size*.985));
+  if(j){const q=first+1+(i-1)*(m+1)+j;if(i===1)index.push(first,q-1,q);else{const o=q-m-1;index.push(o-1,q-1,o,o,q-1,q);}}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();return geo;
 }
 function mask(g,o){
- const pick=o.seed||11,gloss=(color,shine=70)=>new THREE.MeshPhongMaterial({color,specular:0x9a9a9a,shininess:shine,side:THREE.DoubleSide});
- const dark=soft(0x14171c,.8),steel=[0xc9d0d9,0x20242b,0xc9d0d9,0xf4f6f8][(pick>>>4)%4];dark.side=THREE.DoubleSide;
- add(g,maskShell(1),gloss(o.helmet.color),0,0,0);add(g,maskShell(.95),dark,0,0,0);
- // the cage bulges in front of the opening
- const at=(y,z)=>v3(-.012+.335*Math.sqrt(Math.max(.04,1-((y+.01)/.37)**2-(z/.262)**2)),y,z),wires=[];
- const bar=(points,closed=false,r=.0052)=>wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([y,z])=>at(y,z)),closed,'catmullrom',.5),closed?seg(40,24):seg(12,7),r,seg(5,3),closed));
- const oval=(y,ry,rz,n=14)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[y+Math.cos(a)*ry,Math.sin(a)*rz];});
- const half=[[.158,.06],[.158,.13],[.15,.19],[.105,.212],[.03,.21],[-.05,.188],[-.12,.148],[-.17,.09]];
- bar([[.158,0],...half,[-.188,0],...half.map(([y,z])=>[y,-z]).reverse()],true,.0072);
- // the large eye and the small one under it, crossing each other
- bar(oval(.05,.088,.142),true);bar([[-.183,.105],[-.12,.118],[-.06,.095],[-.034,.045],[-.03,0],[-.034,-.045],[-.06,-.095],[-.12,-.118],[-.183,-.105]]);
- for(const s of[-1,1]){
-  bar([[.158,s*.011],[-.01,s*.011],[-.188,s*.011]]);
-  bar([[.158,s*.075],[.12,s*.1]]);bar([[.156,s*.15],[.1,s*.128]]);
-  bar([[.13,s*.205],[.06,s*.172],[-.03,s*.15],[-.11,s*.152]]);bar([[.03,s*.21],[-.01,s*.17],[-.045,s*.1]]);
-  const clip=at(-.186,s*.055);for(const[dx,r]of[[-.012,.011],[-.026,.013]]){const m=new THREE.SphereGeometry(r,seg(8,5),seg(6,4));m.translate(clip.x+dx,clip.y-.012,clip.z);wires.push(m);}
+ const pick=o.seed||11,mid=v3(...MASK_MID),dark=soft(0x14171c,.8);dark.side=THREE.DoubleSide;
+ // its colours: the shell's own, the goalkeeper's shirt (or red or black, where the two are too much alike), and a line between them
+ const shade=c=>'#'+c.getHexString(),light=c=>c.r*.3+c.g*.59+c.b*.11,base=o.helmet.color,shirt=(o.sleeve||o.helmet).color;
+ const far=Math.abs(base.r-shirt.r)+Math.abs(base.g-shirt.g)+Math.abs(base.b-shirt.b)>.6,accent=far?shade(shirt):light(base)>.5?['#e8402f','#1f55c0','#1b1e24'][pick%3]:['#e8402f','#f2c21c','#f4f6f8'][pick%3];
+ const paint=new THREE.MeshPhongMaterial({color:0xffffff,map:maskPicture(shade(base),accent,light(base)>.5?'#1b1e24':'#f4f6f8',(pick>>>2)%4),specular:0x8a8a8a,shininess:60,side:THREE.DoubleSide});
+ add(g,maskShell(1,seg(22,12),seg(64,36)),paint,0,0,0);
+ // what is seen in the gaps behind: a close cap, and inside the shell its dark lining
+ add(g,maskShell(.955,seg(8,5),seg(32,20)),dark,0,0,0);
+ // (the back half of a ball: it must not come through his face)
+ add(g,new THREE.SphereGeometry(.212,seg(16,10),seg(12,8),-Math.PI/2,Math.PI),o.hair||dark,-.006,.04,0);
+ // ---- the cage: its wires are drawn on a round sheet (s across, t up) whose rim is the edge of the opening;
+ // the sheet bulges out in front of the face ----
+ const sheet=(s,t)=>{const r=Math.min(1,Math.hypot(s,t)),f=Math.atan2(s,t),p=maskPoint(...maskDir(r*maskOpening(f),f));return p.sub(mid).multiplyScalar(1.02+.2*(1-r*r)).add(mid);};
+ const wires=[],wire=(points,closed=false,r=.0046)=>wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([s,t])=>sheet(s,t)),closed,'catmullrom',.5),closed?seg(48,28):Math.max(4,Math.round(points.length*seg(3,2))),r,seg(5,3),closed));
+ // from one side of the sheet to the other, at the height t(s)
+ const across=(t,from=-1,to=1,n=9)=>Array.from({length:n},(_,i)=>{const s=from+(to-from)*i/(n-1),y=typeof t==='function'?t(s):t;return[s*Math.sqrt(Math.max(0,1-y*y))*(from===-1&&to===1?1:1),y];}),
+  down=(s,from,to,n=7)=>Array.from({length:n},(_,i)=>{const t=from+(to-from)*i/(n-1);return[s,t];}),inside=list=>list.filter(([s,t])=>s*s+t*t<=1.0001);
+ wire(Array.from({length:28},(_,i)=>[Math.sin(i/28*Math.PI*2),Math.cos(i/28*Math.PI*2)]),true,.0064);
+ const steel=[0xc9d0d9,0x20242b,0xf4f6f8,0xc9d0d9][(pick>>>4)%4];
+ if((pick>>>6)%2){
+  // straight wires: a grid
+  for(const t of[.64,.32,0,-.32,-.64])wire(across(t));
+  for(const s of[-.05,.05])wire(down(s,-.998,.998,9));
+  for(const s of[-.5,.5])wire(down(s,-.86,.86,7));
+ }else{
+  // two large eyes: one wire over the brow, and under each eye one that runs up and outwards from the nose
+  wire(across(s=>.6-.1*s*s));
+  for(const s of[-.05,.05])wire(down(s,-.998,.998,9));
+  for(const e of[-1,1]){
+   wire([[e*.05,-.1],[e*.3,-.09],[e*.58,-.02],[e*.82,.1],[e*.975,.22]]);
+   wire([[e*.05,-.4],[e*.35,-.4],[e*.65,-.36],[e*.915,-.4]]);wire([[e*.05,-.7],[e*.38,-.7],[e*.7,-.71]]);
+   wire(down(e*.42,-.905,-.09,6));wire(down(e*.4,.585,.915,3));wire(down(e*.72,-.69,.04,5));
+  }
  }
- add(g,joined(wires),gloss(steel,120),0,0,0);
- // each of these lies flat on the shell: straps, long slots over the forehead, three slots in the jaw
- const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),flat=(geo,u,v,w,mat=dark,turn=0)=>{
-  const n=v3(u,v,w).normalize(),p=maskPoint(n.x,n.y,n.z),e=.03,q=maskPoint(...n.clone().add(v3(0,e,0)).normalize().toArray()),r=maskPoint(...v3(n.x*Math.cos(e)-n.z*Math.sin(e),n.y,n.x*Math.sin(e)+n.z*Math.cos(e)).toArray());
-  const up=q.sub(p).normalize(),out=r.sub(p).normalize().cross(up).normalize();if(out.dot(n)<0)out.negate();
-  const m=add(g,geo,mat,p.x,p.y,p.z);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(out),up,out));m.rotateZ(turn);return m;};
- const plate=soft(steel,.4);
- for(const s of[-1,1]){
-  for(const v of[.3,-.33]){for(const u of[-.2,-.42,-.68])flat(box(.062,.04,.012),u,v,s*Math.sqrt(1-Math.min(.9,u*u+v*v)));flat(box(.02,.05,.018),-.08,v,s,plate);}
-  for(const[u,v,w]of[[.62,.66,.5],[.3,.78,.56],[-.05,.8,.6]])flat(new THREE.SphereGeometry(.02,seg(10,6),4),u,v,s*w,dark,.5*s).scale.set(.6,1.25,.16);
-  for(let i=0;i<3;i++)flat(box(.014,.036,.008),.5-i*.16,-.62+i*.04,s*(.52+i*.1),dark,s*.45);
- }
+ // where it is screwed to the shell: two clips on the forehead, one at each cheek and two on the chin
+ for(const[s,t]of[[-.32,.96],[.32,.96],[-.99,-.12],[.99,-.12],[-.3,-.955],[.3,-.955]]){const p=sheet(s,t),m=new THREE.SphereGeometry(.0135,seg(8,5),seg(6,4));m.translate(p.x,p.y,p.z);wires.push(m);}
+ add(g,joined(wires),new THREE.MeshPhongMaterial({color:steel,specular:0x9a9a9a,shininess:110}),0,0,0);
+ // the cup his chin rests in
+ ball3(g,.06,dark,v3(.128,-.19,0),.8,.55,1.25);
+ // ---- the straps: flat bands lying on the head, from the shell to the plate ----
+ const strap=(dirs,width=.03)=>{
+  const P=dirs.map(d=>maskPoint(d.x,d.y,d.z,.995)),pos=[],index=[];
+  P.forEach((p,i)=>{const along=P[Math.min(P.length-1,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize(),out=p.clone().sub(mid).normalize(),side=out.cross(along).normalize().multiplyScalar(width/2);
+   pos.push(p.x+side.x,p.y+side.y,p.z+side.z,p.x-side.x,p.y-side.y,p.z-side.z);if(i){const q=i*2;index.push(q-2,q-1,q,q,q-1,q+1);}});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));geo.setIndex(index);geo.computeVertexNormals();add(g,geo,dark,0,0,0);
+ };
+ const round=(az,el)=>v3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)),band=(a,b,n=5)=>Array.from({length:n},(_,i)=>round(a[0]+(b[0]-a[0])*i/(n-1),a[1]+(b[1]-a[1])*i/(n-1)));
+ for(const e of[-1,1]){strap(band([e*1.95,.34],[e*2.72,.2]));strap(band([e*1.95,-.3],[e*2.74,-.2]));}
+ strap(band([Math.PI,.82],[Math.PI,.46],4).map(d=>v3(d.x,d.y,0).normalize()));
 }
 const skinOf=seed=>SKINS[seed===undefined?2:seed%SKINS.length],hairOf=seed=>HAIRS[(seed>>>3||0)%(skinOf(seed)<0xd00000?2:HAIRS.length)];
 // the faces of earlier matches make room, the oldest first
@@ -344,104 +417,14 @@ function shoe(parent,at,mat,sole){
  ball3(parent,.092,sole||soft(0xd7dce4,.6),v3(at.x+.085,at.y-.066,at.z),2.05,.26,1.06);
  for(const s of[-1,1])limb(parent,v3(at.x+.02,at.y-.02,at.z+s*.099),v3(at.x+.2,at.y+.012,at.z+s*.08),.012,.008,soft(0xf4f6f8,.5));
 }
-// Sticks. A design is one picture: the blade in the upper half, a frame filled with a net of ribs,
-// and below it the shaft unrolled, from the blade on the left to the end of the grip on the right.
-// Every player keeps the design that his name gives him.
-const BLADES=['#f4f6f8','#ff7a2b','#7be03a','#35c3dc','#1f252e','#f22fc4','#e7ff3a','#ffb35c','#f4f6f8','#e8402f'],
- ACCENTS=['#e8264f','#35c3dc','#7be03a','#f22fc4','#ff7a2b','#e7ff3a','#4f7dff'],GRIPS=['#f4f6f8','#23272e','#f4f6f8','#23272e','#8f969f','#f4f6f8','#2a6fd0','#e8467c'];
-let bladeLook=0;
-function stickPicture(look){
- const n=look%40,key='stick'+n;
- if(PAINTED.has(key))return PAINTED.get(key);
- const colour=BLADES[n%BLADES.length],accent=ACCENTS[(n*3+(n>>3))%ACCENTS.length],grip=GRIPS[(n*5+(n>>2))%GRIPS.length],k=seg(1,.5),rnd=dice(n*97+5);
- const c=canvas(1024*k,512*k,g=>{
-  g.scale(k,k);g.lineCap='round';g.lineJoin='round';g.strokeStyle=g.fillStyle=colour;
-  const line=(w,...p)=>{g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();};
-  // Ribs with a lit edge and a shaded one. Strong ones fan out from the heel to the tip, thinner ones
-  // cross them at a slant, and the holes grow towards the middle.
-  const shade=mix(colour,'#000000',colour==='#1f252e'?.45:.38),shine=mix(colour,'#ffffff',.35);
-  const curve=(w,pts)=>{for(const[dy,c,part]of[[2,shade,1],[-1,colour,.8],[-3,shine,.22]]){g.strokeStyle=c;g.lineWidth=w*part;g.beginPath();g.moveTo(pts[0],pts[1]+dy);g.quadraticCurveTo(pts[2],pts[3]+dy,pts[4],pts[5]+dy);g.stroke();}};
-  const across=n%3===0?[[250,40],[350,64],[455,70],[560,74],[665,66],[765,56],[860,40]]:[[240,-50],[335,-58],[430,-64],[530,-64],[635,-58],[740,-48],[845,-34]];
-  for(const[x,lean]of across)curve(15,[x,8,x+lean*.8,120,x+lean,248]);
-  if(n%2)for(const[x,lean]of[[300,190],[520,-170],[740,170]])curve(13,[x,8,x+lean*.5,128,x+lean,248]);
-  curve(20,[130,86,560,70,1016,96]);curve(20,[120,166,560,182,1016,158]);
-  // the solid heel, thinner towards the net, with a row of round holes
-  g.fillStyle=colour;g.beginPath();g.moveTo(0,0);g.lineTo(235,0);g.quadraticCurveTo(150,60,168,128);g.quadraticCurveTo(150,200,215,256);g.lineTo(0,256);g.fill();
-  curve(7,[40,10,84,128,60,250]);
-  g.globalCompositeOperation='destination-out';
-  for(const[x,y,r]of[[150,40,15],[128,92,17],[122,150,17],[140,208,15]]){g.beginPath();g.ellipse(x,y,r*1.25,r,0,0,7);g.fill();}
-  g.globalCompositeOperation='source-over';
-  // the rim, heaviest along the floor
-  g.fillStyle=colour;g.fillRect(150,0,874,21);g.fillRect(975,0,49,256);g.fillRect(130,218,894,38);
-  g.fillStyle=shade;g.fillRect(170,19,810,4);g.fillStyle=shine;g.fillRect(170,217,810,4);
-  // some blades have an edge in a second colour
-  if(n%4===1){g.fillStyle=accent;g.fillRect(180,232,844,24);g.fillRect(1000,120,24,136);}
-  g.fillStyle=colour;g.fillRect(0,100,24,60);
-  // the shaft: dark, faintly woven, with rings and arrows in the second colour
-  g.fillStyle=n%5===3?colour:'#14171c';g.fillRect(0,262,1024,250);
-  g.globalAlpha=.1;g.fillStyle='#ffffff';for(let x=0;x<700;x+=12)for(let y=262;y<512;y+=24)g.fillRect(x+(y%48?6:0),y,6,12);g.globalAlpha=1;
-  const second=accent===colour?'#f4f6f8':accent;
-  const arrows=(x,m,col)=>{g.strokeStyle=col;for(let i=0;i<m;i++)for(const y of[262,387])line(9,x+i*24,y+6,x+i*24+34,y+62,x+i*24,y+118);};
-  arrows(70,3,second);arrows(330,2,n%3?'#f4f6f8':colour);arrows(560,3,second);
-  g.fillStyle=second;for(const x of[40,250,500])g.fillRect(x,262,6,250);
-  g.fillStyle='#f4f6f8';for(const y of[318,443])g.fillRect(170,y,66,7),g.fillRect(400,y,84,9);
-  // the grip: a band wound round and round
-  g.fillStyle=grip;g.fillRect(672,262,352,250);g.fillStyle='#0b0d10';g.fillRect(664,262,10,250);
-  for(let x=640;x<1040;x+=26){g.strokeStyle='#000000';g.globalAlpha=.3;line(5,x,262,x+26,512);g.strokeStyle='#ffffff';g.globalAlpha=.22;line(4,x+6,262,x+32,512);}
-  g.globalAlpha=1;
- });
- const map=new THREE.CanvasTexture(c);map.anisotropy=4;PAINTED.set(key,map);return map;
-}
-// seen from the side a blade is bent like a banana: round at the heel, flat on the floor, its tip in the air
-function bladeShape(side){
- const n=seg(26,15),m=4,pos=[],uv=[],index=[],
-  // steps get shorter towards the round tip
-  along=i=>1-(1-i/n)**1.6,
-  mid=u=>.094+.17*Math.max(0,(u-.16)/.84)**2,
-  half=u=>(.08-.006*u)*(u>.78?Math.sqrt(Math.max(0,1-((u-.78)/.22)**2.6)):1)*(u<.16?1-1.6*(.16-u):1),
-  low=u=>mid(u)-half(u),high=u=>mid(u)+half(u)+.012*(1-u),
-  bend=(u,w)=>-side*(.17*u*u-.026*(1-(2*w-1)**2)*Math.min(1,u*3)*(1-u*u));
- const put=(u,w,z,s,t)=>{pos.push(u*.5-.02,low(u)+(high(u)-low(u))*w,bend(u,w)+z);uv.push(s,t);return pos.length/3-1;};
- for(const z of[-.012,.012]){
-  const first=pos.length/3;
-  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++)put(along(i),j/m,z,.004+along(i)*.992,.504+j/m*.492);
-  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=first+i*(m+1)+j,b=a+m+1;z<0?index.push(a,a+1,b,b,a+1,b+1):index.push(a,b,a+1,b,b+1,a+1);}
- }
- // the edge all the way round, in the plain colour of the heel
- const edge=[];for(let i=0;i<=n;i++)edge.push([along(i),0]);for(let j=1;j<=m;j++)edge.push([1,j/m]);for(let i=n-1;i>=0;i--)edge.push([along(i),1]);edge.push([0,0]);
- for(let i=1;i<edge.length;i++){const[p,q]=[edge[i-1],edge[i]],a=put(...p,-.012,.02,.8),b=put(...q,-.012,.02,.8),c=put(...p,.012,.02,.8),d=put(...q,.012,.02,.8);index.push(a,b,c,b,d,c);}
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();return geo;
-}
-// a stick from the grip to the blade
-function stickAt(parent,top,blade,side){
- const mat=soft(0xffffff,.45,stickPicture(bladeLook));mat.alphaTest=.4;mat.side=THREE.DoubleSide;
- const d=top.clone().sub(blade),len=d.length(),dir=d.normalize();
- // the shaft and its thicker grip, "from" and "to" being shares of the length
- const tube=(from,to,ra,rb)=>{
-  const geo=new THREE.CylinderGeometry(rb,ra,len*(to-from),seg(9,6),1,true),uv=geo.attributes.uv,at=blade.clone().addScaledVector(dir,len*(from+to)/2);
-  for(let i=0;i<uv.count;i++)uv.setXY(i,from+uv.getY(i)*(to-from),.004+uv.getX(i)*.48);
-  add(parent,geo,mat,at.x,at.y,at.z).quaternion.setFromUnitVectors(UP,dir);
- };
- tube(0,.66,.021,.021);tube(.655,1,.025,.027);
- limb(parent,top.clone().addScaledVector(dir,-.01),top.clone().addScaledVector(dir,.022),.032,.03,soft(0x14171c));
- // the socket that holds the shaft
- limb(parent,blade.clone().addScaledVector(dir,-.03),blade.clone().addScaledVector(dir,.085),.034,.025,soft(+('0x'+BLADES[bladeLook%40%BLADES.length].slice(1))));
- // the blade is hooked towards the forehand: to the left for a player with the right hand low
- // (side 1, blade on his right), to the right for one with the left hand low
- add(parent,bladeShape(side),mat,blade.x,blade.y>.5?blade.y-.09:0,blade.z);
-}
-// pose: 'stick', 'keeper', 'keeperup', 'keepersit', 'stand' or 'sit'
+// pose: 'stick', 'keeper' (see keeper.js), 'keepersit', 'stand' or 'sit'
 function human(o){
- const body=new THREE.Group(),upper=new THREE.Group(),swing=new THREE.Group(),legs=[],knees=[],kneel=o.pose==='keeper',keeper=kneel||o.pose==='keeperup'||o.pose==='keepersit',sit=o.pose==='sit'||o.pose==='keepersit';
+ const body=new THREE.Group(),upper=new THREE.Group(),legs=[],knees=[],keeper=o.pose==='keeper'||o.pose==='keepersit',sit=o.pose==='sit'||o.pose==='keepersit';
  const skinColour=skinOf(o.seed),hairColour=hairOf(o.seed);
- bladeLook=o.seed||0;
  o={skin:soft(skinColour,.62),hair:soft(hairColour,.9),skinColour,hairColour,style:o.seed===undefined?1:(o.seed>>>7)%8===0?0:1+(o.seed>>>7)%3,...o,keeper};
- const hip=kneel?.74:sit?.92:1.42,lean=kneel?-.12:sit?-.06:o.pose==='stick'?-.24:-.04;
+ if(o.pose==='keeper')return keeperRig(o);
+ const hip=sit?.92:1.42,lean=sit?-.06:o.pose==='stick'?-.42:-.04;
  upper.position.y=hip;upper.rotation.order='YXZ';upper.rotation.z=lean;body.add(upper);
- // the stick and arms hang from a joint at the shoulders, so that leaning does not push the blade into the floor
- const hold=new THREE.Group();hold.position.set(-Math.sin(lean)*.76,hip+Math.cos(lean)*.76,0);hold.rotation.order='ZXY';hold.userData.y=hold.position.y;body.add(hold);
- swing.position.copy(hold.position).negate();hold.add(swing);
  torso(upper,o.jersey,keeper?1.34:1);
  const collar=add(upper,new THREE.TorusGeometry(.1,.018,8,24),o.sleeve,spine(.895),.895,0);collar.rotation.x=Math.PI/2;collar.rotation.y=-.2;
  // the seat of the shorts carries on from the waist, flush with the shirt
@@ -450,16 +433,9 @@ function human(o){
  const neck=head(upper,v3(spine(1.11)-.025,1.11,0),o);
  // the neck bends back against the lean of the body, so that the eyes stay on the play
  neck.rotation.z=neck.userData.tilt=-lean*.6;
- // a kneeling goalkeeper's arms and legs turn at the joint, for the saves
+ // the referees' arms turn at the shoulder, for their signals
  const limbs={arms:[],legs:[]},joint=at=>{const g=new THREE.Group();g.position.copy(at);g.rotation.order='YXZ';body.add(g);return g;};
- if(kneel){
-  // on his knees, padded trousers, lower legs folded out behind
-  for(const s of[-1,1]){
-   const h=v3(0,hip,s*.2),g=joint(h),k=v3(.36,.2,s*.4).sub(h),a=v3(-.4,.14,s*.07).sub(h);
-   muscle(g,v3(0,0,0),k,[.2,.215,.19,.165],o.shorts);ball3(g,.185,o.pad,k);if(o.stripe)muscle(g,k.clone().multiplyScalar(.42),k.clone().multiplyScalar(.56),[.214,.208],o.stripe);muscle(g,k,a,[.15,.14,.115,.095],o.socks);shoe(g,a,o.shoes,o.sole);
-   limbs.legs.push(g);
-  }
- }else for(const s of[-1,1]){
+ for(const s of[-1,1]){
   const thigh=new THREE.Group();thigh.position.set(0,hip,s*(keeper?.17:.15));thigh.rotation.z=sit?1.5:.35;body.add(thigh);
   // a goalkeeper on his feet wears long padded trousers
   const flesh=keeper||o.long?o.shorts:o.skin;
@@ -479,76 +455,22 @@ function human(o){
  // where the shoulders sit once the body leans
  const shoulder=s=>v3(spine(.76)*.6-Math.sin(lean)*.76,hip+Math.cos(lean)*.76,s*(keeper?.45:.305));
  const bend=(from,to,out)=>from.clone().lerp(to,.5).add(out);
- let poses=null;
+ let rig=null;
  if(o.pose==='stick'){
-  const side=o.side,group=()=>{const g=new THREE.Group();swing.add(g);return g;};
-  poses={two:group(),reach:group(),guard:group()};
-  // the hand furthest from the blade holds the end of the stick
-  const grip=(g,top,blade,both)=>{
-   const along=blade.clone().sub(top);
-   for(const s of both?[-side,side]:[-side]){const to=top.clone().lerp(blade,s===side?.42:.05),from=shoulder(s);arm(g,from,bend(from,to,v3(-.14,-.06,s*.17)),to,o,along);}
-   stickAt(g,top,blade,side);
-   // where a carried ball lies against the blade
-   const spot=new THREE.Object3D();spot.position.set(blade.x+.18,0,blade.z-side*.075);g.add(spot);g.userData.spot=spot;
-  };
-  // the other arm, free for balance or to hold an opponent off
-  const free=(g,to,elbow)=>arm(g,shoulder(side),elbow,to,o);
-  grip(poses.two,v3(.42,1.5,-side*.06),v3(1.22,.09,side*.52),true);
-  grip(poses.reach,v3(.92,1.42,-side*.04),v3(1.9,.09,side*.5),false);free(poses.reach,v3(-.42,1.62,side*.82),v3(-.1,1.85,side*.68));
-  grip(poses.guard,v3(.45,1.45,-side*.14),v3(1.22,.09,side*.52),false);free(poses.guard,v3(.14,1.82,side*1.02),v3(-.1,1.86,side*.74));
-  // celebrating: both arms up, the stick held high
-  poses.cheer=group();
-  const high=s=>v3(.22,hip+1.55,s*.66),shaft=v3(.3,hip+2.7,side*.98);
-  for(const s of[-1,1])arm(poses.cheer,shoulder(s),bend(shoulder(s),high(s),v3(.04,-.06,s*.18)),high(s),o,s===side?shaft.clone().sub(high(s)):undefined);
-  stickAt(poses.cheer,high(side),shaft,side);
-  poses.cheer.userData.spot=poses.cheer;
-  // for clapping hands in passing, running or standing in a line: the hand on that side held out and the stick low in the other
-  for(const[name,s]of[['fiveL',-1],['fiveR',1]]){
-   const g=poses[name]=group(),low=v3(.3,hip+.12,-s*.52),tip=v3(.95,.09,-s*.68);
-   arm(g,shoulder(s),v3(0,hip+.66,s*.72),v3(.14,hip+.98,s*1.06),o);
-   arm(g,shoulder(-s),v3(-.06,hip+.32,-s*.56),low,o,tip.clone().sub(low));stickAt(g,low.clone().add(v3(-.1,.22,0)),tip,side);
-  }
-  // a fist in the air, the stick hanging from the other hand
-  const hanging=(g,s)=>{const grip=v3(.12,hip+.22,s*.56),foot=v3(.5,.09,s*.8);arm(g,shoulder(s),v3(-.06,hip+.42,s*.58),grip,o,foot.clone().sub(grip));stickAt(g,grip.clone().add(v3(-.08,.18,-s*.04)),foot,side);};
-  poses.fist=group();
-  arm(poses.fist,shoulder(-side),v3(.3,hip+.82,-side*.62),v3(.22,hip+1.42,-side*.46),o);
-  hanging(poses.fist,side);
-  // arms thrown round the men on either side
-  poses.hug=group();
-  arm(poses.hug,shoulder(-side),v3(.3,hip+.74,-side*.72),v3(.86,hip+.86,-side*.46),o);
-  arm(poses.hug,shoulder(side),v3(.34,hip+.6,side*.7),v3(.78,hip+.7,side*.34),o);
-  stickAt(poses.hug,v3(.76,hip+.72,side*.34),v3(1.0,.09,side*.7),side);
-  for(const g of Object.values(poses))g.userData.spot??=g;
-  for(const n in poses)poses[n].visible=n==='two';
- }else if(o.pose==='keeperup'){
-  // standing with the ball in his hands, then throwing it overarm
-  const side=o.side,group=(x,y,z)=>{const g=new THREE.Group(),spot=new THREE.Object3D();spot.position.set(x,y,z);g.add(spot);g.userData.spot=spot;body.add(g);return g;};
-  poses={hold:group(.62,hip+.47,0),throw:group(-.2,hip+1.42,side*.46),run:group(0,hip,0)};
-  for(const s of[-1,1])arm(poses.run,shoulder(s),v3(-.02,hip+.3,s*.55),v3(.3,hip+.12,s*.55),o);
-  poses.run.visible=false;
-  for(const s of[-1,1])arm(poses.hold,shoulder(s),v3(.2,hip+.34,s*.46),v3(.55,hip+.43,s*.1),o);
-  arm(poses.throw,shoulder(side),v3(-.34,hip+.95,side*.56),v3(-.27,hip+1.34,side*.46),o);
-  arm(poses.throw,shoulder(-side),v3(.3,hip+.55,-side*.46),v3(.7,hip+.6,-side*.3),o);
-  poses.throw.visible=false;
-  for(const[name,s]of[['fiveL',-1],['fiveR',1]]){
-   const g=poses[name]=group(.62,hip+.47,0);
-   arm(g,shoulder(s),v3(0,hip+.66,s*.72),v3(.14,hip+.98,s*1.06),o);
-   arm(g,shoulder(-s),v3(-.02,hip+.3,-s*.56),v3(.2,hip+.02,-s*.56),o);
-   g.visible=false;
-  }
+  // his arms and stick are moved joint by joint
+  rig=skaterRig(o);
  }else if(o.pose==='sit'&&o.bench){
   // waiting on the bench: both hands on his stick, stood up between his feet
-  const side=o.side||1,top=v3(.62,1.78,side*.05),foot=v3(.93,.09,side*.12);
-  for(const s of[-1,1]){const from=shoulder(s),to=top.clone().lerp(foot,s===side?.4:.08);arm(body,from,from.clone().lerp(to,.5).add(v3(-.06,-.14,s*.17)),to,o,foot.clone().sub(top));}
-  stickAt(body,top,foot,side);
+  const side=o.side||1,top=v3(.58,1.78,side*.05),foot=top.clone().addScaledVector(v3(.5,-1.64,side*.1).normalize(),STICK),stick=new THREE.Group();
+  for(const s of[-1,1]){const from=shoulder(s),to=top.clone().lerp(foot,s===side?.36:.05);arm(body,from,from.clone().lerp(to,.5).add(v3(-.06,-.14,s*.17)),to,o,foot.clone().sub(top));}
+  body.add(stick);stickModel(stick,side,o.seed||0);placeStick(stick,foot,top);
  }else for(const s of[-1,1]){
   const from=shoulder(s);
   // on the bench, hands resting over his knees
   if(sit&&keeper)arm(body,from,v3(.12,hip+.3,s*.6),v3(.56,hip+.2,s*.3),o);
-  else if(keeper){const g=joint(from);arm(g,v3(0,0,0),v3(.16,hip+.36,s*.74).sub(from),v3(.6,hip+.18,s*.72).sub(from),o);limbs.arms.push(g);}
   else if(o.signals){const g=joint(from);arm(g,v3(0,0,0),v3(-.02,hip+.28,s*.48).sub(from),v3(.06,hip-.1,s*.48).sub(from),o);limbs.arms.push(g);}
   else if(sit)arm(body,from,v3(.12,hip+.3,s*.45),v3(.56,hip+.2,s*.24),o);
   else arm(body,from,v3(-.02,hip+.28,s*.48),v3(.06,hip-.1,s*.48),o);
  }
- return{neck,body,upper,hold,swing:o.pose==='stick'?swing:null,poses,legs,knees,limbs};
+ return{neck,body,upper,rig,legs,knees,limbs};
 }

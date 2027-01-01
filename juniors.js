@@ -115,15 +115,11 @@ function jrNational(n){
  }
  return Object.values(jr.groups).flatMap(ids=>jrPairs(ids,n-q));
 }
-// your regional match shares the match days of the national juniors
-function jrPairsAt(n){
- const own=G.jr.reg&&jrlOwnPair(n);return own?[...jrNational(n),own]:jrNational(n);
-}
+const jrPairsAt=n=>jrNational(n);
 const jrLabel=n=>G.jr.reg?'R'+(n+1):n>=jrQ()?'R'+(n-jrQ()+1):n<JR_QG?'Q'+(n+1):'KO'+(n-JR_QG+1);
 // a junior result goes into the table (or the knockout tie) it belongs to
 function jrEnter(n,a,b,x,y,ot){
  const jr=G.jr;
- if(jr.reg&&(a===0||b===0)){jr.reg.played[n]=jr.reg.played[n]||jrlOwnPair(n);jrlEnterOwn(a,b,x,y,ot);return;}
  if(n<jrQ()&&n>=JR_QG){
   const t=jr.quali.ties.find(t=>t.a===a||t.b===a);
   t.g[n-JR_QG]=t.a===a?[x,y]:[y,x];return;
@@ -165,7 +161,7 @@ const jrTable=k=>[...G.jr.groups[k]||[]].sort((a,b)=>byPoints(G.clubs[a].yt,G.cl
 // one junior match; drawn games go to overtime
 function jrGame(a,b){
  const d=(youthStrength(G.clubs[a])-youthStrength(G.clubs[b]))/4;
- let x=poisson(clamp(6+d,.7,12)),y=poisson(clamp(6-d,.7,12));const ot=x===y;
+ let[x,y]=madeUpScore(d);const ot=x===y;
  if(ot)Math.random()<clamp(.5+d/10,.2,.8)?x++:y++;
  return{x,y,ot};
 }
@@ -175,19 +171,17 @@ function jrPairs(ids,r){
 }
 function jrRound(){
  let mine='';
- const own=G.jr.reg&&jrlOwnPair(G.jr.round);if(own)G.jr.reg.played[G.jr.round]=own;
  for(const[a,b]of jrPairsAt(G.jr.round)){
   // your own match may have been played already, or still be a day or two away
   let got=null;
   if(a===0||b===0)got=sideTake('youth',G.jr.round,a||b,a===0,jrDate(G.jr.round));
   if(got==='wait')continue;
-  const{x,y,ot}=got?{x:a===0?got.x:got.y,y:a===0?got.y:got.x,ot:got.ot}:a===0||b===0?jrMine(a,b,jrDate(G.jr.round)):jrGame(a,b);
+  const{x,y,ot}=got?{x:a===0?got.x:got.y,y:a===0?got.y:got.x,ot:got.ot}:a===0||b===0?jrMine(a,b,jrMatchOn(a,b,jrDate(G.jr.round))):jrGame(a,b);
   jrEnter(G.jr.round,a,b,x,y,ot);
-  if(a===0||b===0)(G.jr.log=G.jr.log||[]).push({round:G.jr.round,x:a===0?x:y,y:a===0?y:x,ot});
+  if(a===0||b===0){const r={x:a===0?x:y,y:a===0?y:x,ot};(G.jr.log=G.jr.log||[]).push({round:G.jr.round,...r,st:got?.st||tellJuniors('youth',a||b,a===0,r)});sidePlayed('youth');}
   if(a===0||b===0)jrReport(G.jr.round,a||b,a===0,a===0?x:y,a===0?y:x,ot);
   if(a===0||b===0)mine=`Juniors: ${a===0?x:y}:${a===0?y:x}${ot?' '+otKind(ot):''} against ${G.clubs[a||b].name}.`;
  }
- if(G.jr.reg)jrlRegDay(G.jr.round);
  G.jr.round++;jrDraws();
  if(G.jr.round===jrRounds()&&!youthWaiting())jrNextStage();
  return mine;
@@ -245,8 +239,8 @@ function jrDay(){
  let mine='';
  for(const s of G.jr.series){
   if(jrOver(s))continue;
-  const{x,y,ot}=s.a===0||s.b===0?jrMine(s.a,s.b,jrPoDate((s.start||0)+s.wa+s.wb)):jrGame(s.a,s.b);x>y?s.wa++:s.wb++;
-  if(s.a===0||s.b===0)(G.jr.log=G.jr.log||[]).push({po:true,date:jrPoDate((s.start||0)+s.wa+s.wb-1),opp:s.a||s.b,home:s.a===0,x:s.a===0?x:y,y:s.a===0?y:x,ot});
+  const{x,y,ot}=s.a===0||s.b===0?jrMine(s.a,s.b,jrMatchOn(s.a,s.b,jrPoDate((s.start||0)+s.wa+s.wb))):jrGame(s.a,s.b);x>y?s.wa++:s.wb++;
+  if(s.a===0||s.b===0){(G.jr.log=G.jr.log||[]).push({po:true,date:jrPoDate((s.start||0)+s.wa+s.wb-1),opp:s.a||s.b,home:s.a===0,x:s.a===0?x:y,y:s.a===0?y:x,ot,st:tellJuniors('youth',s.a||s.b,s.a===0,{x:s.a===0?x:y,y:s.a===0?y:x,ot},10)});sidePlayed('youth');}
   if(s.a===0||s.b===0)jrReport(null,s.a||s.b,s.a===0,s.a===0?x:y,s.a===0?y:x,ot,s);
   if(s.a===0||s.b===0)mine=`Juniors play-off: ${s.a===0?x:y}:${s.a===0?y:x}${ot?' '+otKind(ot):''} against ${G.clubs[s.a||s.b].name}.`;
  }
@@ -272,8 +266,8 @@ function jrReport(n,opp,home,x,y,ot,s){
  headline('Youth team',`${me} ${x>y?'beat':'lose to'} ${G.clubs[opp].name} U19 ${x}:${y}${otMark(otKind(ot))}`,`Competition: ${comp}.`,[home?'The match was played at home.':'The match was played away.',stands]);
 }
 // your own match: men who are away with an older team that day are missing
-function jrMine(a,b,date){
- jrBusy=jrClash(jrMatchOn(a,b,date));const got=jrGame(a,b);jrBusy={};return got;
+function jrMine(a,b,m){
+ jrBusy=jrClash(m);const got=jrGame(a,b);jrBusy={};return got;
 }
 // plays every junior match day that is over; today's matches are still to come
 function jrAdvance(){
@@ -292,6 +286,8 @@ function jrAdvance(){
 }
 // the new season is starting early: whatever the juniors still had to play is played now
 function jrFinish(){
+ // a regional league of yours is played to its end, however many weekends are left
+ if(G.jr.reg)for(let k=0;k<40&&sideMatches('youth').some(m=>!m.done);k++)sidePass(Infinity,['youth']);
  while(G.jr.round<jrRounds()){
   jrDraws();const n=G.jr.round;sidePass(Infinity,['youth']);
   if(G.jr.round===n)jrRound();
@@ -356,7 +352,7 @@ function jrCompetition(only){
  if(mode==='l2'||mode==='l3')return jrlPage(mode[1],jrlShown(mode[1]));
  const tabs=`<div class="row">${[...(jr.quali?[['q','Qualification']]:[]),['table','Tables'],['po','Playoff bracket']].map(([v,t])=>`<button data-jrm="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(mode==='po')return tabs+jrPlayoff();
- const coming=jrCalendar().find(m=>m.date>=today()&&m.n>=jr.round),next=coming?jrLine(coming):'',nextCard=next?`<div class="card">${next}</div>`:'';
+ const coming=jrCalendar().find(m=>m.date>=today()&&jrOpen(m)),next=coming?jrLine(coming):'',nextCard=next?`<div class="card">${next}</div>`:'';
  if(mode==='q')return tabs+nextCard+jrQualiPage(only);
  if(!drawn)return tabs+nextCard+'<div class="card"><p>The CE liga and 1. liga groups are set after the qualification.</p></div>';
  const groups=`<div class="row sub">${[['CE','CE liga'],['A','1. liga A'],['B','1. liga B']].map(([v,t])=>`<button data-jr="${v}" class="${view===v?'on':''}">${t}</button>`).join('')}</div>`;

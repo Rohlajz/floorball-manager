@@ -3,7 +3,7 @@
 const preOpen=()=>today()>=Date.UTC(seasonYear(),2,1);
 const preSigned=()=>G.pre||(G.pre=[]);
 const clubHome=id=>G.clubs.findIndex((c,i)=>i&&!c.gone&&!myResIds().includes(i)&&c.players?.some(p=>p.id===id));
-const preTarget=p=>preOpen()&&contractEnd(p)<=seasonYear()&&!p.loan&&clubHome(p.id)>0&&!preSigned().some(x=>x.id===p.id);
+const preTarget=p=>preOpen()&&contractEnd(p)<=seasonYear()&&!p.loan&&!p.pre&&clubHome(p.id)>0&&!preSigned().some(x=>x.id===p.id);
 const preOffer=id=>{const i=clubHome(id),p=i>0&&G.clubs[i].players.find(q=>q.id===id);return p&&preTarget(p)?{p,type:'free',club:i,price:0}:null;};
 const preTargets=()=>!preOpen()?[]:G.clubs.flatMap((c,i)=>i&&!c.gone&&!myResIds().includes(i)?(c.players||[]).filter(preTarget).map(p=>({p,type:'pre',club:i,price:0})):[]);
 // money and places for next season: contracts that end make room, players already signed take it
@@ -12,6 +12,7 @@ const preWageRoom=skip=>budget().wage-wageBill()-heldWages(skip)+G.squad.filter(
 const preSquad=skip=>G.squad.filter(p=>!p.loan&&!playerEnds(p)).length+preSigned().length+preBids(skip).length+heldPlaces(skip);
 function preBlocked(o){
  if(tooHigh(o.club))return'Not interested';
+ if(wantsToStay(o.p)&&!bidFor(o.p.id))return'Wants to stay';
  if(preSquad(o.p.id)>=MAX)return'Squad full';
  return brokenOff(o.p.id)?'Talks broke off':'';
 }
@@ -78,7 +79,7 @@ function preDay(){
    p.pre=s.club;delete p.suitor;
    send('transfer','Club secretary',`${p.name} signs with ${p.pre}`,`${tagName(p)} has agreed to join ${p.pre} next season. He plays for us until the season ends and cannot be renewed.`,{tab:'Contracts',action:'Open contracts'});
    headline('Transfers',`${p.pre} sign ${p.name} for next season`,`He leaves ${G.clubs[0].name} when his contract runs out.`);
-  }else if(Math.random()<.008*loyalty(p).m**2*(p.age>35?.4:1)){
+  }else if(Math.random()<.013*loyalty(p).m**2*(p.age>35?.4:1)){
    const pool=G.clubs.filter((c,i)=>{if(!i||myResIds().includes(i)||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<7&&level>=rating(p)-10&&level<=rating(p)+6;});
    if(!pool.length)continue;
    p.suitor={club:pool[rnd(pool.length)].name,day:G.date+10*DAY};
@@ -100,12 +101,13 @@ function preArrive(){
  for(const x of list){
   const i=G.clubs.findIndex((c,i)=>i&&c.players?.some(p=>p.id===x.id));if(i<0)continue;
   const c=G.clubs[i],p=c.players.find(p=>p.id===x.id);
-  if(realOnly(c)){c.players.splice(c.players.indexOf(p),1);callUp(i,c.players);}
-  else c.players[c.players.indexOf(p)]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});
+  giveUp(i,p);
   delete p.until;delete p.salary;delete p.pre;p.num=0;p.freed=G.season;G.market.push(p);
   arrived.push({x,p});
  }
- // the other clubs' pre-contracts have served their purpose
+ // the players the other clubs agreed with move as well
+ aiPreMoves();
+ // every pre-contract has served its purpose
  for(const c of G.clubs)for(const p of c.players||[])delete p.pre;
  return arrived;
 }
@@ -114,4 +116,82 @@ function preConfirmations(arrived){
   bids().push({id:x.id,name:x.name,kind:'free',fee:0,pay:x.pay,years:x.years,state:'agreed',ask:null,rivals:[],tries:0,until:0,player:p,text:'His old contract has run out. Waiting for your confirmation.'});
   send('transfer','Club secretary',`Confirm the move: ${x.name}`,`<p><span>${x.name} has left ${x.from} and is ready to join us.</span> <span>Wage per month: ${eur(x.pay)}.</span></p><p><span>Press Confirm move to complete it. The deal holds for 14 days.</span></p>`,{bid:x.id});
  }
+}
+// ---- what the computer clubs do about contracts that are running out ----
+// They do not wait for 1 March. The players who matter most sign again in the autumn, the rest of the regulars over the
+// winter, and the others late or not at all. Chance and day are settled for each player and season, so that a career
+// loaded again goes on the same way.
+const luckOf=(p,what)=>nameHash(what+'|'+p.id+'|'+G.season)%997/997;
+function renewDay(p,place,c){
+ const y=seasonYear(),key=place<6||p.age<=22&&p.pot>=c.level+6,regular=place<15;
+ if(luckOf(p,'renew')>=(key?.95:regular?.76:.42)*(p.age>=35?.5:p.age>=32?.8:1))return Infinity;
+ const[from,days]=key?[Date.UTC(y-1,8,1),100]:regular?[Date.UTC(y-1,9,10),138]:[Date.UTC(y-1,11,1),150];
+ return from+Math.floor(luckOf(p,'day')*days)*DAY;
+}
+// worth a line in the news: somebody from your league, or good enough for it
+const noteworthy=(r,...clubs)=>r>=LEVEL[myDiv().tier]-4||clubs.some(c=>c.div===G.clubs[0].div);
+// nobody the manager is dealing with signs or moves behind his back
+const inTalks=()=>new Set([...(G.listed||[]),...bids(),...preSigned()].map(x=>x.id));
+function aiRenewals(){
+ // every club once a week
+ const week=Math.floor(G.date/DAY)%7,mine=myResIds(),busy=inTalks(),news=G.renewed||(G.renewed=[]);
+ G.clubs.forEach((c,i)=>{
+  if(!i||i%7!==week||c.gone||mine.includes(i)||!c.players?.length)return;
+  const ending=c.players.filter(p=>contractEnd(p)<=seasonYear()&&!p.pre&&!p.loan&&!busy.has(p.id));if(!ending.length)return;
+  const order=[...c.players].sort((a,b)=>rating(b)-rating(a));
+  for(const p of ending){
+   const place=order.indexOf(p);if(renewDay(p,place,c)>G.date)continue;
+   // the best get the longest contracts, the oldest only a year
+   p.until=seasonYear()+(p.age>=33?1:1+Math.floor(luckOf(p,'years')*(place<6?2:3))+(place<6?1:0));
+   if(noteworthy(rating(p),c))news.push({name:p.name,r:rating(p),club:c.name,until:p.until});
+  }
+ });
+ if(news.length>40){news.sort((a,b)=>b.r-a.r);news.length=40;}
+ G.renewedOn??=G.date;
+ if(G.date-G.renewedOn<14*DAY||!news.length)return;
+ const top=[...news].sort((a,b)=>b.r-a.r).slice(0,8);
+ headline('Transfers','New contracts at other clubs',`<span>The clubs do not wait for 1 March.</span> <span>${top[0].name} stays with ${top[0].club} until ${top[0].until}.</span>`,top.map(m=>`${m.name} (${m.r}) stays with ${m.club} until ${m.until}.`));
+ G.renewed=[];G.renewedOn=G.date;
+}
+// From 1 March they go for each other's players whose contracts run out, the best ones first. The moves come with the
+// new season.
+function aiPreDay(){
+ if(!preOpen()||G.date>=seasonEndDay())return;
+ const list=G.aiPre||(G.aiPre=[]),month=new Date(G.date).getUTCMonth(),n=month===2?6+rnd(4):month===3?4+rnd(3):1+rnd(3);
+ const mine=myResIds(),busy=inTalks(),open=G.clubs.map((c,i)=>i).filter(i=>{const c=G.clubs[i];return i&&!c.gone&&c.div!=='REG'&&!mine.includes(i)&&c.players?.length;}),coming=new Map();
+ for(const x of list)coming.set(x.to,(coming.get(x.to)||0)+1);
+ const pool=open.flatMap(i=>G.clubs[i].players.filter(p=>contractEnd(p)<=seasonYear()&&!p.pre&&!p.loan&&!p.fromMain&&!p.fromYouth&&!busy.has(p.id)&&!wantsToStay(p)).map(p=>({p,i,r:rating(p)}))).sort((a,b)=>b.r-a.r);
+ for(let k=0;k<n&&pool.length;k++){
+  const[{p,i,r}]=pool.splice(Math.floor(Math.random()**2.2*pool.length),1),from=G.clubs[i];
+  // a club he makes better, at about his level, and no more than one league below the one he is in
+  const buyers=open.filter(j=>{const c=G.clubs[j];return j!==i&&c.level>=r-9&&c.level<=r+6&&divOf(c.div).tier<=divOf(from.div).tier+1&&(coming.get(j)||0)<4&&(!realOnly(c)||p.real||G.season>3);});
+  for(let t=0;t<6&&buyers.length;t++){
+   const[j]=buyers.splice(rnd(buyers.length),1),c=G.clubs[j],weak=c.players.filter(q=>!q.gk===!p.gk&&!q.fromMain&&!q.fromYouth).sort((a,b)=>rating(a)-rating(b))[0];
+   if(!weak||rating(weak)>r-2)continue;
+   p.pre=c.name;list.push({id:p.id,from:i,to:j});coming.set(j,(coming.get(j)||0)+1);
+   if(noteworthy(r,from,c))(G.preNews||(G.preNews=[])).push({name:p.name,r,from:from.name,to:c.name});
+   break;
+  }
+ }
+ G.preNewsOn??=G.date;
+ const news=G.preNews||[];if(G.date-G.preNewsOn<7*DAY||!news.length)return;
+ const top=news.sort((a,b)=>b.r-a.r).slice(0,8);
+ headline('Transfers','Players who change clubs in the summer',`Pre-contracts signed between other clubs this week: ${news.length}.`,top.map(m=>`${m.name} (${m.r}) will move from ${m.from} to ${m.to}.`));
+ G.preNews=[];G.preNewsOn=G.date;
+}
+// a club that loses a player fills his place
+function giveUp(i,p){
+ const c=G.clubs[i];
+ if(realOnly(c)){c.players.splice(c.players.indexOf(p),1);callUp(i,c.players);}
+ else c.players[c.players.indexOf(p)]=Object.assign(makePlayer(c.level,p.gk),{pos:p.pos});
+}
+function aiPreMoves(){
+ for(const{id,from,to}of G.aiPre||[]){
+  const p=G.clubs[from]?.players?.find(p=>p.id===id),c=G.clubs[to];if(!p||!c?.players||c.gone||p.pre!==c.name)continue;
+  const weak=c.players.filter(q=>!q.gk===!p.gk&&!q.fromMain&&!q.fromYouth&&!q.pre&&!q.loan).sort((a,b)=>rating(a)-rating(b))[0];if(!weak)continue;
+  giveUp(from,p);c.players[c.players.indexOf(weak)]=p;
+  if(weak.real){delete weak.salary;delete weak.until;weak.num=0;weak.freed=G.season;G.market.push(weak);}
+  p.num=0;p.moved=G.season;delete p.pre;delete p.salary;p.until=seasonYear()+rnd(3);
+ }
+ G.aiPre=[];G.preNews=[];G.renewed=[];delete G.renewedOn;delete G.preNewsOn;
 }

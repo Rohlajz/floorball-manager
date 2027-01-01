@@ -70,7 +70,7 @@ function startWorld(pick){
  buildWorld();
  assignHomes();
  G.clubs[0].level=LEVEL[divOf(G.clubs[0].div).tier]+startForm(own);
- addFacilities();addRealSeats();newSeason();G.date=Date.UTC(seasonStartYear(),7,1);applyRosters();addYouth();dropMadeUp();applyResults();buildJuniors();numberAll();applyEdits();autoPick();addStaff();addHall();refreshMarket();
+ addFacilities();newSeason();G.date=Date.UTC(seasonStartYear(),7,1);applyRosters();addYouth();dropMadeUp();applyResults();buildJuniors();numberAll();applyEdits();autoPick();addStaff();addHall();startSeats();refreshMarket();
 }
 function newSeason(){
  G.round=0;G.po=null;G.paidMonths=0;G.date=seasonStart();
@@ -97,7 +97,37 @@ function autoPick(){
 const starters=()=>{const pool=teamPool('main');return G.lineup.map(id=>pool.find(p=>p.id===id));};
 const ready=()=>starters().length===DRESSED&&starters().every(Boolean)&&new Set(G.lineup).size===DRESSED;
 
-function save(){numberAll();if(noCareer)return;trackRatings();try{localStorage.setItem(KEY,JSON.stringify(G));}catch(e){}}
+// ---- saving ----
+// A career is three megabytes of text. Writing it after every click held up the page each time, so a save is only
+// noted here, and the text is put together in small pieces while nothing else is going on. Whatever changes the career
+// meanwhile makes it start again, and leaving the page writes at once what is still missing.
+let saveDue=false,saveRun=null,saveTimer=0;
+function save(){numberAll();if(noCareer)return;saveDue=true;saveRun=null;if(!saveTimer)saveTimer=setTimeout(savePiece,200);}
+function savePiece(){
+ saveTimer=0;if(!saveDue)return;
+ const end=performance.now()+7;
+ if(!saveRun){
+  trackRatings();
+  const{clubs,...rest}=G;
+  saveRun={g:G,at:0,clubs:[],rest:JSON.stringify(rest)};
+ }
+ while(saveRun.at<G.clubs.length&&performance.now()<end)saveRun.clubs.push(JSON.stringify(G.clubs[saveRun.at++]));
+ if(saveRun.at<G.clubs.length||saveRun.g!==G){if(saveRun.g!==G)saveRun=null;saveTimer=setTimeout(savePiece,8);return;}
+ const text=saveRun.rest.slice(0,-1)+',"clubs":['+saveRun.clubs.join(',')+']}';
+ saveRun=null;saveDue=false;
+ try{localStorage.setItem(KEY,text);}catch(e){slimDown();}
+}
+// writes at once whatever has not been written yet
+function saveNow(){if(!saveDue||noCareer)return;clearTimeout(saveTimer);saveTimer=0;saveDue=false;saveRun=null;trackRatings();if(!store())slimDown();}
+addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
+function store(){try{localStorage.setItem(KEY,JSON.stringify(G));return true;}catch(e){return false;}}
+// a very long career may outgrow the browser's storage: the least important things go first, until it fits again
+function slimDown(){
+ const games=test=>G.clubs.forEach((c,i)=>{if(test(c))for(const g of c.games||[])delete g.k;});
+ for(const less of[()=>games(c=>c.div!==G.clubs[0].div),()=>games(()=>true),()=>G.clubs.forEach((c,i)=>{if(i)for(const p of[...c.players||[],...c.youth||[]]){delete p.rh;delete p.rx;}}),
+  ()=>G.clubs.forEach((c,i)=>{if(i)for(const p of c.players||[])delete p.cr;}),()=>{for(const r of G.results||[])delete r.st;}]){less();if(store())return;}
+}
 function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if(!G){noCareer=choosing=true;newGame();return;}
  startCareerRows();
  for(const i of myResIds())topUp(G.clubs[i].players,G.clubs[i].level); // never under 15 and 2
@@ -163,7 +193,7 @@ function side(i){
   // the second goalkeeper does not play, but he is on the bench for the goals
   reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
 }
-function closeTop(){if(newsShown!==null){newsShown=null;return;}if(leaguePick){leaguePick=null;return;}if(fixturesAll&&card===null&&teamShown===null){fixturesAll=false;return;}if(card!==null&&(teamShown!==null||talk))card=null;else if(squadShown)squadShown=null;else card=teamShown=talk=null;}
+function closeTop(){if(squadPick){squadPick=false;return;}if(newsShown!==null){newsShown=null;return;}if(leaguePick){leaguePick=null;return;}if(fixturesAll&&card===null&&teamShown===null){fixturesAll=false;return;}if(card!==null&&(teamShown!==null||talk))card=null;else if(squadShown)squadShown=null;else card=teamShown=talk=null;}
 // 3 points for a win, 2 after overtime, 1 for losing in overtime
 // 'SO' after a shootout, 'OT' after overtime, false in normal time
 const endedBy=()=>shootout?'SO':overtime>0?'OT':false;
@@ -175,6 +205,10 @@ function record(a,b,x,y,ot){
   if(f>ag){ot?c.ow++:c.w++;c.pts+=ot?2:3;}else if(ot){c.ol++;c.pts++;}else c.l++;}
 }
 function poisson(m){let k=0,p=1;const L=Math.exp(-m);do{k++;p*=Math.random();}while(p>L);return k-1;}
+// The goals of both sides in a match that is not played out: about eight together, as in the matches you play yourself.
+// d: how much better the first side is, a fifth of the difference between the two ratings; len: shorter matches
+const GOALS_EACH=3.95;
+const madeUpScore=(d,len=1)=>[d,-d].map(x=>poisson(clamp(GOALS_EACH+x*.78,.6,9)*len));
 // ---- match screen ----
 let fanNight=null,opp=1,settled=true,speed=1,carried=0,seenMarks=0;
 // your next game: a league round, or the next one of your playoff series
@@ -218,17 +252,18 @@ function playMatch(mode){
  // the nights that end with the players among their supporters: the last rounds of the cup,
  // and the game that wins a play-off or play-down series
  fanNight=bigNight(next);
- gate=0;
+ gate=0;atHome=next.home;pullNow=matchPull(next);
  // a quick sim shows the same statistics window over the page you were on
  if(mode==='instant'){setupKits(names,next.home?0:1);finishNow();settle();showQuickReport();return;}
+ if(mode==='quick'){runQuick(()=>{settle();showQuickReport();});return;}
  localStorage.removeItem(LIVE);
  speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed','quick');
  $('office').style.display='none';$('match').style.display='block';
  // home matches are played in your stadium, away matches in the opponent's
- const home=next.home;atHome=home;
+ const home=next.home;
  $('plans').innerHTML='';inWindow=false;setupKits(names,home?0:1);
  // the crowd in the hall is the attendance that goes into the books
- gate=home&&!next.neutral?crowd().total:awayCrowd(next.host||opp,next.neutral);
+ gate=home&&!next.neutral?crowd(undefined,pullNow).total:awayCrowd(next.host||opp,next.neutral);
  // cup evenings draw smaller crowds
  if(next.cup&&next.cup.slot<cupFinal())gate=Math.round(gate*.4);
  endReplay();clearReel();
@@ -237,6 +272,29 @@ function playMatch(mode){
  // no pull-to-refresh on phones meanwhile
  document.documentElement.classList.add('inmatch');
  startView(5,names[home?0:1],next.neutral?undefined:home?0:next.host||opp);hud();
+}
+// An instant result is worked out in short pieces, so that the page stays alive, and shows how the match is going
+let quickRun=false;
+function runQuick(done){
+ quickRun=true;setupKits(names,atHome?0:1);
+ const box=document.body.appendChild(Object.assign(document.createElement('div'),{className:'daypass'})),order=atHome?[0,1]:[1,0];
+ box.setAttribute('role','status');
+ box.innerHTML=`<div class="quickbox"><div>${order.map(i=>`<span>${crest(names[i],46)}<b>${names[i]}</b></span>`).join('<strong></strong>')}</div><i><u></u></i><small></small></div>`;
+ const goals=box.querySelector('strong'),bar=box.querySelector('u'),clock=box.querySelector('small');
+ const show=()=>{
+  goals.textContent=order.map(i=>score[i]).join(' : ');
+  const part=period>3?1:(period-1+(1-Math.max(0,time)/PERIOD))/3;bar.style.width=Math.round(part*100)+'%';
+  clock.textContent=shootout?'Penalty shots':period>3?'Overtime':['1st period','2nd period','3rd period'][period-1];
+ };
+ const piece=()=>{
+  const end=performance.now()+32;
+  while(state!=='over'&&performance.now()<end)for(let k=0;k<12&&state!=='over';k++){update(1/20);hurtTick(true);}
+  show();
+  if(state!=='over'){setTimeout(piece,0);return;}
+  quickRun=false;box.remove();done();
+ };
+ if(state==='pause')state=paused;
+ show();setTimeout(piece,0);
 }
 function showQuickReport(){
  const box=$('report');box.classList.remove('closed');box.classList.add('quick');
@@ -264,7 +322,7 @@ function resumeMatch(){
  if(!G.live)return;
  const next=nextGame();
  if(!next||next.opp!==G.live.opp){delete G.live;save();return;}
- next.date=nextDate();opp=next.opp;gate=G.live.gate;fanNight=null;atHome=next.home;
+ next.date=nextDate();opp=next.opp;gate=G.live.gate;pullNow=matchPull(next);fanNight=null;atHome=next.home;
  keepPlans();startEngine(next);
  let was=null;try{was=JSON.parse(localStorage.getItem(LIVE));}catch(e){}
  // those already hurt go off again, without a word
@@ -344,20 +402,21 @@ function hud(){
 }
 // which parts of the match have statistics of their own
 function periodParts(){
- const last=marks[marks.length-1],extra=state==='over'&&(!last||played>last.played);
- return Array.from({length:marks.length+(extra?1:0)},(_,k)=>k);
+ const{marks,played,over,parts}=onBoard(),last=marks[marks.length-1],extra=over&&(!last||played>last.played);
+ return Array.from({length:parts??marks.length+(extra?1:0)},(_,k)=>k);
 }
 const partName=k=>k<3?`${['1st','2nd','3rd'][k]} period`:k===3?'Overtime':`Overtime ${k-2}`;
 const minus=(a,b)=>Array.isArray(a)?a.map((v,i)=>minus(v,b?.[i])):typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,minus(a[k],b?.[k])])):a-(b||0);
 // the figures of one period, or of the whole match when no period is given
 function statsOf(k){
+ const{marks,tally,events,assists,score}=onBoard();
  if(k===null)return{tally,events,assists,score};
  const from=marks[k-1],to=marks[k]||{tally,events:events.length,assists:assists.length,score};
  return{tally:minus(to.tally,from?.tally),events:events.slice(from?.events||0,to.events),assists:assists.slice(from?.assists||0,to.assists),score:minus(to.score,from?.score)};
 }
 // the statistics shown after each period and when the match is over
 function matchReport(k=null){
- const whole=score,{tally,events,assists,score:part}=statsOf(k);
+ const{score:whole,names,shootout,msg,over,home}=onBoard(),{tally,events,assists,score:part}=statsOf(k);
  const total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
  const row=(label,a,b)=>`<tr><td>${a}</td><th>${label}</th><td>${b}</td></tr>`;
  // a save percentage counts the shots that reached the goalkeeper
@@ -368,10 +427,10 @@ function matchReport(k=null){
   const list=[...m].sort((a,b)=>b[1].g+b[1].a-a[1].g-a[1].a||b[1].g-a[1].g);
   return`<section><h3 class="teamhead">${crest(names[t],22)}<span>${esc(names[t])}</span></h3>${list.length?`<table><tr><th class="left">Player</th><th title="Goals">G</th><th title="Assists">A</th><th title="Penalty minutes">PIM</th></tr>${list.map(([n,x])=>`<tr><td class="left">${esc(n)}</td><td>${x.g}</td><td>${x.a}</td><td>${x.pim}</td></tr>`).join('')}</table>`:'<small>No points or penalties.</small>'}</section>`;};
  // the goals in order, with the time counted through the 60 minutes
- const[h,w]=homeOrder(),two=n=>String(n).padStart(2,'0');
+ const[h,w]=home?[0,1]:[1,0],two=n=>String(n).padStart(2,'0');
  const goals=events.filter(e=>e.text.startsWith('Goal: ')).map(e=>`<li><time>${two(Math.floor(e.sec/60))}:${two(e.sec%60)}</time>${crest(names[e.t],20)}<span>${esc(e.text.slice(6))}${e.assist?` <small>(${esc(e.assist)})</small>`:''}${e.og?' <b class="man og" title="Own goal">OG</b>':''}${e.man?` <b class="man ${e.man.toLowerCase()}" title="${e.man==='PP'?'Power play':'Short-handed'}">${e.man}</b>`:''}</span></li>`).join('');
  const club=t=>`<div>${crest(names[t],48)}<b>${esc(names[t])}</b></div>`,values=(label,list,fix=v=>v)=>row(label,fix(list[h]),fix(list[w]));
- const over=state==='over',tabs=over?`<div class="row parts">${[null,...periodParts()].map(p=>`<button data-part="${p===null?'all':p}" class="${p===k?'on':''}">${p===null?'Whole match':partName(p)}</button>`).join('')}</div>`:'';
+ const tabs=over?`<div class="row parts">${[null,...periodParts()].map(p=>`<button data-part="${p===null?'all':p}" class="${p===k?'on':''}">${p===null?'Whole match':partName(p)}</button>`).join('')}</div>`:'';
  const title=over?`Match statistics <small>${esc(k===null?msg:partName(k))}</small>`:`End of ${partName(k).toLowerCase()} <small>score ${whole[h]} – ${whole[w]}</small>`;
  return`${tabs}<h2>${title}</h2><div class="final">${club(h)}<strong>${part[h]} – ${part[w]}</strong>${club(w)}</div>
  ${goals?`<ul class="scorers">${goals}</ul>`:'<p class="scorers"><small>No goals.</small></p>'}
@@ -382,6 +441,8 @@ const reportWindow=(body,label,go)=>`<div class="window" role="dialog" aria-moda
 // while the statistics of a period are up, the match waits
 const periodOpen=()=>state==='break'&&$('report').innerHTML!=='';
 function shutReport(){
+ // a match opened from the fixtures
+ if(kept){kept=null;$('report').classList.remove('quick');$('report').innerHTML='';return;}
  // after a quick sim there is no match view to go back to: the window just goes
  if($('report').classList.contains('quick')){$('report').classList.remove('quick');$('report').innerHTML='';state='off';return;}
  if(state==='over')$('report').classList.add('closed');
@@ -404,8 +465,8 @@ function countPicks(){
   a.of++;if(slot>=0)a.in++;if(slot>=0&&slot<5||slot===GK1)a.start++;
  }
 }
-function settle(){
- if(settled)return;
+function settle(){saveRun=null;if(!settled)withLore(settleMatch);}
+function settleMatch(){
  if(sideNow)return sideSettle();settled=true;
  const hurt=hurtTake();
  delete G.live;localStorage.removeItem(LIVE);document.documentElement.classList.remove('inmatch');
@@ -414,7 +475,7 @@ function settle(){
  bBusy=Object.fromEntries(RES.map(k=>[k,!po&&!cup&&bClash(G.round,k)]));jrBusy={};
  for(const[a,b]of games){
   if(a===0){record(0,b,x,y,endedBy());logGame(0,b,x,y,endedBy());}else if(b===0){record(a,0,y,x,endedBy());logGame(a,0,y,x,endedBy());}
-  else{const A=G.clubs[a],B=G.clubs[b],ga=A.gf,gb=B.gf;const ot=simulate(a,b);others.push({a:A.name,b:B.name,x:A.gf-ga,y:B.gf-gb,ot});}
+  else{const A=G.clubs[a],B=G.clubs[b],ga=A.gf,gb=B.gf;const ot=simulate(a,b,derbyKind(a,b));others.push({a:A.name,b:B.name,x:A.gf-ga,y:B.gf-gb,ot});}
  }
  countPicks();
  if(!cup)creditMatch(next.opp,mine);
@@ -454,12 +515,15 @@ function settle(){
  restorePlans();
  rotateKeepers();
  hurtAfter(hurt);
+ if(verdicts.length)G.results.at(-1).st.v=verdicts;
+ if(cup)cupFarewell();
  save();render();
 }
 
 // ---- office screens ----
 const NAMES={sho:'Shooting',pas:'Passing',ctl:'Ball control',def:'Defending',int:'Intelligence',phy:'Physical condition',dis:'Discipline'};
-function render(){
+function render(){if(!choosing)setLayout(G.layout||'old');G?withLore(drawPage):drawPage();}
+function drawPage(){
  $('office').className=choosing?'setup':'';
  // the new-career screen shows the leagues a new career starts with
  setLayout(choosing?'real':G.layout||'old');
@@ -482,7 +546,7 @@ function render(){
  if(tab==='Settings'&&isOwner)h+=settingsPage();else edOpen=null;
  $('club').textContent=G.clubs[0].name;
  const mark=document.querySelector?.('.brand .logo');if(mark){mark.classList.add('own');mark.innerHTML=crest(G.clubs[0].name,36);}
- $('head').innerHTML=`<h1>${PAGE_NAMES[tab]||tab}</h1><div class="meta"><span>Season ${seasonName()}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(today())}</span>`:''}<span class="money">${eur(G.money)}</span>${tab==='Home'?'<button id="gearbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙️</button>':''}</div>`;
+ $('head').innerHTML=`<h1><span>${PAGE_NAMES[tab]||tab}</span>${squadTitle()}</h1><div class="meta"><span>Season ${seasonName()}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(today())}</span>`:''}<span class="money">${eur(G.money)}</span>${tab==='Home'?'<button id="gearbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙️</button>':''}</div>`;
  $('tabs').innerHTML=navButtons();
  if(tab==='Squad')h+=`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='tactics')h+=tacticsScreen();
@@ -505,6 +569,7 @@ function render(){
  {const p=[...G.squad,...G.market,...offers().map(o=>o.p),...G.clubs.flatMap(c=>c.youth),...G.clubs.slice(1).flatMap(c=>c.players)].find(q=>q.id===card);if(p){const fresh=!p.body||!p.history;$('view').innerHTML+=playerCard(p);if(fresh)save();}}
  if(tab==='Settings'&&isOwner)$('view').innerHTML+=editorWindow();
  if(tab==='Leagues'&&leaguePick)$('view').innerHTML+=leaguePicker();
+ if(squadPick)$('view').innerHTML+=squadPicker();
  if(newsShown!==null)$('view').innerHTML+=newsPopup();
  bindPlans($('view'),()=>render());
  bindSpecial($('view'),()=>render());
@@ -531,7 +596,7 @@ $('office').onchange=e=>{
  if(d.cmpclub){cmp.club=+e.target.value;cmp.id=0;render();return;}
  if(d.session!==undefined){setSession(+d.session,e.target.value);render();return;}
  if(d.brief){const[r,k]=d.brief.split('|');scoutBrief[r][k]=e.target.value;render();return;}
- if(d.mf)mf[d.mf]=e.target.value;else if(d.seat)seatPick[d.seat]=e.target.value;else return;
+ if(d.mf)mf[d.mf]=e.target.value;else return;
  render();
 };
 $('office').onclick=e=>{
@@ -540,7 +605,8 @@ $('office').onclick=e=>{
  if(e.target.className==='shade'){closeTop();render();return;}
  if(e.target.className==='shade sub'){cardPop=null;render();return;}
  const b=e.target.closest('button,.pcard[data-card]');if(!b)return;const d=b.dataset;
- if(!d.act)pending='';
+ if(d.stat!==undefined||d.nostat||d.game){showKept(d);return;}
+ if(!d.act&&!d.trim)pending='';
  if(!d.reset)sure=false;
  if(d.news)newsShown=+d.news;
  if(d.newsshut||d.tab)newsShown=null;
@@ -550,7 +616,11 @@ $('office').onclick=e=>{
  else if(d.cancel)choosing=false;
  else if(d.fixtures)fixturesAll=true;
  else if(d.fx)fxTeam=d.fx;
- else if(d.tab){fixturesAll=false;tab=d.tab;card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
+ else if(d.tab){fixturesAll=false;jrlTour=null;
+  // the Squads button opens the window with your teams over the one you had open last
+  squadPick=d.tab==='Squad'&&!!b.closest('#tabs')&&ownSquads().length>1;if(!(squadPick&&tab==='Youth'&&!youthClub))tab=d.tab;
+  card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=null;leagueView='table';}}
+ else if(d.opensquad)openSquad(d.opensquad);
  else if(d.leagues){leagueAge=leagueView==='u19'?'u19':'men';leaguePick='league';
   // open on the region of the league being read
   const k=leagueView==='u19'&&G.jr?(juniorPage()[0]==='l'?(jrlPick||G.jr.reg?.k||''):''):null;
@@ -567,17 +637,20 @@ $('office').onclick=e=>{
  else if(d.pop!==undefined)cardPop=d.pop||null;
  else if(d.flag){const p=ownPlayer(card);if(p)setFlag(p,d.flag);}
  else if(d.cardact)cardAction(d.cardact);
- else if(d.teams){const p=cardPlayer();if(p){setTeams(p,d.teams.split(','));cardPop=null;save();}}
+ else if(d.teams){const p=cardPlayer();if(p){if(d.teams==='auto'){p.teams=[];delete p.pick;tidyLineup();}else{setTeams(p,d.teams.split(','));p.pick=1;}cardPop=null;save();}}
+ else if(d.swap)coachAnswer(d.swap);
  else if(d.sign)signFromCard(d.sign);
  else if(d.deal)switchDeal(d.deal);
  else if(d.stjob)switchStaffJob(d.stjob);
  else if(d.cmpfrom){cmp.from=d.cmpfrom;cmp.id=0;if(cmp.from==='other'&&!otherClubs().some(o=>o.i===cmp.club))cmp.club=otherClubs()[0]?.i||0;}
  else if(d.cmpwith!==undefined)cmp.id=+d.cmpwith;
  else if(d.cardtab)cardTab=d.cardtab;
+ else if(d.growth)growthView=d.growth;
  else if(d.csort)sortContracts(d.csort);
  else if(d.close)closeTop();
  else if(d.teamtalk){tab='Transfers';trTab='players';card=teamShown=null;startTalks(+d.teamtalk);}
- else if(d.team!==undefined){teamShown=+d.team;squadShown=null;teamYouth=null;}
+ else if(d.allgames)gamesAll=!gamesAll;
+ else if(d.team!==undefined){gamesAll=false;teamShown=+d.team;squadShown=null;teamYouth=null;}
  else if(d.uteam!==undefined||d.jteam)openJunior(d);
  else if(d.squad)squadShown=d.squad;
  else if(d.msg){openMsg=+d.msg;tab='Messages';const m=G.messages.find(x=>x.id===openMsg);if(m)msgFilter='all';}
@@ -599,7 +672,8 @@ $('office').onclick=e=>{
  else if(d.spunit)spUnit=+d.spunit;
  else if(d.jr)jrView=d.jr;
  else if(d.jrm)jrMode=d.jrm;
- else if(d.jrl)jrlPick=d.jrl;
+ else if(d.jrl){jrlPick=d.jrl;jrlTour=null;}
+ else if(d.jrt!==undefined)jrlTour=+d.jrt;
  else if(d.club)clubTab=d.club;
  else if(d.ticket)G.ticket=d.ticket;
  else if(d.sort)chooseSort(d.sort);
@@ -607,12 +681,12 @@ $('office').onclick=e=>{
  else if(d.view)G.poView=d.view;
  else if(d.lview)leagueView=d.lview;
  else if(d.lsort)statSort=d.lsort;
- else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
- else if(d.go==='instant')playMatch(d.go);
+ else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='resume'?(tab='Home',halted?.date||today()+DAY):d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
+ else if(d.go==='instant'){playMatch('quick');return;}
  // building the hall takes a moment: say so first, and let the screen be drawn before starting
  else if(d.go){const wait=$('preparing');wait.hidden=false;setTimeout(()=>{try{playMatch(d.go);}finally{wait.hidden=true;}},40);return;}
  else if(d.side==='watch'&&sideDue()&&teamCoach(sideDue().kind)){askSide();return;}
- else if(d.side){playSide(d.side);if(d.side!=='instant')return;}
+ else if(d.side){playSide(d.side==='instant'?'quick':d.side);return;}
  else if(d.auto)autoPick();
  else if(d.rotate)G.rotateGK=!G.rotateGK;
  else if(d.pick)choose(+d.pick);
@@ -657,11 +731,13 @@ $('office').onclick=e=>{
  else if(d.clause){if(!seasonBegun())G.clause=+d.clause;}
  else if(d.bidoff)withdrawBid(+d.bidoff);
  else if(d.bidedit){const b=bidFor(+d.bidedit);if(b){if(b.kind!=='renew'){tab='Transfers';trTab='players';}else tab='Contracts';card=teamShown=null;editBid(+d.bidedit);}}
+ else if(d.trim)trimSquad();
  else if(d.build)buildSeats();
+ else if(d.stone)stonePick=+d.stone;
  else if(d.marketsort)sortTransfers(d.marketsort);
  else if(d.mfclear)mf={league:'all',type:'all',pos:'all',minAge:'',maxAge:'',maxWage:'',q:''};
  else if(d.next){
-  jrFinish();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
+  jrFinish();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
   for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
    if(p.age>27)p.pot=rating(p);}
   const home=back+returnLoans()+releaseExpired(),arrived=preArrive();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);preConfirmations(arrived);
@@ -681,14 +757,24 @@ $('skip').onclick=()=>{clearReel();finishNow(true);if(state==='over')fanNight=nu
 $('period').onclick=()=>{clearReel();finishPeriod();};
 // the gear in the corner of the home page
 $('head').onclick=e=>{
- if(!e.target.closest('#gearbtn'))return;
- $('setcur').innerHTML=Object.entries(CURRENCIES).map(([k,c])=>`<option value="${k}" ${k===currency?'selected':''}>${c.name} (${c.sign})</option>`).join('');
- $('setlang').value=LANG;
- $('gear').showModal();
+ if(e.target.closest('#gearbtn'))openGear();
 };
+// during a match it waits meanwhile, and the picture behind the window shows a new resolution at once
+let gearPaused=false;
+function openGear(){
+ $('setcur').innerHTML=Object.entries(CURRENCIES).map(([k,c])=>`<option value="${k}" ${k===currency?'selected':''}>${c.name} (${c.sign})</option>`).join('');
+ $('setlang').value=LANG;$('setres').value=pictureLines;
+ gearPaused=!['off','over','pause'].includes(state);if(gearPaused){pause();hud();}
+ $('gear').showModal();
+}
+addEventListener('click',e=>{if(e.target.closest?.('[data-gear]'))openGear();});
+$('gearplay').onclick=e=>{e.target.blur();openGear();};
+$('gear').onclose=()=>{if(gearPaused&&state==='pause')pause();gearPaused=false;};
 // amounts typed into the market filter belong to the old currency
-$('setlang').onchange=e=>{setLanguage(e.target.value);render();};
-$('setcur').onchange=e=>{setCurrency(e.target.value);mf.maxWage='';render();};
+// (a match is not disturbed: the pages behind it are written anew when it is over)
+$('setlang').onchange=e=>{setLanguage(e.target.value);if(state==='off')render();};
+$('setcur').onchange=e=>{setCurrency(e.target.value);mf.maxWage='';if(state==='off')render();};
+$('setres').onchange=e=>setPicture(+e.target.value);
 $('gear').onclick=e=>{if(e.target===$('gear')||e.target.closest('[data-shut]'))$('gear').close();};
 $('timeoutbtn').onclick=e=>{e.target.blur();callTimeout(0);hud();};
 $('plansbtn').onclick=e=>{e.target.blur();openPlans();};
@@ -702,7 +788,8 @@ $('report').onclick=e=>{
 };
 $('done').onclick=()=>{sideNow=null;$('report').innerHTML='';state='off';$('match').style.display='none';$('office').style.display='';tab='Home';render();};
 addEventListener('keydown',e=>{
- if(e.code==='Escape'&&(card!==null||fixturesAll||newsShown!==null)){if(card!==null){if(cardPop)cardPop=null;else card=null;}else closeTop();render();}
+ if(e.code==='Escape'&&kept){shutReport();return;}
+ if(e.code==='Escape'&&(card!==null||fixturesAll||newsShown!==null||squadPick||leaguePick)){if(card!==null){if(cardPop)cardPop=null;else card=null;}else closeTop();render();}
  if($('plans').innerHTML){if(e.code==='Escape'){closePlans();hud();}return;}
  if(state!=='off'&&e.code==='KeyP')pause();
  if((state==='over'||periodOpen())&&e.code==='Escape')shutReport();
@@ -712,6 +799,7 @@ load();render();
 let last=performance.now(),hudAt=0,hudState='';
 let keptAt=0;
 (function loop(now){
+ if(quickRun){last=now;requestAnimationFrame(loop);return;}
  // a late frame is made up for in small steps, so that the match keeps its speed on a slow device
  const real=Math.min(.12,Math.max(0,(now-last)/1000)||0),steps=Math.max(1,Math.ceil(real/.034)),dt=real/steps;last=now;
  const waiting=state!=='off'&&matchLoading();
@@ -728,7 +816,7 @@ let keptAt=0;
     // after the celebration the goal is shown once more
     if(state==='goal'&&party&&!party.shown&&party.t>=party.end){party.shown=true;if(startReplay(party.stamp)){carried=0;break;}}
    }
-   if(now-keptAt>250){keepLive();keptAt=now;}
+   if(now-keptAt>1000){keepLive();keptAt=now;}
    if(state==='over'&&!settled){
     settle();
     const won=behindBy()>0?0:1;

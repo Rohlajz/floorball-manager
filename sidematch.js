@@ -21,19 +21,23 @@ const youthWaiting=()=>Object.values(sideState().wait).some(w=>w.kind==='youth')
 // the date of one of your matches in the B or youth league
 const sideDate=(kind,k)=>sideMatches(kind).find(m=>!m.po&&m.k===k)?.date??0;
 // puts a finished match of yours into the tables; x is your score
-function sideRecord(kind,k,opp,home,{x,y,ot}){
+function sideRecord(kind,k,opp,home,{x,y,ot,st}){
  if(kind!=='youth'){
-  const b=resIndex(kind),[h,a,f,g]=home?[b,opp,x,y]:[opp,b,y,x];
-  record(h,a,f,g,ot);logGame(h,a,f,g,ot);creditGame(h,f);creditGame(a,g);
+  const b=resIndex(kind),[h,a,f,g]=home?[b,opp,x,y]:[opp,b,y,x],shot=ot==='SO'?1:0;
+  record(h,a,f,g,ot);logGame(h,a,f,g,ot);
+  if(st){creditKept(b,0,st);creditKept(opp,1,st);}
+  else st=tellReserve(kind,h,a,f,g,ot,[creditGame(h,f-(f>g?shot:0)),creditGame(a,g-(g>f?shot:0))]);
+  keepReserve(h,a,st);
   return;
  }
  jrEnter(k,0,opp,x,y,ot);
- (G.jr.log=G.jr.log||[]).push({round:k,x,y,ot});
+ (G.jr.log=G.jr.log||[]).push({round:k,x,y,ot,st:st||tellJuniors('youth',opp,home,{x,y,ot})});sidePlayed('youth');
  jrReport(k,opp,home,x,y,ot);
 }
 // a result of one of your matches, however it was played
 function sideApply(kind,m,result){
  if(isYSide(kind)){yRecord(kind,m,result);return;}
+ if(kind==='youth'&&G.jr.reg){jrlRecordOwn(m.k,m.opp,m.home,result);return;}
  const s=sideState(),key=kind+m.k;
  if(!s.wait[key]){
   s.res[key]=result;
@@ -50,15 +54,15 @@ function sideApply(kind,m,result){
 function sideRandom(kind,opp,m){
  if(isYSide(kind)){
   const d=(youthStrength(G.clubs[yIndex(kind)])-youthStrength(G.clubs[opp]))/5;
-  let x=poisson(clamp(6+d,.7,13)),y=poisson(clamp(6-d,.7,13));const ot=x===y;
+  let[x,y]=madeUpScore(d);const ot=x===y;
   if(ot)Math.random()<.5?x++:y++;
   return{x,y,ot};
  }
- if(kind==='youth')return m?.date?jrMine(0,opp,m.date):jrGame(0,opp);
+ if(kind==='youth')return m?.date?jrMine(0,opp,m):jrGame(0,opp);
  const d=(clubRating(resIndex(kind))-clubRating(opp))/5;
- let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));const ot=x===y;
+ let[x,y]=madeUpScore(d);const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
- return{x,y,ot};
+ return{x,y,ot:ot?Math.random()<.35||!OVERTIME[leagueRules(tierOf(resIndex(kind)))].minutes?'SO':'OT':''};
 }
 // plays, without you, every match of these teams dated before the given day
 function sidePass(before,kinds=['youth',...YSIDES,...RES]){
@@ -86,7 +90,7 @@ function sideCard(){
  const due=sideDue();if(!due||overLimit())return'';
  const{kind,m}=due,me=isYSide(kind)?`${G.clubs[0].name} ${YLETTER[kind]}`:kind!=='youth'?G.clubs[resIndex(kind)].name:G.clubs[0].name,them=G.clubs[m.opp].name;
  const one=n=>`<div>${crest(n,54)}<b>${n}</b></div>`;
- return`<div class="card hero sidehero"><small><span>${SIDE_NAMES[kind]}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${m.home?'home':'away'}</span></small>
+ return`<div class="card hero sidehero"><small><span>${SIDE_NAMES[kind]}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${m.host!==undefined?`in the hall of ${G.clubs[m.host].name}`:m.home?'home':'away'}</span></small>
  <div class="versus">${one(m.home?me:them)}<span>vs</span>${one(m.home?them:me)}</div>
  <div class="row"><button class="go" data-side="watch">Watch in 3D</button><button data-side="instant">Instant result</button></div></div>`;
 }
@@ -146,6 +150,7 @@ function playSide(mode,manage){
  coached=!manage&&!!teamCoach(kind);planTab='squad';
  gate=sideCrowd(kind,m);
  if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();jrBusy={};showQuickReport();return;}
+ if(mode==='quick'){runQuick(()=>{settle();jrBusy={};showQuickReport();});return;}
  // noted, so that leaving the page does not give a second try
  sideState().live={kind,m:{k:m.k,opp:m.opp,home:m.home}};save();
  speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed','quick');
@@ -153,19 +158,20 @@ function playSide(mode,manage){
  $('plans').innerHTML='';inWindow=false;setupKits(names,m.home?0:1);
  endReplay();clearReel();
  document.documentElement.classList.add('inmatch');
- startView(5,names[m.home?0:1],m.home?0:m.opp);hud();
+ // a youth day of two matches may be in the hall of a third team
+ startView(5,m.host===undefined?names[m.home?0:1]:G.clubs[m.host].name,m.home?0:m.host??m.opp);hud();
 }
 // youth and reserve matches draw far smaller crowds than the first team: a share of the host's home crowd
 const SIDE_CROWD={youth:.22,yb:.12,yc:.1,b:.28,c:.15};
 function sideCrowd(kind,m){
- const host=m.home?0:mainOf(m.opp)>=0?mainOf(m.opp):m.opp;
+ const from=m.host??m.opp,host=m.home?0:mainOf(from)>=0?mainOf(from):from;
  return Math.max(5,Math.round(crowdBase(G.clubs[host])*SIDE_CROWD[kind]*(.75+Math.random()*.5)));
 }
 function sideSettle(){
  settled=true;jrBusy={};document.documentElement.classList.remove('inmatch');
  const{kind,m}=sideNow,[x,y]=score;
  delete sideState().live;
- sideApply(kind,m,{x,y,ot:endedBy()});
+ sideApply(kind,m,{x,y,ot:endedBy(),st:keepMatch()});
  G.news=`${SIDE_NAMES[kind]} ${x>y?'won':'lost'} ${x}:${y}${overtime?' after overtime':''} against ${G.clubs[m.opp].name}.`;
  save();render();
 }

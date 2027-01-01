@@ -75,7 +75,9 @@ function lineupList(list){
 }
 // green when fresh, turning red towards 30%, the lowest a player can drop to
 const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="Fitness ${v}%"><u style="width:${v}%;background:hsl(${Math.round(clamp((v-30)/70,0,1)*120)},70%,45%)"></u></span>`;
-// your lineup laid out as on the floor: attackers in front, defenders under them
+// the places of a line as its formation has them on the floor: the front on top, each row from left to right
+const lineRows=f=>formationRows(FORMATIONS[f]?f:'2-1-2',FORMATIONS).map(r=>r.map(k=>POS[k]));
+// your lineup laid out as on the floor, in the formation each line plays
 // team: {kind,list,ids,mine} for the youth team or the B team, nothing for your first team
 function lineCard(label,slot,team){
  const gk=slot>=GK1,now=(team?team.list:teamPool('main')).find(p=>p.id===(team?team.ids:G.lineup)[slot]);
@@ -87,7 +89,7 @@ function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
  capMain();
  let h='<div class="card lines">'+guestLine(starters(),'main');
- for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${row(l,['LW','C','RW'])}${row(l,['LD','RD'])}`;
+ for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${lineRows(G.tactics[l].formation).map(r=>row(l,r)).join('')}`;
  return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
 }
 // with switching on, the two goalkeepers trade places after every match

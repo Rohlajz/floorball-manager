@@ -18,13 +18,13 @@ function staffWants(role,c,years,renew,i=0){
 }
 // what a staff offer would use of the money that is safe to spend, this season's wages included
 const staffCost=(role,fee,pay)=>fee+PAY_MONTHS*Math.max(0,pay-(G.staff[role]?staffPay(role,G.staff[role]):0));
-const staffRoom=skip=>spare()-heldFees()-PAY_MONTHS*heldWages()-Object.entries(staffBids()).filter(([k,b])=>k!==skip&&b.state==='sent').reduce((s,[k,b])=>s+staffCost(k,b.fee,b.pay),0);
+const staffRoom=skip=>spare()-heldFees()-PAY_MONTHS*heldWages()-Object.entries(staffBids()).filter(([k,b])=>k!==skip&&(b.state==='sent'||b.state==='agreed')).reduce((s,[k,b])=>s+staffCost(k,b.fee,b.pay),0);
 const tooDear=(role,fee,pay)=>staffCost(role,fee,pay)>0&&staffCost(role,fee,pay)>Math.max(0,staffRoom(role));
 function openStaffTalks(role,id,renew){
  if(!renew&&jobOf(id))return;
  const c=staffPerson(role,id,renew);if(!c||brokenOff(staffKey(role,id))||staffInterest(c,0,renew).no)return;
  const b=staffBids()[role],had=b&&b.id===id?b:null,w=staffWants(role,c,had?.years||'2',renew),last=had&&(had.ask||had);
- card=null;talk={kind:'staff',renew,role,id,q:starsOf(c),fee:last?last.fee:w.fee,wage:last?last.pay:w.pay,years:had?.years||'2',msg:had?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:had?.tries||0};
+ card=null;talk={kind:'staff',renew,role,id,q:starsOf(c),fee:last?last.fee:w.fee,wage:last?last.pay:w.pay,years:had?.years||'2',msg:had?.state==='sent'?'You already have an offer out. Sending again replaces it.':b?.state==='agreed'&&!had?`${b.name} has agreed to take this job and waits for your confirmation. A new offer calls that off.`:'',tries:had?.tries||0};
 }
 // another team for the same man: what he asks starts again from the new job
 function switchStaffJob(role){
@@ -68,9 +68,21 @@ function staffRivals(role,c,years,days){
  return out;
 }
 const dropStaffBid=b=>{if(staffBids()[b.role]===b)delete staffBids()[b.role];};
-const staffNote=(title,text,b)=>send('staff','Club secretary',title,text,b?{sbid:b.role}:{tab:'Staff',action:'Open staff'});
+const staffNote=(title,text,b)=>send('staff','Club secretary',title,text,b?{sbid:b.role,sid:b.id}:{tab:'Staff',action:'Open staff'});
+// As with players, one last word from you completes the signing once everybody has said yes
+// (a new contract for someone who already works for you needs none)
+function agreeStaff(b){
+ if(b.renew)return concludeStaff(b);
+ Object.assign(b,{state:'agreed',ask:null,rivals:[],until:G.date+CONFIRM_DAYS*DAY,person:{...staffPerson(b.role,b.id)},text:'Everyone has agreed. Waiting for your confirmation.'});
+ const now=G.staff[b.role];
+ staffNote(`Confirm the move: ${b.name}`,`<p><span>Everyone has agreed on the deal with ${b.name}.</span> <span>Role: ${fullName(b.role)}.</span> <span>Signing fee: ${eur(b.fee)}.</span> <span>Wage per month: ${eur(b.pay)}.</span>${now?` <span>He would replace ${now.name}.</span>`:''}</p><p><span>Press Confirm move to complete it. The deal holds for 14 days.</span></p>`,b);
+}
+function confirmStaff(b){
+ if(jobOf(b.id)||RES.some(k=>STAFF[b.role].team===k.toUpperCase()&&resIndex(k)<0)){dropStaffBid(b);staffNote('A staff deal falls through',`<span>He is no longer available.</span> <span>The move for ${b.name} is off.</span>`);return;}
+ concludeStaff(b);
+}
 function concludeStaff(b){
- const c=staffPerson(b.role,b.id,b.renew),role=fullName(b.role).replace(/^(?!B |C )./,x=>x.toLowerCase());dropStaffBid(b);
+ const c=staffPerson(b.role,b.id,b.renew)||b.person,role=fullName(b.role).replace(/^(?!B |C )./,x=>x.toLowerCase());dropStaffBid(b);
  if(!c)return;
  if(tooDear(b.role,b.fee,b.pay)){staffNote('A staff deal falls through',`The finances can no longer carry ${b.name}.`);return;}
  G.staff[b.role]={q:starsOf(c),id:b.id,name:c.name,stats:c.stats,wage:b.pay,until:G.season+(+b.years)-(b.renew?0:1)};
@@ -99,7 +111,7 @@ function decideStaff(b){
   staffNote(`${b.name} says no`,`${b.name} does not want to work with that team.`);return;
  }
  const verdict=w.no?'no':says(mine);
- if(verdict==='yes')return concludeStaff(b);
+ if(verdict==='yes')return agreeStaff(b);
  b.tries++;
  if(b.tries>=3){dropStaffBid(b);G.broken=G.broken||{};G.broken[staffKey(b.role,b.id)]=brokenKey();staffNote(`Talks with ${b.name} break off`,'Three offers were not enough. You can try again after the next match.');return;}
  const ask={fee:Math.max(b.fee,w.fee),pay:Math.max(b.pay,w.pay)};
@@ -107,29 +119,32 @@ function decideStaff(b){
  staffNote(verdict==='counter'?`Counter offer from ${b.name}`:`${b.name} says no`,b.text+(verdict==='counter'?' The terms hold for 5 days.':''),b);
 }
 function acceptStaffBid(role){
- const b=staffBids()[role];if(!b||b.state!=='counter')return;
+ const b=staffBids()[role];if(b?.state==='agreed')return confirmStaff(b);
+ if(!b||b.state!=='counter')return;
  if(tooDear(role,b.ask.fee,b.ask.pay)){b.text='The finances cannot carry these terms.';return;}
- Object.assign(b,b.ask);concludeStaff(b);
+ Object.assign(b,b.ask);agreeStaff(b);
 }
 const editStaffBid=role=>{const b=staffBids()[role];if(b)openStaffTalks(role,b.id,b.renew);};
 const withdrawStaffBid=role=>{delete staffBids()[role];};
 function staffBidsDay(){
  for(const b of Object.values(staffBids())){
-  if(b.state!=='sent'){if(G.date>=b.until)dropStaffBid(b);continue;}
+  // one carried over from last season starts its days now
+  if(b.state==='agreed')b.until=b.until||G.date+CONFIRM_DAYS*DAY;
+  if(b.state!=='sent'){if(G.date>=b.until){dropStaffBid(b);if(b.state==='agreed')staffNote(`The deal with ${b.name} has lapsed`,'It was not confirmed in time.');}continue;}
   for(const r of b.rivals)if(!r.told&&G.date>=r.day){r.told=true;staffNote(`${r.club} want ${b.name} too`,`They offer ${eur(r.pay)} per month and a signing fee of ${eur(r.fee)}. You can raise yours before he decides.`,b);}
   if(G.date>=b.due)decideStaff(b);
  }
 }
 function closeStaffBids(){
  for(const b of Object.values(staffBids()))if(b.state==='sent'){b.rivals=[];decideStaff(b);}
- G.staffBids={};
+ G.staffBids=Object.fromEntries(Object.entries(staffBids()).filter(([,b])=>b.state==='agreed').map(([k,b])=>[k,{...b,until:0}]));
 }
 function staffBidsCard(){
  const list=Object.values(staffBids());if(!list.length)return'';
  const rows=list.map(b=>{
   const days=Math.max(1,Math.round((b.due-today())/DAY)),rivals=b.rivals.filter(r=>r.told).map(r=>r.club);
   const status=b.state==='sent'?`Answer in about ${days} day${days>1?'s':''}${rivals.length?` · also bidding: ${rivals.join(', ')}`:''}`:b.text;
-  return`<tr><td class="left"><b>${b.name}</b></td><td class="left">${fullName(b.role)}</td><td>${b.fee?eur(b.fee)+' · ':''}${eur(b.pay)} per month</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-sok="${b.role}">Accept terms</button>`:''}<button class="mini" data-sedit="${b.role}">${b.state==='sent'?'Change offer':'New offer'}</button><button class="mini" data-soff="${b.role}">Withdraw</button></div></td></tr>`;
+  return`<tr><td class="left"><b>${b.name}</b></td><td class="left">${fullName(b.role)}</td><td>${b.fee?eur(b.fee)+' · ':''}${eur(b.pay)} per month</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-sok="${b.role}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-sok="${b.role}">Confirm move</button>`:`<button class="mini" data-sedit="${b.role}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-soff="${b.role}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
  }).join('');
  return`<div class="card scroll"><h2>Staff offers waiting <small>${list.length}</small></h2><table><tr><th class="left">Name</th><th class="left">Role</th><th>Your offer</th><th class="left">Status</th><th></th></tr>${rows}</table></div>`;
 }

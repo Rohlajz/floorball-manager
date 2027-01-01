@@ -3,7 +3,7 @@ let talk=null; // the negotiation that is open
 const seasonYear=()=>FIRST_YEAR+G.season; // the summer this season ends
 // a player without a signed deal gets a made-up one that stays the same all season
 // (at other clubs a third of the deals end each season, a different third every year)
-const contractEnd=p=>{const own=G.squad.includes(p);return p.until&&(own||p.until>=seasonYear())?p.until:own?FIRST_YEAR+G.season+(p.id*7)%3:seasonYear()+(3-(seasonYear()+p.id*7)%3)%3;};
+const contractEnd=p=>{const own=p.fromMain||G.squad.includes(p);return p.until&&(own||p.until>=seasonYear())?p.until:own?FIRST_YEAR+G.season+(p.id*7)%3:seasonYear()+(3-(seasonYear()+p.id*7)%3)%3;};
 // potential is only known roughly; a better scout narrows the range
 // the range a scout reports: 10 points for a five-star scout, 22 for a one-star one.
 // Players nobody has looked at are less certain still, and your own you know a little better
@@ -22,7 +22,9 @@ const nationality=p=>p.nat||(p.real?'Not listed':'Czech');
 const brokenKey=()=>[G.season,G.round,G.po?G.po.series?.length||0:0,G.day||0].join('-');
 const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){
- const o=offers().find(o=>o.p.id===id);if(!o||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
+ // a man nobody has listed: his club is asked whether it would sell
+ if(!offers().some(o=>o.p.id===id)){const u=unlisted().find(o=>o.p.id===id);if(!u||blocked(u))return;G.listed.push({id,club:u.club,loan:false,scouted:true,asked:true});}
+ const o=offers().find(o=>o.p.id===id);if(!o||blocked(o)==='Wants to stay'||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
  // an offer already out is where the talks start from
  const b=bidFor(id),had=b&&(b.ask||b);
  // agreed already: all that is left is your confirmation
@@ -60,11 +62,18 @@ function releaseExpired(){
   if(!p.until)p.until=FIRST_YEAR+G.season-1+(p.id*7)%3;
   if(p.until<FIRST_YEAR+G.season)gone.push(p);
  }
- if(!gone.length)return'';
+ // those you sent down to a reserve team are on first-team contracts as well
+ const down=sentDown().filter(p=>(p.until=p.until||FIRST_YEAR+G.season-1+(p.id*7)%3)<FIRST_YEAR+G.season);
+ for(const i of myResIds())G.clubs[i].players=G.clubs[i].players.filter(p=>!down.includes(p));
+ if(!gone.length){
+  if(down.length)send('transfer','Club secretary',`${down.length} player contract${down.length>1?'s':''} ran out`,`${down.map(p=>p.name).join(', ')} left the club.`,{tab:'Squad',action:'Open squad'});
+  return down.length?` Out of contract and gone: ${down.map(p=>p.name).join(', ')}.`:'';
+ }
  gone.forEach(preLeave);
  G.squad=G.squad.filter(p=>!gone.includes(p));G.lineup=G.lineup.map(id=>gone.some(p=>p.id===id)?null:id);
  // there must always be enough players to field a team
  const level=Math.round(gone.reduce((s,p)=>s+rating(p),0)/gone.length)-8,added=realOnly(G.clubs[0])?(n=>(callUp(0,G.squad),G.squad.length-n))(G.squad.length):topUp(G.squad,level);
+ gone.push(...down);
  if(added)numberAll();
  send('transfer','Club secretary',`${gone.length} player contract${gone.length>1?'s':''} ran out`,`${gone.map(p=>p.name).join(', ')} left the club.${added?` ${added} reserve player${added>1?'s were':' was'} called up so you can still field a team.`:''}`,{tab:'Squad',action:'Open squad'});
  return` Out of contract and gone: ${gone.map(p=>p.name).join(', ')}.`;
@@ -181,7 +190,7 @@ function talkCard(){
  const asks=[[free?'Player expects (signing fee)':'Club expects (fee)',eur(w.fee)],[loan?'Wage (fixed, 100%)':'Player expects (wage)',eur(w.pay)+' per month']];
  return talkWindow({name:p.name,deals:dealButtons(o),send:'Send offer',
   extra:interestBox(w.m,w.why)+'<small>Meeting what they expect is enough, unless another club offers him something better. The answer takes a few days.</small>',
-  sub:`${POSNAME[p.pos]} · ${p.age} · ${free?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':' · for sale')}`,
+  sub:`${POSNAME[p.pos]} · ${p.age} · ${free?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':o.asked?' · not listed':' · for sale')}`,
   badge:`<div class="ovr"><b>${rating(p)}</b><small>${potText(p)}</small></div>`,
   asks,fields:[['fee',feeName,Math.max(w.fee,o.price)],...(loan?[]:[['wage','Wage per month',Math.max(w.pay,wage(p))]])],
   years:!loan,note:loan?`The loan runs until the end of the season. You pay 100% of his wage at ${G.clubs[o.club].name}.`:''});

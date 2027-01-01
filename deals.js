@@ -36,6 +36,7 @@ function reluctance(p,tier,list,loan){
 function loyalty(p){
  const now=whereNow(p),why=[];let m=1;
  if(now.role===2){m-=.05;why.push('He plays regularly and likes it here.');}
+ if(wantsToStay(p)){m-=.1;why.push('He hopes for a future here.');}
  if(now.role===0){m+=.15;why.push('He is not playing much.');}
  if(rating(p)>LEVEL[now.tier]+6){m+=.1;why.push('He thinks he is good enough for a better league.');}
  return{m,why};
@@ -229,6 +230,7 @@ function withdrawBid(id){const b=bidFor(id);if(b)dropBid(b);}
 // your own player thinks about a move you have agreed to
 function playerAgrees(m){
  const p=ownPlayer(m.offer.pid),c=G.clubs.find(c=>c.name===m.from);if(!p||!c)return true;
+ if(wantsToStay(p))return false;
  const loan=m.offer.kind==='loan',listed=loan?p.loanList:p.saleList;
  const k=reluctance(p,divOf(c.div).tier,c.players||[],loan).m-(listed?.15:0);
  // a club that pays more can offer him more
@@ -240,7 +242,7 @@ function settleMove(m){
  if(!p||!canLeave(p)){m.offer.state='expired';return;}
  if(!playerAgrees(m)){
   m.offer.state='refused';
-  send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.`);return;
+  send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.${wantsToStay(p)?' He hopes for a future here.':''}`);return;
  }
  m.offer.state='agreed';
  const loan=m.offer.kind==='loan';

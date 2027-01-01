@@ -14,8 +14,7 @@ const loser=s=>s.wa>s.wb?s.b:s.a;
 const series=(id,league,name,type,a,b)=>({id,league,name,type,a,b,wa:0,wb:0});
 const allSeries=()=>G.po.stages.flat();
 const find=id=>allSeries().find(s=>s.id===id);
-const currentStage=()=>G.po.stages[G.po.stages.length-1];
-const mySeries=()=>G.po&&!G.po.done&&!G.po.choice&&G.po.stages.length?currentStage().find(s=>!over(s)&&(s.a===0||s.b===0)):null;
+const mySeries=()=>G.po&&!G.po.done&&!G.po.choice?allSeries().find(s=>!over(s)&&(s.a===0||s.b===0))||null:null;
 const seedOf=(league,i)=>G.po.seeds[league].indexOf(i);
 const bySeed=(league,list)=>[...list].sort((a,b)=>seedOf(league,a)-seedOf(league,b));
 
@@ -23,7 +22,7 @@ function startPlayoffs(){
  const seeds={};
  for(const d of DIVS)seeds[d.id]=seedList(d);
  G.po={v:2,seeds,stages:[],picks:{},choice:null,done:false};
- advancePlayoffs();
+ advancePlayoffs();playoffDay();
 }
 // the three best teams left choose their opponents; returns null while you still have to choose
 function draft(key,pickers,pool){
@@ -67,102 +66,103 @@ function fiveFirst(){
  if(LAYOUT!=='real'||!(v?.length>=4&&j?.length>=4))return[];
  return[0,1,2,3].map(k=>fiveSeries(1,'ABCD'[k],fiveOrder(v[k],j[3-k])));
 }
-// the second round follows the weekend after the first, without waiting for the longer series elsewhere
-function fiveSecond(){
- const first=['A','B','C','D'].map(x=>find('R5-1'+x));
- if(first.some(s=>!s||!over(s))||find('R5-2A'))return;
- const w=first.map(winner),stage=G.po.stages.find(st=>st.includes(first[0]));
- let min=0;if(G.date)while(playoffDate(min)<=G.date)min++;
- for(const[x,a,b]of[['A',w[0],w[2]],['B',w[1],w[3]]])stage.push({...fiveSeries(2,x,fiveOrder(a,b)),min});
-}
 // one match of such a pair, x goals for the better placed club
 function aggPlay(s,x,y){s.wa+=x;s.wb+=y;s.n=(s.n||0)+1;}
-// builds one stage from the results so far, or null while a choice is open
-function buildStage(n){
- const S=G.po.seeds,W=id=>winner(find(id)),L=id=>loser(find(id)),out=[];
- if(n===0){
-  for(const id of['L1','L2']){
-   const s=S[id];
-   out.push(series(id+'-R0',id,'Preliminary round','bo3',s[6],s[9]),series(id+'-R1',id,'Preliminary round','bo3',s[7],s[8]),
-    series(id+'-PD0',id,'Play-down semifinal','bo7',s[10],s[13]),series(id+'-PD1',id,'Play-down semifinal','bo7',s[11],s[12]));
-  }
-  for(const id of['L3W','L3E']){
-   const s=S[id],q=quarterFinals(id,'bo5',s.slice(0,4),s.slice(4,8));
-   if(!q)return null;
-   out.push(...q,series(id+'-PD0',id,'Play-down semifinal','bo7',s[8],s[11]),series(id+'-PD1',id,'Play-down semifinal','bo7',s[9],s[10]));
-  }
-  out.push(...playUpRoundOne(),...fiveFirst());
+// The rounds of every league, each made as soon as the series it depends on are decided, so that no league waits for
+// another one. A rule has its column in the bracket, the series it makes, the ones it needs, and how they are made:
+// null while you still have to choose your opponent.
+const PO_RULES=(()=>{
+ const S=id=>G.po.seeds[id],W=id=>winner(find(id)),L=id=>loser(find(id)),rules=[],rule=(n,makes,needs,make)=>rules.push({n,makes,needs,make});
+ const ids=(id,k,from=0)=>Array.from({length:k},(_,i)=>id+(i+from)),NL=['L3W','L3E'];
+ // 1st round
+ for(const id of['L1','L2']){
+  rule(0,[id+'-R0',id+'-R1'],[],()=>[series(id+'-R0',id,'Preliminary round','bo3',S(id)[6],S(id)[9]),series(id+'-R1',id,'Preliminary round','bo3',S(id)[7],S(id)[8])]);
+  rule(0,ids(id+'-PD',2),[],()=>[series(id+'-PD0',id,'Play-down semifinal','bo7',S(id)[10],S(id)[13]),series(id+'-PD1',id,'Play-down semifinal','bo7',S(id)[11],S(id)[12])]);
  }
- if(n===1){
-  for(const[id,type]of[['L1','bo7'],['L2','bo5']]){
-   const low=bySeed(id,[W(id+'-R0'),W(id+'-R1')]),q=quarterFinals(id,type,S[id].slice(0,4),[S[id][4],S[id][5],...low]);
-   if(!q)return null;
-   out.push(...q);
-  }
-  const d=bySeed('L1',[L('L1-PD0'),L('L1-PD1')]);
-  out.push(series('L1-PD2','L1','Play-down final','bo7',d[0],d[1]));
-  for(const id of['L3W','L3E']){
-   const t=bySeed(id,[0,1,2,3].map(i=>W(`${id}-QF${i}`)));
-   out.push(series(id+'-SF0',id,'Semi-final','bo5',t[0],t[3]),series(id+'-SF1',id,'Semi-final','bo5',t[1],t[2]));
-  }
-  const p=i=>W('PU1-'+i),first=d=>S[d][0];
-  [[first('L4A'),p(0)],[p(1),p(2)],[first('L4B'),p(3)],[first('L4C'),p(4)],[p(5),p(6)],[first('L4D'),p(7)],[p(8),p(9)],[first('L4E'),p(10)]]
-   .forEach(([a,b],i)=>out.push(series('PU2-'+i,'L4','Play-up, round 2','bo5',a,b)));
+ for(const id of NL){
+  rule(0,ids(id+'-QF',4),[],()=>quarterFinals(id,'bo5',S(id).slice(0,4),S(id).slice(4,8)));
+  rule(0,ids(id+'-PD',2),[],()=>[series(id+'-PD0',id,'Play-down semifinal','bo7',S(id)[8],S(id)[11]),series(id+'-PD1',id,'Play-down semifinal','bo7',S(id)[9],S(id)[10])]);
  }
- if(n===2){
-  const t=bySeed('L1',[0,1,2,3].map(i=>W('L1-QF'+i)));
-  const d=draft('L1SF',[t[0]],t.slice(1));
-  if(!d)return null;
-  const other=bySeed('L1',d.rest);
-  out.push(series('L1-SF0','L1','Semi-final','bo7',...d.pairs[0]),series('L1-SF1','L1','Semi-final','bo7',other[0],other[1]));
-  const u=bySeed('L2',[0,1,2,3].map(i=>W('L2-QF'+i)));
-  out.push(series('L2-SF0','L2','Semi-final','bo5',u[0],u[3]),series('L2-SF1','L2','Semi-final','bo5',u[1],u[2]));
-  for(const id of['L3W','L3E'])out.push(series(id+'-F',id,'Final','bo5',...bySeed(id,[W(id+'-SF0'),W(id+'-SF1')])));
-  [0,1,2,3].forEach(i=>out.push(series('PU3-'+i,'L4','Play-up, round 3','bo5',W('PU2-'+i*2),W('PU2-'+(i*2+1)))));
- }
- if(n===3){
-  out.push(series('L1-F','L1','Superfinále','bo1',...bySeed('L1',[W('L1-SF0'),W('L1-SF1')])));
-  out.push(series('L2-F','L2','Final','bo5',...bySeed('L2',[W('L2-SF0'),W('L2-SF1')])));
-  out.push(series('B2-0','B2','Play-down 1. liga / Národní liga','bo5',W('L2-PD0'),L('L3W-F')),series('B2-1','B2','Play-down 1. liga / Národní liga','bo5',W('L2-PD1'),L('L3E-F')));
-  [['L3W-PD0','PU3-0'],['L3W-PD1','PU3-1'],['L3E-PD0','PU3-2'],['L3E-PD1','PU3-3']]
-   .forEach(([pd,pu],i)=>out.push(series('B3-'+i,'B3','Play-down Národní liga / Divize','baraz',W(pd),L(pu))));
- }
- if(n===4)out.push(series('B1','B1','Play-down Superliga / 1. liga','bo5',W('L1-PD2'),L('L2-F')));
- return out;
-}
+ rule(0,ids('PU1-',11),[],()=>playUpRoundOne());
+ rule(0,['R5-1A','R5-1B','R5-1C','R5-1D'],[],()=>fiveFirst());
+ // 2nd round
+ for(const[id,type]of[['L1','bo7'],['L2','bo5']])rule(1,ids(id+'-QF',4),[id+'-R0',id+'-R1'],()=>{
+  const low=bySeed(id,[W(id+'-R0'),W(id+'-R1')]);return quarterFinals(id,type,S(id).slice(0,4),[S(id)[4],S(id)[5],...low]);
+ });
+ rule(1,['L1-PD2'],ids('L1-PD',2),()=>{const d=bySeed('L1',[L('L1-PD0'),L('L1-PD1')]);return[series('L1-PD2','L1','Play-down final','bo7',d[0],d[1])];});
+ for(const id of NL)rule(1,ids(id+'-SF',2),ids(id+'-QF',4),()=>{
+  const t=bySeed(id,ids(id+'-QF',4).map(W));return[series(id+'-SF0',id,'Semi-final','bo5',t[0],t[3]),series(id+'-SF1',id,'Semi-final','bo5',t[1],t[2])];
+ });
+ // the winners of the Divize groups come in here; a number is the winner of that series of the round before
+ ['L4A 0','1 2','L4B 3','L4C 4','5 6','L4D 7','8 9','L4E 10'].forEach((pair,i)=>{
+  const two=pair.split(' '),who=x=>x[0]==='L'?S(x)[0]:W('PU1-'+x);
+  rule(1,['PU2-'+i],two.filter(x=>x[0]!=='L').map(x=>'PU1-'+x),()=>[series('PU2-'+i,'L4','Play-up, round 2','bo5',who(two[0]),who(two[1]))]);
+ });
+ rule(1,['R5-2A','R5-2B'],['R5-1A','R5-1B','R5-1C','R5-1D'],()=>[['A','A','C'],['B','B','D']].map(([x,a,b])=>fiveSeries(2,x,fiveOrder(W('R5-1'+a),W('R5-1'+b)))));
+ // 3rd round
+ rule(2,ids('L1-SF',2),ids('L1-QF',4),()=>{
+  const t=bySeed('L1',ids('L1-QF',4).map(W)),d=draft('L1SF',[t[0]],t.slice(1));if(!d)return null;
+  const other=bySeed('L1',d.rest);return[series('L1-SF0','L1','Semi-final','bo7',...d.pairs[0]),series('L1-SF1','L1','Semi-final','bo7',other[0],other[1])];
+ });
+ rule(2,ids('L2-SF',2),ids('L2-QF',4),()=>{const u=bySeed('L2',ids('L2-QF',4).map(W));return[series('L2-SF0','L2','Semi-final','bo5',u[0],u[3]),series('L2-SF1','L2','Semi-final','bo5',u[1],u[2])];});
+ for(const id of NL)rule(2,[id+'-F'],ids(id+'-SF',2),()=>[series(id+'-F',id,'Final','bo5',...bySeed(id,[W(id+'-SF0'),W(id+'-SF1')]))]);
+ for(const i of[0,1,2,3])rule(2,['PU3-'+i],ids('PU2-',2,2*i),()=>[series('PU3-'+i,'L4','Play-up, round 3','bo5',W('PU2-'+i*2),W('PU2-'+(i*2+1)))]);
+ // finals and play-downs
+ rule(3,['L1-F'],ids('L1-SF',2),()=>[series('L1-F','L1','Superfinále','bo1',...bySeed('L1',[W('L1-SF0'),W('L1-SF1')]))]);
+ rule(3,['L2-F'],ids('L2-SF',2),()=>[series('L2-F','L2','Final','bo5',...bySeed('L2',[W('L2-SF0'),W('L2-SF1')]))]);
+ NL.forEach((id,i)=>rule(3,['B2-'+i],['L2-PD'+i,id+'-F'],()=>[series('B2-'+i,'B2','Play-down 1. liga / Národní liga','bo5',W('L2-PD'+i),L(id+'-F'))]));
+ ['L3W-PD0','L3W-PD1','L3E-PD0','L3E-PD1'].forEach((pd,i)=>rule(3,['B3-'+i],[pd,'PU3-'+i],()=>[series('B3-'+i,'B3','Play-down Národní liga / Divize','baraz',W(pd),L('PU3-'+i))]));
+ rule(4,['B1'],['L1-PD2','L2-F'],()=>[series('B1','B1','Play-down Superliga / 1. liga','bo5',W('L1-PD2'),L('L2-F'))]);
+ return rules;
+})();
 function simulateGame(s){
  const d=(clubRating(s.a)-clubRating(s.b))/5;
- let x=poisson(clamp(6+d,1,11)),y=poisson(clamp(6-d,1,11));
+ let[x,y]=madeUpScore(d);
  // over two matches only the goals of both together have to be decided
  const tied=isAgg(s)?s.n===1&&s.wa+x===s.wb+y:x===y,ot=tied&&isAgg(s)?Math.random()<.5?'OT':'SO':tied;
  if(tied)Math.random()<.5+d/10?x++:y++;
- if(PATTERN[s.type][playedOf(s)])logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
- creditGame(s.a,x);creditGame(s.b,y);
+ const first=!!PATTERN[s.type][playedOf(s)];
+ if(first)logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
+ const seen=[creditGame(s.a,x),creditGame(s.b,y)];
+ keepBrief(first?s.a:s.b,first?seen:seen.reverse(),leagueMinutes(tierOf(s.a)),OVERTIME[s.name==='Superfinále'?'superfinal':'playoff'].minutes);
  if(isAgg(s))aggPlay(s,x,y);else x>y?s.wa++:s.wb++;
 }
-// builds the rounds as far as the results allow. While your club has no series of its own, the
-// others are played on their dates, a day at a time (see playoffDay)
+// builds the rounds as far as the results allow
 function advancePlayoffs(){
- while(!G.po.done&&!mySeries()){
-  const stage=currentStage();
-  if(stage&&stage.some(s=>!over(s)))break;
-  if(G.po.stages.length===STAGES.length){G.po.done=true;break;}
-  G.po.choice=null;
-  const next=buildStage(G.po.stages.length);
-  if(!next)break;
-  // a later round never starts on a date that has gone by
-  if(G.po.stages.length&&G.date){let k=0;while(playoffDate(k)<=G.date)k++;for(const s of next)s.min=k;}
-  G.po.stages.push(next);
+ const po=G.po;if(!po||po.done)return;
+ // in a career saved before every league had a clock of its own, what is still open goes on from tomorrow
+ for(const s of allSeries())if(!over(s)&&!s.from){s.from=today()+DAY;s.base=playedOf(s);delete s.min;}
+ // (region 5 has its play-off only where both its groups are played)
+ const rules=PO_RULES.filter(r=>r.makes[0][0]!=='R'||fiveFirst().length);
+ let made=true,open=false;po.choice=null;
+ while(made){
+  made=false;open=false;
+  for(const r of rules){
+   if(r.makes.some(find))continue;
+   const next=r.needs.every(id=>{const s=find(id);return s&&over(s);})?r.make():null;
+   if(!next){open=true;continue;}
+   // the first round starts on the same day everywhere, a later one when the clubs have had two days to get ready
+   for(const s of next)s.from=r.n?Math.max(playoffStart(s.league),today()+2*DAY):playoffStart(s.league);
+   (po.stages[r.n]??=[]).push(...next);made=true;
+  }
  }
+ for(let n=0;n<STAGES.length;n++)po.stages[n]??=[];
+ if(!open&&!po.choice&&allSeries().every(over))po.done=true;
 }
+// the others still playing
+const openSeries=()=>G.po&&!G.po.done?allSeries().filter(s=>!over(s)&&s.a!==0&&s.b!==0):[];
 const waitingPlayoffs=()=>!!G.po&&!G.po.done&&!G.po.choice&&!mySeries();
-const openSeries=()=>waitingPlayoffs()?currentStage().filter(s=>!over(s)):[];
-// the morning after: every game whose date has passed is played
+// The morning after: every game whose date has passed is played, except yours. When your own season in a lower
+// league ends later than the big ones, their play-offs have been under way for a while: those days are made up for
 function playoffDay(){
- if(!waitingPlayoffs())return;
- for(const s of openSeries())if(seriesDate(s)<G.date)simulateGame(s);
- fiveSecond();
- if(currentStage().every(over))advancePlayoffs();
+ const po=G.po;if(!po||po.done)return;
+ const now=G.date;
+ for(let day=Math.min(now,(po.day??Math.min(now,playoffStart('L1')))+DAY);day<=now;day+=DAY){
+  G.date=day;let any=false;
+  for(const s of openSeries())while(!over(s)&&seriesDate(s)<day){simulateGame(s);any=true;}
+  if(any)advancePlayoffs();
+ }
+ G.date=po.day=now;
 }
 // the next games of the others, for the home page
 function playoffComing(){
@@ -179,12 +179,10 @@ function choose(o){
  if(!G.po.choice||!G.po.choice.options.includes(o))return;
  G.po.picks[G.po.choice.key]=o;G.po.choice=null;advancePlayoffs();
 }
-// after your game: the other series play one too
+// after your own game; the others play theirs on their own days
 function playoffResult(s,x,y){
  if(isAgg(s))s.a===0?aggPlay(s,x,y):aggPlay(s,y,x);
  else (s.a===0)===x>y?s.wa++:s.wb++;
- for(const o of currentStage())if(o!==s&&!over(o))simulateGame(o);
- fiveSecond();
  if(over(s))advancePlayoffs();
 }
 const champion=()=>{const f=G.po&&find('L1-F');return f&&over(f)?winner(f):null;};

@@ -1,7 +1,6 @@
-// Buildings around the club. The stadium is built seat by seat; the rest goes up in five levels.
-const SEAT_TYPES={standing:{name:'Standing places',cost:12,price:.7},seated:{name:'Seats',cost:25,price:1}};
-const SEAT_PACKS=[50,100,250,500,1000],MAX_SEATS=6000,OLD_SEATS=[300,800,1600,3000,5000];
-let seatPick={type:'seated',count:'100'};
+// Buildings around the club. The stadium grows in ten steps (stadium.js); the rest goes up in five levels.
+const SEAT_TYPES={standing:{name:'Standing places',price:.7},seated:{name:'Seats',price:1}};
+const OLD_SEATS=[300,800,1600,3000,5000];
 const FACILITIES={
  training:{name:'Training centre',cost:[6000,12000,44000,76000],about:'Players develop towards their potential more often.',effect:l=>`Development chance +${(l-1)*12.5}%`},
  gym:{name:'Gym',cost:[4000,8000,30000,52000],about:'Strength work after matches improves physical condition.',effect:l=>`${(l-1)*1.5}% chance per player and match`},
@@ -13,7 +12,9 @@ const FACILITIES={
 // each month a facility costs 2 % of what its first two upgrades cost, and levels 4 and 5 cost double to run; level 1 costs nothing
 // the fan shop earns with the league, so its upkeep follows it too: a quarter of the extra it brings in
 const upkeepAt=(k,l)=>k==='shop'?Math.round((l-1)*SHOP_STEP*myT()*.25/PAY_MONTHS):Math.round(FACILITIES[k].cost.slice(0,l-1).reduce((s,c,i)=>s+(i<2?c:c/2),0)*.02*(l>=4?2:1));
-const upkeep=()=>Object.keys(FACILITIES).reduce((s,k)=>s+upkeepAt(k,G.fac[k]),0);
+// the steps of the stadium cost a little every month as well
+const stadiumUpkeep=()=>Math.round((G.seats?.spent||0)*.012);
+const upkeep=()=>stadiumUpkeep()+Object.keys(FACILITIES).reduce((s,k)=>s+upkeepAt(k,G.fac[k]),0);
 // facilities that have left the game: what was spent on them comes back once
 const REMOVED={scouting:[4500,9000,16000,28000],cafe:[3500,7500,14000,24000],parking:[3000,6000,12000,22000],marketing:[5000,10000,19000,33000]};
 function refundRemoved(){
@@ -81,27 +82,48 @@ function moodBar(){
  <div class="moodbar" role="meter" aria-label="Fans mood" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${m}"><i class="${m>=65?'good':m>=45?'fair':'bad'}" style="width:${m}%"></i></div>
  <div class="moodparts"><span><span>Recent results</span> <b>${signed(resultsMood())} %</b></span><span><span>Past seasons</span> <b>${signed(historyMood())} %</b></span><span><span>Ticket price</span> <b>${signed(TICKETS[ticketKey()].mood)} %</b></span></div>
  <small>Past seasons on file: ${pastSeasons().length} of 5.</small>
+ <small><span>Number of supporters: ${Math.round(fanBase()*100)} % of what the club began with.</span> <span>Good seasons and titles make it grow.</span></small>
  <small>${pc?`Home crowd ${signed(pc)} % because of the mood.`:'The mood does not change the home crowd now.'}</small></div>`;
 }
-// how many would like to come: by league, by the mood of the fans and by the price
+// how many would like to come: by league, by the mood of the fans, by the price and by how much the hall has been improved
 function demand(k=ticketKey()){
- return Math.round(crowdBase(G.clubs[0])*moodCrowd(k)*TICKETS[k].demand);
+ return Math.round(crowdBase(G.clubs[0])*moodCrowd(k)*TICKETS[k].demand*hallPull()*fanBase());
 }
-function crowd(k=ticketKey()){
- const d=demand(k),seated=Math.min(G.seats.seated,d),standing=Math.min(G.seats.standing,d-seated);
+// The number of your supporters grows with good seasons and shrinks with bad ones: 1 is what the club began with
+const fanBase=()=>G.fans||1;
+function growFans(pos,size,champion){
+ const part=(pos-1)/Math.max(1,size-1),d=champion?.08:part<.25?.05:part<.5?.02:pos>size-2?-.05:-.01;
+ G.fans=Math.round(clamp(fanBase()*(1+d)-(fanBase()-1)*.02,.6,2)*1000)/1000;
+}
+// What makes people come to one match more than to another: the play-offs and the later rounds of the cup above all,
+// then a strong opponent or a club from the same town. Settled for each match, so a page can say it beforehand
+const STAGE_PULL=[[/play-down/i,1.1],[/semi/i,1.7],[/quarter/i,1.35],[/prelim|round of/i,1.15],[/final|finále/i,2.2]];
+function matchPull(next=nextGame()){
+ if(!next)return 1;
+ const c=G.clubs[next.opp],town=n=>(TEAMS[n]||TEAMS[mainName(n)]||{}).town,mine=town(G.clubs[0].name)||G.clubs[0].town;let k=1;
+ if(next.cup)k=[.75,.8,.85,.95,1.15,1.35,1.7,2.2][Math.max(0,cupStep(next.cup.slot))]||1;
+ else if(next.series)k=STAGE_PULL.find(([name])=>name.test(next.series.name))?.[1]||1.25;
+ else if(G.clubs[0].p>3){const t=table(),at=t.indexOf(c);k=at<0?1:at<3?1.18:at>t.length-4?.9:1;}
+ if(mine&&town(c.name)===mine)k*=1.3;
+ return k*(1+(nameHash(c.name+G.season+'|'+G.round)%15-7)/100);
+}
+let pullNow=1;
+function crowd(k=ticketKey(),pull=1){
+ const d=Math.round(demand(k)*pull),seated=Math.min(G.seats.seated,d),standing=Math.min(G.seats.standing,d-seated);
  return{seated,standing,total:seated+standing};
 }
-// an average crowd for your league brings in the planned ticket money; above that, later ones pay a little less
-function ticketMoney(k=ticketKey()){
- const c=crowd(k),full=TIER_CROWD[myDiv().tier],unit=ticketUnit(k);
+// an average crowd for your league brings in the planned ticket money; above that, later ones pay a little less, and
+// beyond twice the average most of it goes on stewards, cleaning and cheap seats
+function ticketMoney(k=ticketKey(),pull=1){
+ const c=crowd(k,pull),full=TIER_CROWD[myDiv().tier],unit=ticketUnit(k);
  const weighted=Object.entries(SEAT_TYPES).reduce((s,[k,t])=>s+c[k]*t.price,0);
- return Math.round(unit*weighted*(c.total>full?(full+(c.total-full)*.6)/c.total:1));
+ const more=c.total-full;return Math.round(unit*weighted*(more>0?(full+Math.min(more,full)*.6+Math.max(0,more-full)*.25)/c.total:1));
 }
 function ticketCard(){
  return`<div class="card"><h2>Ticket prices <small>for your home matches</small></h2>
  <p>A higher price brings in more money, but fewer people show up and the fans like it less.</p>
  <div class="tickets">${Object.entries(TICKETS).map(([k,t])=>{const c=crowd(k),on=k===ticketKey();
-  return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.values(SEAT_TYPES).map(x=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span><span>Effect on fans mood <em class="${t.mood>0?'up':t.mood<0?'down':''}">${signed(t.mood)} %</em></span></button>`;}).join('')}</div>${moodBar()}</div>`;
+  return`<button data-ticket="${k}" class="${on?'on':''}" aria-pressed="${on}"><b>${t.name}${on?' ✓':''}</b>${Object.entries(SEAT_TYPES).filter(([key])=>key==='seated'||G.seats[key]).map(([,x])=>`<span>${x.name} <em>${eur(ticketUnit(k)*x.price)}</em></span>`).join('')}<span>Expected crowd <em>${c.total}${c.total<demand(k)?' (full)':''}</em></span><span>Per home match <em>${eur(ticketMoney(k))}</em></span><span>Effect on fans mood <em class="${t.mood>0?'up':t.mood<0?'down':''}">${signed(t.mood)} %</em></span></button>`;}).join('')}</div>${moodBar()}</div>`;
 }
 function clauseCard(){
  const locked=seasonBegun();
@@ -110,24 +132,14 @@ function clauseCard(){
  <div class="row">${CLAUSES.map(n=>`<button data-clause="${n}" class="${clause()===n?'on':''}" aria-pressed="${clause()===n}" ${locked?'disabled':''}>${n}%</button>`).join('')}</div>
  <small>${locked?'The season has begun. You can change this before the next one.':'Choose before your first match of the season.'}</small></div>`;
 }
-function buildSeats(){
- const type=SEAT_TYPES[seatPick.type],n=Math.min(+seatPick.count,MAX_SEATS-capacity()),cost=n*type.cost;
- if(n<=0||G.money<cost)return;
- book('upgrades',cost);G.seats[seatPick.type]+=n;G.fac.stadium=hallLevel();
-}
 // extra development from the gym and the analysis room
 function facilityTraining(p){
  for(const[f,skill]of[['gym','phy'],['analysis','int']])
   if(p.age<=30&&p[skill]<95&&Math.random()<(G.fac[f]-1)*.015)p[skill]++;
 }
 function facilityCards(){
- const c=crowd(),type=SEAT_TYPES[seatPick.type],n=Math.max(0,Math.min(+seatPick.count,MAX_SEATS-capacity())),cost=n*type.cost;
- const select=(key,options)=>`<select data-seat="${key}">${options.map(([v,t])=>`<option value="${v}" ${seatPick[key]===v?'selected':''}>${t}</option>`).join('')}</select>`;
- return`<div class="card"><h2>Facility upkeep <small>${eur(upkeep())} per month, September to March</small></h2></div>
- <div class="card"><h2>Stadium <small>${capacity()} of ${MAX_SEATS} places</small></h2>
- <table><tr><th>Type</th><th>Places</th><th>Expected</th></tr>${Object.entries(SEAT_TYPES).map(([k,t])=>`<tr><td>${t.name}</td><td>${G.seats[k]}</td><td>${c[k]}</td></tr>`).join('')}</table>
- <b>Expected crowd ${c.total} (demand ${demand()}) · ${eur(ticketMoney())} per home match</b>
- <div class="filters"><label>Type${select('type',Object.entries(SEAT_TYPES).map(([k,t])=>[k,`${t.name} (${eur(t.cost)} each)`]))}</label><label>How many${select('count',SEAT_PACKS.map(x=>[String(x),String(x)]))}</label><button class="go" data-build="1" ${n&&G.money>=cost?'':'disabled'}>Build ${n} for ${eur(cost)}</button></div></div>
+ return`${stadiumCard()}
+ <div class="card"><h2>Facility upkeep <small>${eur(upkeep())} per month, September to March</small></h2></div>
  <div class="facs">${Object.entries(FACILITIES).map(([k,f])=>{
   const l=G.fac[k],cost=f.cost[l-1];
   return`<div class="card"><h2>${f.name} <small>level ${l}/5</small></h2>

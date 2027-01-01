@@ -2,7 +2,7 @@
 // capacity. HALL_FACTS holds what could be read about the real hall (not seen in pictures); whatever is
 // missing there, above all which sides have stands, is made up by the game.
 let mini=null;
-const hall3d=i=>`<figure class="hall3d" data-hall="${hallClub(i)}"></figure>`;
+const hall3d=i=>`<figure class="hall3d" data-hall="${i?hallClub(i):0}"></figure>`;
 // The two main colours of a picture, from its RGBA pixels. Strong colours count for more than
 // white, black and grey, so a white background does not win.
 function mainColours(px){
@@ -20,10 +20,11 @@ function mainColours(px){
  const b=list.find(x=>x.n>total*.04&&far(x))?.c||(a[0]+a[1]+a[2]>480?[34,42,58]:[255,255,255]);
  return[a,b].map(c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''));
 }
-// a club with a logo takes its colours from it; the others keep the colours of their drawn crest
+// a club whose colours are known wears them; another one takes them from its logo, or else from its drawn crest
 const LOGO_COLOURS=new Map();
 function hallColours(name){
- name=mainName(name);const drawn=CREST_COLORS[nameHash(name)%CREST_COLORS.length],url=LOGOS.get(name);
+ name=mainName(name);const own=clubColours(name);if(own)return own;
+ const drawn=CREST_COLORS[nameHash(name)%CREST_COLORS.length],url=LOGOS.get(name);
  if(!url)return drawn;
  if(!LOGO_COLOURS.has(url)){
   LOGO_COLOURS.set(url,null);
@@ -683,38 +684,42 @@ function buildPhoto(cap,facts,spec){
  return p.done();
 }
 function mountHall(){
- const at=document.querySelector?.('.teamcard .hall3d');
+ const at=document.querySelector?.('.teamcard .hall3d')||document.querySelector?.('.stadium .hall3d');
  if(!at||typeof THREE==='undefined')return;
- const c=G.clubs[+at.dataset.hall],name=c.name,cap=clubCapacity(+at.dataset.hall);
+ const i=+at.dataset.hall,name=G.clubs[i].name,cap=+at.dataset.cap||clubCapacity(i);
  if(!mini){
   try{mini={renderer:new THREE.WebGLRenderer({antialias:true,alpha:true})};}catch(e){return;}
   mini.renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
   mini.cam=new THREE.PerspectiveCamera(30,2,1,600);mini.angle=.6;
  }
- const colours=hallColours(name),key=name+'|'+cap+'|'+colours;
+ const colours=hallColours(name),key=[name,cap,colours,i?'':[baseSeats(),G.seats.standing]].join('|');
  if(mini.key!==key){
   mini.scene?.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
-  mini.scene=new THREE.Scene();mini.hall=buildHall(cap,colours,HALL_FACTS[hallName(+at.dataset.hall)]);mini.scene.add(mini.hall);
+  mini.scene=new THREE.Scene();mini.hall=hallModel(i,cap);mini.scene.add(mini.hall);
   mini.scene.add(new THREE.HemisphereLight(0xffffff,0x39455c,.85));
   const sun=new THREE.DirectionalLight(0xffffff,.5);sun.position.set(20,40,15);mini.scene.add(sun);
   mini.key=key;
  }
  const canvas=mini.renderer.domElement;
  at.prepend(canvas);
+ // it can be turned by hand, and goes on turning by itself a little later
+ canvas.onpointerdown=e=>{mini.drag=e.clientX;canvas.setPointerCapture?.(e.pointerId);};
+ canvas.onpointermove=e=>{if(mini.drag===undefined)return;mini.angle+=(e.clientX-mini.drag)*.008;mini.drag=e.clientX;};
+ canvas.onpointerup=canvas.onpointercancel=()=>{mini.drag=undefined;mini.rest=performance.now()+2500;};
  const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  let width=0,last=0;
  cancelAnimationFrame(mini.frame);
  const draw=time=>{
   if(!canvas.isConnected)return;
   if(at.clientWidth&&at.clientWidth!==width){
-   width=at.clientWidth;const w=Math.min(520,width),h=Math.round(w*.5);
+   width=at.clientWidth;const w=Math.min(at.closest('.stadium')?820:520,width),h=Math.round(w*(at.closest('.stadium')&&w<460?.62:.5));
    mini.renderer.setSize(w,h);mini.cam.aspect=w/h;
   }
-  if(!still&&last)mini.angle+=Math.min(50,time-last)*.00035;
+  if(!still&&last&&mini.drag===undefined&&time>(mini.rest||0))mini.angle+=Math.min(50,time-last)*.00035;
   last=time;
-  const d=mini.hall.userData.radius*(mini.cam.aspect<1.6?3:2.75);
+  const d=mini.hall.userData.radius*(mini.cam.aspect<1.7?3.1:2.85);
   mini.hall.rotation.y=mini.angle;
-  mini.cam.position.set(0,d*.55,d*.83);mini.cam.lookAt(0,-1,0);mini.cam.updateProjectionMatrix();
+  mini.cam.position.set(0,d*.55,d*.83);mini.cam.lookAt(0,-2.2,0);mini.cam.updateProjectionMatrix();
   mini.renderer.render(mini.scene,mini.cam);
   mini.frame=requestAnimationFrame(draw);
  };

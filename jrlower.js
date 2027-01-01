@@ -27,21 +27,35 @@ const jrlMain=name=>JRL_MAIN[name]||name;
 const JRL_TEAMS=Object.fromEntries(Object.entries(JRL).map(([k,v])=>[k,v.split(';').map(t=>{const[name,s]=t.split(':');return{name,s:+s};})]));
 const jrlName=k=>`${k[0]}. liga juniorů - skupina ${k.slice(2)}`;
 const jrlBaskets=k=>k==='2-4';
-// ten tournament weekends of the basket league, counted in days from the first one
-const JRL_TOURS=[0,14,28,56,70,84,119,140,154,168];
+// The basket league: five rounds of four matches. In a round everybody meets the four others of his basket once, two of
+// them on each of two weekends; then the winner of every basket goes up and the last one goes down.
+// L.round counts the weekends, L.day holds the points of the round that is being played.
+const JRL_TOURS=10,tourRound=w=>w>>1;
 const jrlStart=()=>saturdayFrom(Date.UTC(seasonStartYear(),8,19));
 const jrlRec=()=>({p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0});
 let jrlPick=null;
 function jrlBuild(){
  G.jrl={season:G.season,leagues:{}};
- for(const[k,teams]of Object.entries(JRL_TEAMS))G.jrl.leagues[k]={round:0,rec:teams.map(jrlRec),
+ for(const[k,teams]of Object.entries(JRL_TEAMS))G.jrl.leagues[k]={round:0,two:1,rec:teams.map(jrlRec),
   // a side is a little better or worse from season to season
   form:teams.map(()=>(rnd(9)-4)/10),
-  ...(jrlBaskets(k)?{baskets:[0,1,2,3,4].map(b=>[0,1,2,3,4].map(i=>b*5+i))}:{})};
+  ...(jrlBaskets(k)?{four:1,baskets:[0,1,2,3,4].map(b=>[0,1,2,3,4].map(i=>b*5+i))}:{})};
+}
+// A season begun when the baskets changed after every weekend: two of them make a round now. What was played stays; a
+// weekend without its second half becomes the first half of the round that goes on
+function fourMatches(L){
+ if(!L.baskets||L.four||L.day)return;
+ const old=L.past||{},w=L.round,past={};
+ for(let t=0;2*t+1<w&&old[2*t+1];t++){
+  const d={...old[2*t+1].d};for(const[i,[p,g]]of Object.entries(old[2*t]?.d||{}))d[i]=d[i]?[d[i][0]+p,d[i][1]+g]:[p,g];
+  past[t]={...old[2*t+1],b:old[2*t+1].b.map(l=>[...l].sort((a,b)=>(d[b]?.[0]||0)-(d[a]?.[0]||0)||(d[b]?.[1]||0)-(d[a]?.[1]||0))),d};
+ }
+ if(w%2&&old[w-1]){L.day=old[w-1].d;L.baskets=old[w-1].b.map(l=>[...l]);}
+ L.past=past;L.four=1;jrlTour=null;
 }
 function jrlGame(k,a,b){
  const L=G.jrl.leagues[k],s=i=>jrlStrength(k,i),d=(s(a)-s(b))*2;
- let x=poisson(clamp(6+d,.7,13)),y=poisson(clamp(6-d,.7,13));const ot=x===y;
+ let[x,y]=madeUpScore(d);const ot=x===y;
  if(ot)Math.random()<clamp(.5+d/10,.2,.8)?x++:y++;
  for(const[i,f,g]of[[a,x,y],[b,y,x]]){const r=L.rec[i];r.p++;r.gf+=f;r.ga+=g;if(f>g){ot?r.ow++:r.w++;r.pts+=ot?2:3}else{ot?r.ol++:r.l++;r.pts+=ot?1:0}}
  return[x,y,ot];
@@ -49,40 +63,117 @@ function jrlGame(k,a,b){
 // the order in a basket: this weekend's points and goals count, and the whole season's table splits those level.
 // Before a weekend is played everybody is level, so the season's table alone says who would go up or down.
 const basketOrder=(L,basket,day)=>[...basket].sort((a,b)=>{const p=day(a)||[0,0],q=day(b)||[0,0];return q[0]-p[0]||q[1]-p[1]||byPoints(L.rec[a],L.rec[b]);});
-// a basket tournament: two games for every side; the winner goes a basket up and the last one down
-function jrlTournament(k,own=-1){
- const L=G.jrl.leagues[k],turn=L.round%2;
- const tables=L.baskets.map(basket=>{
-  const day=new Map(basket.map(i=>[i,[...(L.day?.[i]||[0,0])]]));
-  // five games in a ring; the ring changes every other weekend so that all pairs meet
-  const ring=turn?[0,2,4,1,3]:[0,1,2,3,4];
-  for(let n=0;n<5;n++){
-   const a=basket[ring[n]],b=basket[ring[(n+1)%5]];
-   // your own games are already in
-   if(a===own||b===own)continue;
-   const got=jrlPlay(k,a,b,ring.slice(0,n).some((q,j)=>[basket[ring[j]],basket[ring[(j+1)%5]]].some(t=>t===a||t===b)&&[a,b].some(t=>[basket[ring[j]],basket[ring[(j+1)%5]]].includes(t)&&YSIDES.some(x=>G.jr&&ySide(x)?.k===k&&ySide(x).n===t)))?1:0);
-   if(!got)continue;
-   const[x,y,ot]=got;
-   for(const[i,f,g]of[[a,x,y],[b,y,x]]){const r=day.get(i);r[0]+=f>g?(ot?2:3):ot?1:0;r[1]+=f-g;}
-  }
-  return basketOrder(L,basket,i=>day.get(i));
- });
- for(let b=0;b<tables.length-1;b++){const down=tables[b].pop(),up=tables[b+1].shift();tables[b].push(up);tables[b+1].unshift(down);}
- L.baskets=tables;delete L.day;L.round++;
+// five matches in a basket, two for every side; the two weekends of a round bring all ten pairs together
+const jrlRing=(basket,t)=>{const ring=t%2?[0,2,4,1,3]:[0,1,2,3,4];return ring.map((i,n)=>[basket[i],basket[ring[(n+1)%5]]]);};
+// plays the first so many matches of the weekend in every basket. Your U19 team's are left out (own is its
+// place), and so are your other sides' while the weekend is still going on: they have their own day
+function jrlTourPlay(k,upto,own=-1){
+ const L=G.jrl.leagues[k],kinds=G.jr?YSIDES.map(x=>ySide(x)).filter(s=>s?.k===k).map(s=>s.n):[],done=L.ring=L.ring||[];
+ L.day=L.day||{};
+ L.baskets.forEach((basket,b)=>jrlRing(basket,L.round).forEach((m,n,all)=>{
+  const id=b*5+n,side=kinds.find(i=>m.includes(i));
+  if(n>=upto||done.includes(id)||side!==undefined&&upto<5)return;
+  done.push(id);
+  if(m.includes(own))return;
+  const got=jrlPlay(k,...m,side!==undefined&&all.slice(0,n).some(q=>q.includes(side))?1:0);if(!got)return;
+  const[x,y,ot]=got;
+  for(const[i,f,g]of[[m[0],x,y],[m[1],y,x]]){const r=L.day[i]=L.day[i]||[0,0];r[0]+=f>g?(ot?2:3):ot?1:0;r[1]+=f-g;}
+ }));
 }
-// a normal league: everybody twice, spread evenly from September to March
+// the end of a basket weekend. After the second one of a round the winner of every basket goes up and the last one
+// down, except after the last round.
+// The round stays readable: who was in which basket, its points and how the season stood after it
+function jrlTournament(k,own=-1){
+ const L=G.jrl.leagues[k];
+ jrlTourPlay(k,5,own);
+ if(L.four&&L.round%2===0){delete L.ring;L.round++;return;}
+ const tables=L.baskets.map(basket=>basketOrder(L,basket,i=>L.day[i]));
+ (L.past=L.past||{})[L.four?tourRound(L.round):L.round]={b:tables.map(t=>[...t]),d:L.day,r:L.rec.map(r=>[r.p,r.w,r.ow,r.ol,r.l,r.gf,r.ga,r.pts])};
+ if(L.round<JRL_TOURS-1)for(let b=0;b<tables.length-1;b++){const down=tables[b].pop(),up=tables[b+1].shift();tables[b].push(up);tables[b+1].unshift(down);}
+ L.baskets=tables;delete L.day;delete L.ring;L.round++;jrlTour=null;
+}
+// The matches of round r in a league without baskets; two rounds make one day. With an odd number of sides one is
+// free: the whole day, so that everybody else always has two matches
+const STARTERS=new Map();
+// the day's second set of opponents: the numbers 1 to n-1 in pairs with every distance once, and no pair adding
+// up to n, which are the opponents of the first match
+function jrlStarter(n){
+ if(STARTERS.has(n))return STARTERS.get(n);
+ const find=(left,far,out)=>{
+  if(!left.length)return out;
+  const[a,...rest]=left;
+  for(const b of rest){const d=Math.min(b-a,n-b+a);if(a+b===n||far.includes(d))continue;const got=find(rest.filter(x=>x!==b),[...far,d],[...out,[a,b]]);if(got)return got;}
+  return null;
+ };
+ const got=find(Array.from({length:n-1},(_,i)=>i+1),[],[]);STARTERS.set(n,got);return got;
+}
+function jrlPairs(k,r){
+ const n=JRL_TEAMS[k].length,ids=[...Array(n).keys()];
+ // (a season begun under the earlier order is finished in it)
+ if(n%2===0||!G.jrl.leagues[k].two)return jrPairs(n%2?[...ids,-1]:ids,r).filter(m=>!m.includes(-1));
+ const free=r>>1,first=Array.from({length:(n-1)/2},(_,i)=>[i+1,n-1-i]),list=r%2?jrlStarter(n)||first:first;
+ return list.map(([a,b])=>[(free+a)%n,(free+b)%n]);
+}
 function jrlRound(k){
- const L=G.jrl.leagues[k],n=JRL_TEAMS[k].length,ids=[...Array(n).keys()];
- if(n%2)ids.push(-1);
- for(const[a,b]of jrPairs(ids,L.round))if(a>=0&&b>=0)jrlPlay(k,a,b);
+ const L=G.jrl.leagues[k];
+ for(const[a,b]of jrlPairs(k,L.round))jrlPlay(k,a,b);
  L.round++;
 }
-const jrlRounds=k=>jrlBaskets(k)?JRL_TOURS.length:2*(JRL_TEAMS[k].length+JRL_TEAMS[k].length%2-1);
-const jrlDate=(k,r)=>jrlStart()+(jrlBaskets(k)?JRL_TOURS[r]:Math.floor(r*26/jrlRounds(k))*7)*DAY;
+const jrlRounds=k=>jrlBaskets(k)?JRL_TOURS:2*(JRL_TEAMS[k].length+JRL_TEAMS[k].length%2-1);
+// Everybody twice, in tournaments: two matches on one day. The days are the Saturdays from the middle of September
+// to the end of March, without those around Christmas, as weeks after the first
+const jrlDays=k=>jrlBaskets(k)?JRL_TOURS:Math.ceil(jrlRounds(k)/2);
+function jrlSaturdays(){
+ const y=seasonStartYear(),out=[];
+ for(let t=jrlStart(),w=0;t<Date.UTC(y+1,3,1);t+=WEEK,w++)if(t<Date.UTC(y,11,18)||t>Date.UTC(y+1,0,5))out.push(w);
+ return out;
+}
+// so many of them, evenly, the first and the last one always
+const evenly=(list,n)=>Array.from({length:n},(_,i)=>list[n<2?0:Math.round(i*(list.length-1)/(n-1))]);
+// The week of every round (or basket weekend) of a league: L.on. The 3. liga plays on the Saturdays its region's
+// 2. liga leaves free. In a season begun under the earlier calendar, which was over by December for your own
+// juniors, what has been played keeps its day and the rest is spread over the Saturdays left
+function jrlPlan(k){
+ const L=G.jrl.leagues[k],n=jrlRounds(k),per=jrlBaskets(k)?1:2,all=jrlSaturdays(),above='2-'+k[2];
+ const taken=k[0]==='3'&&JRL_TEAMS[above]&&!jrlBaskets(above)?evenly(all,jrlDays(above)):[],free=all.filter(w=>!taken.includes(w));
+ const weeks=evenly(free,jrlDays(k));L.on=Array.from({length:n},(_,r)=>weeks[Math.floor(r/per)]);
+ if(!L.round)return;
+ const own=G.jr?.season===G.season&&G.jr.reg?.k===k,week=t=>Math.floor((t-jrlStart())/WEEK);
+ for(let r=0;r<Math.min(n,L.round);r++)L.on[r]=own?week(jrDate(per===1?2*r:r)):per===1?[0,2,4,8,10,12,17,20,22,24][r]:Math.floor(r*26/n);
+ if(L.round>=n)return;
+ const left=free.filter(w=>jrlStart()+w*WEEK>=today()&&w>L.on[L.round-1]),from=Math.floor(L.round/per),days=jrlDays(k)-from;
+ // too late in the season for all of them: the last ones follow week by week
+ while(left.length<days)left.push((left.at(-1)??Math.max(L.on[L.round-1],week(today())))+1);
+ const rest=evenly(left,days);for(let r=L.round;r<n;r++)L.on[r]=rest[Math.floor(r/per)-from];
+}
+// the day of round r, or of basket weekend r
+function jrlDate(k,r){
+ const L=G.jrl.leagues[k];if(!L.on)jrlPlan(k);
+ return jrlStart()+L.on[r]*WEEK;
+}
+// a day is played between eight in the morning and three in the afternoon: when side me starts its match of round r
+function jrlClock(k,r,me){
+ const h=nameHash(`${G.season}|${JRL_TEAMS[k][me].name}|${r>>1}`),first=480+30*(h%5);
+ return clockOf(r%2?first+150+30*((h>>>6)%2):first);
+}
+// side me's match of round r as [home, away], places in the league; in a basket league only the round being played is known
+function jrlMatch(k,r,me){
+ const L=G.jrl.leagues[k];if(r>=2*jrlDays(k)||jrlBaskets(k)&&(r>>1<L.round||tourRound(r>>1)!==tourRound(L.round)))return null;
+ const find=q=>jrlBaskets(k)?jrlRing(L.baskets.find(b=>b.includes(me)),q>>1).filter(m=>m.includes(me))[q&1]:jrlPairs(k,q).find(m=>m.includes(me));
+ const foe=q=>{const m=find(q);return m&&(m[0]===me?m[1]:m[0]);},opp=foe(r);if(opp===undefined)return null;
+ // the whole day is in one hall: yours or that of one of the two you meet, in turn. Only there is a side at home
+ const halls=[me,foe(r&~1),foe(r|1)].filter(i=>i!==undefined),host=halls[((r>>1)+nameHash(JRL_TEAMS[k][me].name)%3)%halls.length];
+ return{pair:host===me?[me,opp]:[opp,me],opp,home:host===me,host};
+}
 function jrlAdvance(){
  if(G.jrl?.season!==G.season)jrlBuild();
  const now=today();
- for(const k in G.jrl.leagues){if(k===G.jr?.reg?.k&&G.jr.season===G.season)continue;const L=G.jrl.leagues[k],lag=G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?DAY:0;while(L.round<jrlRounds(k)&&jrlDate(k,L.round)+lag<now)jrlBaskets(k)?jrlTournament(k):jrlRound(k);}
+ for(const L of Object.values(G.jrl.leagues))fourMatches(L);
+ for(const L of Object.values(G.jrl.leagues))if(!L.two&&!L.round&&L.rec.every(r=>!r.p))L.two=1;
+ // your own league: your matches are in by now, only a day you were free is left to the others
+ const mine=G.jr?.season===G.season?G.jr.reg?.k:null;
+ if(mine)for(let n=0;n<40;n++){const L=G.jrl.leagues[mine];if(L.round>=jrlRounds(mine)||jrlDate(mine,L.round)>=now)break;const was=L.round;sidePass(now,['youth']);if(L.round===was)jrlOthers();if(L.round===was)break;}
+ for(const k in G.jrl.leagues){if(k===mine)continue;const L=G.jrl.leagues[k],lag=G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?DAY:0;while(L.round<jrlRounds(k)&&jrlDate(k,L.round)+lag<now)jrlBaskets(k)?jrlTournament(k):jrlRound(k);}
 }
 // ---- your juniors in a regional league: when the real club's juniors play there, so do yours ----
 // a second or third junior side is never yours; a club already in a national junior league stays there
@@ -152,22 +243,35 @@ function jrlJoin(){
  });
  G.jr.reg={k,ids,played:{}};
 }
-// your match on junior match day n, as [home, away] club numbers
+// your match of round n in the regional league, as [home, away] club numbers
 function jrlOwnPair(n){
  const r=G.jr.reg;if(r.played[n])return r.played[n];
- const k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0),size=r.ids.length;
- if(n>=(jrlBaskets(k)?2*JRL_TOURS.length:jrlRounds(k)))return null;
- let pair;
- if(jrlBaskets(k)){
-  // who you meet is only known up to the next tournament
-  const t=n>>1;if(t!==L.round)return null;
-  const basket=L.baskets.find(b=>b.includes(me)),ring=t%2?[0,2,4,1,3]:[0,1,2,3,4];
-  pair=[0,1,2,3,4].map(i=>[basket[ring[i]],basket[ring[(i+1)%5]]]).filter(m=>m.includes(me))[n&1];
- }else{
-  const ids=[...Array(size).keys()];if(size%2)ids.push(-1);
-  pair=jrPairs(ids,n).find(m=>m.includes(me));
- }
- return pair&&!pair.includes(-1)?pair.map(i=>r.ids[i]):null;
+ const m=jrlMatch(r.k,n,r.ids.indexOf(0));return m&&m.pair.map(i=>r.ids[i]);
+}
+// the club in whose hall your side plays that day
+function jrlOwnHost(n){
+ const r=G.jr.reg,m=r.played[n]?null:jrlMatch(r.k,n,r.ids.indexOf(0));return m?r.ids[m.host]:null;
+}
+// every match of yours there that is known; in the baskets only those of the round being played
+function jrlOwnMatches(){
+ const r=G.jr.reg,list=[];
+ for(let n=0;n<2*jrlDays(r.k);n++){const pair=jrlOwnPair(n);if(pair)list.push({n,...jrMatchOn(...pair,jrlDate(r.k,jrlBaskets(r.k)?n>>1:n),n)});}
+ return list;
+}
+// the day of basket weekend t (a league with your second or third juniors plays on the Sunday)
+const jrlTourDate=(k,t)=>jrlDate(k,t)+(G.jr&&YSIDES.some(x=>ySide(x)?.k===k)?DAY:0);
+// Your match there has been played, by you or without you: it goes into the table at once, and the others of the
+// round play along. Its own calendar is the league's; the national juniors have theirs
+function jrlRecordOwn(n,opp,home,{x,y,ot,st}){
+ const r=G.jr.reg,log=G.jr.log=G.jr.log||[];if(log.some(q=>!q.po&&q.round===n))return;
+ r.played[n]=jrlOwnPair(n)||(home?[0,opp]:[opp,0]);
+ jrlEnterOwn(home?0:opp,home?opp:0,home?x:y,home?y:x,ot);
+ log.push({round:n,x,y,ot,st:st||tellJuniors('youth',opp,home,{x,y,ot})});sidePlayed('youth');
+ jrReport(n,opp,home,x,y,ot);
+ const k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);
+ // in the baskets some of their matches come after your first one, the rest after your second
+ if(jrlBaskets(k)){if(n>>1===L.round&&L.round<JRL_TOURS)n&1?jrlTournament(k,me):jrlTourPlay(k,3,me);}
+ else while(L.round<=n)jrlOthers();
 }
 // puts your result into the regional table
 function jrlEnterOwn(a,b,x,y,ot){
@@ -178,28 +282,43 @@ function jrlEnterOwn(a,b,x,y,ot){
   if(jrlBaskets(r.k)){const day=(L.day=L.day||{})[i]=L.day[i]||[0,0];day[0]+=pts;day[1]+=f-g;}
  }
 }
-// the rest of your league plays on the same day
-function jrlRegDay(n){
- const r=G.jr.reg,k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);
- if(jrlBaskets(k)){if(n&1&&n>>1===L.round&&L.round<JRL_TOURS.length)jrlTournament(k,me);return;}
- if(n>=jrlRounds(k))return;
- const ids=[...Array(r.ids.length).keys()];if(ids.length%2)ids.push(-1);
- for(const[a,b]of jrPairs(ids,n))if(a>=0&&b>=0&&a!==me&&b!==me)jrlPlay(k,a,b);
- L.round=n+1;
+// the matches of the next round of your league without you
+function jrlOthers(){
+ const r=G.jr.reg,k=r.k,L=G.jrl.leagues[k],me=r.ids.indexOf(0);if(jrlBaskets(k))return;
+ for(const[a,b]of jrlPairs(k,L.round))if(a!==me&&b!==me)jrlPlay(k,a,b);
+ L.round++;
 }
 const jrlTable=()=>{const r=G.jr.reg,L=G.jrl.leagues[r.k];return[...r.ids.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b]));};
-// the league of this level being read
+// the league of this level being read, and the basket weekend
 const jrlShown=level=>{const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k;return keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0];};
+let jrlTour=null;
+// The baskets of one round, each in the order of the points won in it: they alone decide who goes up and down.
+// Shown is the round being played or the last one played; the one to come has its teams but no points yet
+function jrlBasketTables(k,row){
+ const L=G.jrl.leagues[k],past=L.past||{},last=tourRound(JRL_TOURS-1),now=tourRound(L.round),list=Object.keys(past).map(Number);
+ if(now<=last)list.push(now);
+ const t=list.includes(jrlTour)?jrlTour:(L.day||list.length<2||now>last?list.at(-1):list.at(-2))??last;
+ const old=past[t],day=i=>(old?old.d:L.day)?.[i],rec=i=>old?Object.fromEntries(['p','w','ow','ol','l','gf','ga','pts'].map((x,n)=>[x,old.r[i][n]])):L.rec[i];
+ const open=!old&&!L.day,baskets=old?old.b:L.baskets.map(b=>basketOrder(L,b,day)),from=i=>past[t-1]?.b.findIndex(b=>b.includes(i)),head='<th class="tour" title="Points won in this basket round">This round points</th>';
+ const body=baskets.map((b,n,all)=>{
+  const rows=b.map((i,p)=>{
+   // who has just come from another basket
+   const was=open?from(i):undefined,moved=was>=0&&was!==n?` <small class="${was>n?'cin':'cout'}" title="${was>n?'Came up a basket':'Came down a basket'}">${was>n?'▲':'▼'}</small>`:'';
+   return row(i,p,rec(i),open||t===last?'':p===0&&n?'up':p===b.length-1&&n<all.length-1?'down':'',`<td class="tour"><b>${day(i)?.[0]??(open?'–':0)}</b></td>`,moved);
+  }).join('');
+  return`<h3><span>Basket</span> ${n+1}</h3><table class="baskets"><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th>${head}</tr>${rows}</table>`;
+ }).join('');
+ const chips=`<div class="row chips" aria-label="Basket round">${list.map(n=>`<button data-jrt="${n}" class="${n===t?'on':''}" aria-pressed="${n===t}">${n===now&&!L.day?'<span>Next round</span>':'<span>Round</span>'} ${n+1}</button>`).join('')}</div>`;
+ const note=t===last?'This is the last round: nobody moves after it.':open?'These are the baskets of the next round. The points are filled in as it is played.':'The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.';
+ const days=[2*t,2*t+1].map(w=>`<span>${dayLong(jrlTourDate(k,w))}</span>`).join(' · '),done=old?4:2*(L.round%2);
+ return`${list.length>1?chips:''}<p><small><span>Basket round ${t+1} of ${last+1}</span> · ${days} · <span>Matches played in this round: ${done} of 4</span></small></p>${body}${open||t===last?'':'<div class="row"><small><i class="key"></i>Goes up a basket · <i class="key down"></i>Goes down a basket</small></div>'}<p><small>${note}</small></p><p><small><span>Basket system: five rounds of four matches.</span> <span>In a round every team meets the four others of its basket once, two of them on each of two weekends.</span> <span>Then the best team of every basket moves up and the last one moves down.</span></small></p>`;
+}
 function jrlPage(level,only){
  jrlAdvance();
  const keys=Object.keys(JRL).filter(k=>k[0]===level),home=G.jr.reg?.k,k=only||(keys.includes(jrlPick)?jrlPick:keys.includes(home)?home:keys[0]),L=G.jrl.leagues[k],teams=JRL_TEAMS[k],mine=JRL_TEAMS[k].findIndex(t=>jrlIsOwn(t.name));
  const pick=only?'':`<div class="row sub">${keys.map(x=>`<button data-jrl="${x}" class="${x===k?'on':''}">${x.slice(2)}</button>`).join('')}</div>`;
- // while a tournament weekend is being played its points are shown too; after the last one nobody moves any more
- const week=jrlBaskets(k)&&!!L.day,moving=L.round<jrlRounds(k);
- const rows=(ids,zone)=>ids.map((i,n)=>{const r=L.rec[i],t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''} ${zone?.(n)||''}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td>${week?`<td>${L.day?.[i]?.[0]||0}</td>`:''}</tr>`;}).join('');
- const table=(title,ids,zone)=>`<h3>${title}</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th>${week?'<th title="Points this weekend">Now</th>':''}</tr>${rows(ids,zone)}</table>`;
- const sorted=ids=>[...ids].sort((a,b)=>byPoints(L.rec[a],L.rec[b]));
- const body=jrlBaskets(k)?L.baskets.map((b,n,all)=>table(`<span>Basket</span> ${n+1}`,moving?basketOrder(L,b,i=>L.day?.[i]):sorted(b),moving?p=>p===0&&n?'up':p===b.length-1&&n<all.length-1?'down':'':null)).join('')+(moving?'<div class="row"><small><i class="key"></i>Goes up a basket · <i class="key down"></i>Goes down a basket</small></div><p><small>The next tournament weekend decides who moves; teams level on it are split by the table.</small></p>':'')+'<p><small>Basket system: ten tournament weekends, two games for each team. The best team of a basket moves up and the last one moves down.</small></p>'
-  :table('Table',sorted([...teams.keys()]));
- return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2><p><small>${jrlBaskets(k)?'Tournament':'Round'} ${L.round}/${jrlRounds(k)}</small></p>${body}</div>`;
+ const row=(i,n,r,zone='',more='',mark='')=>{const t=teams[i];return`<tr class="${i===mine&&k===G.jr.reg?.k?'me':''} ${zone}"><td class="left">${n+1}. <button class="name" data-jteam="${k}|${i}">${crest(jrlMain(t.name),20)}${t.name}${mark}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.ow}</td><td>${r.ol}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td>${more}</tr>`;};
+ const body=jrlBaskets(k)?jrlBasketTables(k,row)
+  :`<h3>Table</h3><table><tr><th>Team</th><th>P</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${[...teams.keys()].sort((a,b)=>byPoints(L.rec[a],L.rec[b])).map((i,n)=>row(i,n,L.rec[i])).join('')}</table>`;
+ return pick+`<div class="card scroll"><h2>${jrlName(k)} <small>${JRL_REGION[parseInt(k.slice(2))]}</small></h2>${jrlBaskets(k)?'':`<p><small>Round ${L.round}/${jrlRounds(k)}</small></p>`}${body}</div>`;
 }

@@ -420,7 +420,6 @@ Champion: {}~Mistr: {1}
 Promoted to the {}!~Postup do soutěže {1}!
 Relegated to the {}.~Sestup do soutěže {1}.
 Your club is now in the {} group.~Váš klub je nyní ve skupině {1}.
-You have lost {}: it cannot stay in the same league as your main team. Its {} players are free agents and its staff have left.~Přišli jste o {1}: nemůže hrát ve stejné soutěži jako hlavní tým. Jeho hráči ({2}) jsou volní a realizační tým odešel.
 Click a team in the league to see its players.~Kliknutím na tým v lize zobrazíte jeho hráče.
 {} Click a team in the league to see its players.~{1} Kliknutím na tým v lize zobrazíte jeho hráče.
 P~Z
@@ -1273,7 +1272,6 @@ Sign a {}~Podepsat: {1}
 A team staff~Realizační tým A
 Youth staff~Realizační tým mládeže
 B team staff~Realizační tým B
-{} has no B team in the leagues.~{1} nemá B-tým v soutěžích.
 {} of {} signed · all staff cost {} per month~podepsáno {1} z {2} · celý tým stojí {3} měsíčně
 the same scouts serve the A team, the youth team and the B team~stejní skauti slouží A-týmu, mládeži i B-týmu
 All staff~Všichni
@@ -1910,6 +1908,379 @@ Stairs in the stands no longer flicker, and matches wait for logos and kits~Scho
 Free hits are played to a free teammate more often~Volný úder častěji míří na volného spoluhráče
 Loading logos and kits…~Nahrávají se loga a dresy…
 Regional League~Regionální liga
+This round points~Body v tomto kole
+Points won in this basket round~Body získané v tomto kole košů
+Basket round~Kolo košů
+Basket round {} of {}~Kolo košů {1} z {2}
+Next round~Příští kolo
+Came up a basket~Postoupil o koš výš
+Came down a basket~Sestoupil o koš níž
+This is the last round: nobody moves after it.~Toto je poslední kolo, po něm už se nikdo nepřesouvá.
+These are the baskets of the next round. The points are filled in as it is played.~Toto jsou koše příštího kola. Body se doplní, jakmile se bude hrát.
+The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
+The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
+Former player~Bývalý hráč
+Two wings up front, the center between the lines, two defenders back.~Dvě křídla vpředu, centr mezi řadami, dva obránci vzadu.
+The center alone up front, a wing behind him on each side, two defenders back.~Vpředu sám centr, za ním po obou stranách křídla, vzadu dva obránci.
+Two wings up front, the center and the right defender behind them, the left defender alone at the back.~Dvě křídla vpředu, za nimi centr a pravý obránce, levý obránce sám vzadu.
+The center up front, both wings and the right defender across the middle, the left defender at the back.~Centr vpředu, obě křídla a pravý obránce napříč středem, levý obránce vzadu.
+Each line plays its own way while it is on the floor.~Každá pětka hraje na hřišti po svém.
+The board shows where its players stand, attacking to the right: on the left without the ball, on the right in attack.~Tabule ukazuje postavení hráčů (útočí se doprava): vlevo bez míčku, vpravo v útoku.
+The front of the formation goes for the ball, the others hold their places.~Přední řada rozestavení jde po míčku, ostatní zůstávají na svých místech.
+The front goes for the ball and the next players step up to the men it can be passed to. Wins it more often, but the line tires faster.~Přední řada jde po míčku a další hráči vystupují k těm, kterým se dá přihrát. Míček se tak získává častěji, ale pětka se rychleji unaví.
+Two forwards hunt the ball together, and every part of the floor is covered~Dva útočníci společně bojují o míček a každá část hřiště je pokrytá
+Four players behind the ball: hard to play through~Čtyři hráči za míčkem: těžko se přes ně hraje
+One forward alone seldom wins the ball up front~Jeden útočník sám málokdy vybojuje míček vpředu
+Four players near their goal in attack, and two forwards hunting the ball~V útoku čtyři hráči u soupeřovy branky a dva útočníci bojují o míček
+Only one defender is left at the back~Vzadu zůstává jen jeden obránce
+Three across the middle cut off passes: concedes the fewest goals~Tři hráči napříč středem zachytávají přihrávky: dostává nejméně gólů
+Scores the fewest goals, and only one defender is at the back~Dává nejméně gólů a vzadu je jen jeden obránce
+Deflection by~Teč:
+Your reserve teams: promotion and relegation~Vaše rezervní týmy: postup a sestup
+{} cannot be promoted because {} plays one league above.~{1} nemůže postoupit, protože {2} hraje o soutěž výš.
+{} cannot be promoted because {} comes down into that league.~{1} nemůže postoupit, protože do té soutěže sestupuje tým {2}.
+{} cannot be promoted because {} does not play in a higher league.~{1} nemůže postoupit, protože {2} nehraje ve vyšší soutěži.
+{} won promotion to the league {} was relegated from.~{1} si vybojoval postup do soutěže, ze které sestoupil tým {2}.
+By the rules both teams stay where they are.~Podle soutěžního řádu oba týmy zůstávají tam, kde jsou.
+{} goes down to the {} because {} came down into the same league.~{1} sestupuje do soutěže {2}, protože do stejné soutěže sestoupil tým {3}.
+This is article 3.8 of the competition rules of Český florbal (Soutěžní řád).~Jde o článek 3.8 Soutěžního řádu Českého florbalu.
+The next team in the table goes up instead.~Místo něj postupuje další tým v tabulce.
+{} won promotion.~{1} si vybojoval postup.
+As the club's higher team {} goes up to the {} in its place.~Jako vyšší tým klubu místo něj postupuje {1} do soutěže {2}.
+A reserve team cannot go up while a higher team of its club plays one league above: the next team takes its place~Rezervní tým nemůže postoupit, dokud vyšší tým jeho klubu hraje o soutěž výš: jeho místo získá další tým v pořadí
+Now: Tiredness −{} · {}% of lost fitness back a day · injuries −{}%~Nyní: únava −{} · {} % ztracené kondice zpět za den · zranění −{} %
+Next: Tiredness −{} · {}% of lost fitness back a day · injuries −{}% · upkeep {} per month~Další: únava −{} · {} % ztracené kondice zpět za den · zranění −{} % · údržba {} za měsíc
+contract until season {}~smlouva do sezóny {}
+Tiredness −{} · {}% of lost fitness back a day · injuries −{}% · upkeep {} per month~únava −{} · {} % ztracené kondice zpět za den · zranění −{} % · údržba {} za měsíc
+Upkeep~Údržba
+Next~Další
+Tiredness −{}~únava −{}
+{}% of lost fitness back a day~{} % ztracené kondice zpět za den
+injuries −{}%~zranění −{} %
+Newcomers +{} rating points~nováčci +{} bodů hodnocení
+development {}% per round~rozvoj {} % za kolo
+balanced~vyrovnaná
+attacking~útočná
+defensive~defenzivní
+high~vysoký
+low~nízký
+normal~běžný
+shooting~střelba
+passing~přihrávky
+ball control~ovládání míčku
+defending~obrana
+intelligence~herní inteligence
+physical condition~fyzická kondice
+physical~fyzička
+discipline~disciplína
+goalkeeping~chytání
+We play {} at home.~Doma hrajeme s týmem {}.
+We play {} away.~Venku hrajeme s týmem {}.
+strength {} ({})~síla {} ({})
+{}. place, {} pts~{1}. místo, {2} b.
+squad strength {} ({})~síla kádru {} ({})
+({} games)~({} zápasů)
+Score~Skóre
+Strength~Síla
+Squad value~Hodnota kádru
+Against us this season~Proti nám v této sezóně
+not played yet~zatím neodehráno
+{} seasons after this one~{} sezóny po této
+1 season after this one~1 sezóna po této
+Place of birth (game)~Místo narození (ve hře)
+Date of birth (game)~Datum narození (ve hře)
+Photo (only one you may use; stays in this browser)~Fotka (jen taková, kterou smíte použít; zůstane v tomto prohlížeči)
+{}: quarter-finals ·~{}: čtvrtfinále ·
+{}: round of 16 ·~{}: osmifinále ·
+this career, since season {}~tato kariéra, od sezóny {}
+{} wins in a row~{} výher v řadě
+Number of supporters: {} % of what the club began with.~Počet fanoušků: {} % toho, s čím klub začínal.
+Good seasons and titles make it grow.~Roste díky dobrým sezonám a titulům.
+Play-off final~Finále play-off
+Expected crowd:~Očekávaná návštěva:
+{} players leave the club~{} hráčů odchází z klubu
+1 player leaves the club~1 hráč odchází z klubu
+There is no place for them in your teams any more.~Ve vašich týmech už pro ně není místo.
+There is no place for them in the first team any more.~V prvním týmu už pro ně není místo.
+{} juniors will be too old for the youth team~{} juniorů bude na mládežnický tým příliš starých
+1 junior will be too old for the youth team~1 junior bude na mládežnický tým příliš starý
+On 30 June they turn senior.~30. června přecházejí mezi muže.
+Those who are good enough move up to your other teams, the rest leave the club.~Kdo je dost dobrý, postoupí do vašich dalších týmů, ostatní z klubu odejdou.
+If you want to keep somebody, take him up now on his card.~Chcete-li si někoho nechat, povyšte ho teď na jeho kartě.
+Youth coordinator~Koordinátor mládeže
+Let the assistant choose: {} least useful~Ať vybere asistent: {} nejméně užitečných
+Press again to confirm~Potvrďte dalším stisknutím
+Sent down: {}.~Do rezervy: {}.
+Released: {}.~Propuštěni: {}.
+A stand along one side~Tribuna podél jedné strany
+Two more rows on the main stand~Dvě řady navíc na hlavní tribuně
+A second stand opposite the main one~Druhá tribuna naproti hlavní
+More rows on both stands~Více řad na obou tribunách
+A stand behind the first goal~Tribuna za první brankou
+A stand behind the second goal~Tribuna za druhou brankou
+A gallery above the main stand~Ochoz nad hlavní tribunou
+Higher stands on all four sides~Vyšší tribuny na všech čtyřech stranách
+A gallery above the opposite stand~Ochoz nad protější tribunou
+Galleries behind the goals and a video cube above the rink~Ochozy za brankami a multimediální kostka nad hřištěm
+Your hall as it is now~Vaše hala v současné podobě
+{} places~{} míst
+Skipped~Přeskočeno
+Step {}~{}. krok
+The steps before this one have to be built first.~Nejdřív je třeba postavit předchozí kroky.
+({} would like to come)~(přišlo by {})
+({} standing)~({} na stání)
+Drawn by a better hall~Díky lepší hale
+Build {} more places for {}~Přistavět {1} míst za {2}
+Not enough money yet.~Zatím na to nemáte peníze.
+The stadium is complete.~Hala je hotová.
+There is nothing more to build.~Už není co přistavět.
+It is already bigger than the last step.~Už teď je větší než poslední krok.
+Steps of the stadium~Kroky přestavby haly
+The hall grows in ten steps up to {} places.~Hala roste v deseti krocích až na {} míst.
+Every step you build also draws {} % more people to your home matches.~Každý postavený krok navíc přiláká na domácí zápasy o {} % více lidí.
+Click a step to see what the hall would look like.~Kliknutím na krok uvidíte, jak by hala vypadala.
+Matches played in this round: {} of 4~Odehrané zápasy v tomto kole: {1} ze 4
+Basket system: five rounds of four matches.~Košový systém: pět kol po čtyřech zápasech.
+In a round every team meets the four others of its basket once, two of them on each of two weekends.~V jednom kole se každý tým utká jednou se čtyřmi ostatními ze svého koše, vždy dva zápasy za víkend na dvou víkendech.
+Then the best team of every basket moves up and the last one moves down.~Potom nejlepší tým každého koše postoupí do vyššího a poslední sestoupí do nižšího.
+Squads~Soupisky
+Your teams~Vaše týmy
+Tables and play-off of the juniors~Tabulky a play-off juniorů
+{}. place~{1}. místo
+U19~U19
+Improved in this match: {}.~V zápase se zlepšili: {1}.
+7–10: preliminary round ·~7.–10.: předkolo ·
+We would like to sign {}~Chceme koupit hráče {1}
+({}, rating {}) for {}. The offer is open for your next two matches.~({1}, hodnocení {2}) za {3}. Nabídka platí po dva vaše zápasy.
+We would like to have {}~Chceme hráče {1}
+({}, rating {}) on loan until the end of the season. We pay his wage. The offer is open for your next two matches.~({1}, hodnocení {2}) na hostování do konce sezóny. Plat platíme my. Nabídka platí po dva vaše zápasy.
+round of 16~osmifinále
+Agrees with the other coaches who plays where, and writes to you when somebody should change teams.~Domlouvá se s ostatními trenéry, kdo kde hraje, a napíše vám, když by měl někdo změnit tým.
+youth coach~trenér mládeže
+goalkeeper~brankář
+left defender~levý obránce
+right defender~pravý obránce
+center~centr
+left wing~levé křídlo
+right wing~pravé křídlo
+is spared for the match of the main team~šetří se na zápas A-týmu
+{} is ready for the main team~{1} je připravený na A-tým
+You moved him to the main team.~Přesunuli jste ho do A-týmu.
+Move him to the main team~Přesunout ho do A-týmu
+comes from the B team: he is good enough for our lines~přichází z B-týmu: na naše pětky má dost kvality
+comes from the B team, where he has no place~přichází z B-týmu, kde pro něj není místo
+also plays for the B team~hraje i za B-tým
+plays for the B team, he has no place here~hraje za B-tým, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the B team.~{1} ({2} let, {3}, hodnocení {4}) už je na B-tým příliš dobrý.
+In the B team he would have a place in the lineup and learn more.~V B-týmu by měl místo v sestavě a víc by se naučil.
+In the B team he would play every week and learn more.~V B-týmu by hrál každý týden a víc by se naučil.
+{} could play for the B team~{1} by mohl hrát za B-tým
+{} moves to the B team~{1} přechází do B-týmu
+is spared for the match of the B team~šetří se na zápas B-týmu
+{} is ready for the B team~{1} je připravený na B-tým
+You moved him to the B team.~Přesunuli jste ho do B-týmu.
+Move him to the B team~Přesunout ho do B-týmu
+comes from the C team: he is good enough for our lines~přichází z C-týmu: na naše pětky má dost kvality
+comes from the C team, where he has no place~přichází z C-týmu, kde pro něj není místo
+also plays for the C team~hraje i za C-tým
+plays for the C team, he has no place here~hraje za C-tým, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the C team.~{1} ({2} let, {3}, hodnocení {4}) už je na C-tým příliš dobrý.
+In the C team he would have a place in the lineup and learn more.~V C-týmu by měl místo v sestavě a víc by se naučil.
+In the C team he would play every week and learn more.~V C-týmu by hrál každý týden a víc by se naučil.
+{} could play for the C team~{1} by mohl hrát za C-tým
+{} moves to the C team~{1} přechází do C-týmu
+is spared for the match of the C team~šetří se na zápas C-týmu
+{} is ready for the C team~{1} je připravený na C-tým
+You moved him to the C team.~Přesunuli jste ho do C-týmu.
+Move him to the C team~Přesunout ho do C-týmu
+comes from the D team: he is good enough for our lines~přichází z D-týmu: na naše pětky má dost kvality
+comes from the D team, where he has no place~přichází z D-týmu, kde pro něj není místo
+also plays for the D team~hraje i za D-tým
+plays for the D team, he has no place here~hraje za D-tým, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the D team.~{1} ({2} let, {3}, hodnocení {4}) už je na D-tým příliš dobrý.
+In the D team he would have a place in the lineup and learn more.~V D-týmu by měl místo v sestavě a víc by se naučil.
+In the D team he would play every week and learn more.~V D-týmu by hrál každý týden a víc by se naučil.
+{} could play for the D team~{1} by mohl hrát za D-tým
+{} moves to the D team~{1} přechází do D-týmu
+is spared for the match of the D team~šetří se na zápas D-týmu
+{} is ready for the D team~{1} je připravený na D-tým
+You moved him to the D team.~Přesunuli jste ho do D-týmu.
+Move him to the D team~Přesunout ho do D-týmu
+comes from the E team: he is good enough for our lines~přichází z E-týmu: na naše pětky má dost kvality
+comes from the E team, where he has no place~přichází z E-týmu, kde pro něj není místo
+also plays for the E team~hraje i za E-tým
+plays for the E team, he has no place here~hraje za E-tým, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the E team.~{1} ({2} let, {3}, hodnocení {4}) už je na E-tým příliš dobrý.
+In the E team he would have a place in the lineup and learn more.~V E-týmu by měl místo v sestavě a víc by se naučil.
+In the E team he would play every week and learn more.~V E-týmu by hrál každý týden a víc by se naučil.
+{} could play for the E team~{1} by mohl hrát za E-tým
+{} moves to the E team~{1} přechází do E-týmu
+is spared for the match of the E team~šetří se na zápas E-týmu
+{} is ready for the E team~{1} je připravený na E-tým
+You moved him to the E team.~Přesunuli jste ho do E-týmu.
+Move him to the E team~Přesunout ho do E-týmu
+comes from the youth team: he is good enough for our lines~přichází z mládežnického týmu: na naše pětky má dost kvality
+comes from the youth team, where he has no place~přichází z mládežnického týmu, kde pro něj není místo
+also plays for the youth team~hraje i za mládežnický tým
+plays for the youth team, he has no place here~hraje za mládežnický tým, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the youth team.~{1} ({2} let, {3}, hodnocení {4}) už je na mládežnický tým příliš dobrý.
+In the youth team he would have a place in the lineup and learn more.~V mládežnickém týmu by měl místo v sestavě a víc by se naučil.
+In the youth team he would play every week and learn more.~V mládežnickém týmu by hrál každý týden a víc by se naučil.
+{} could play for the youth team~{1} by mohl hrát za mládežnický tým
+is spared for the match of the youth team~šetří se na zápas mládežnického týmu
+{} is ready for the youth team~{1} je připravený na mládežnický tým
+You moved him to the youth team.~Přesunuli jste ho do mládežnického týmu.
+Move him to the youth team~Přesunout ho do mládežnického týmu
+comes from the U19 A: he is good enough for our lines~přichází z U19 A: na naše pětky má dost kvality
+comes from the U19 A, where he has no place~přichází z U19 A, kde pro něj není místo
+also plays for the U19 A~hraje i za U19 A
+plays for the U19 A, he has no place here~hraje za U19 A, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the U19 A.~{1} ({2} let, {3}, hodnocení {4}) už je na U19 A příliš dobrý.
+In the U19 A he would have a place in the lineup and learn more.~V U19 A by měl místo v sestavě a víc by se naučil.
+In the U19 A he would play every week and learn more.~V U19 A by hrál každý týden a víc by se naučil.
+{} could play for the U19 A~{1} by mohl hrát za U19 A
+{} moves to the U19 A~{1} přechází do U19 A
+is spared for the match of the U19 A~šetří se na zápas U19 A
+{} is ready for the U19 A~{1} je připravený na U19 A
+You moved him to the U19 A.~Přesunuli jste ho do U19 A.
+Move him to the U19 A~Přesunout ho do U19 A
+comes from the U19 B: he is good enough for our lines~přichází z U19 B: na naše pětky má dost kvality
+comes from the U19 B, where he has no place~přichází z U19 B, kde pro něj není místo
+also plays for the U19 B~hraje i za U19 B
+plays for the U19 B, he has no place here~hraje za U19 B, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the U19 B.~{1} ({2} let, {3}, hodnocení {4}) už je na U19 B příliš dobrý.
+In the U19 B he would have a place in the lineup and learn more.~V U19 B by měl místo v sestavě a víc by se naučil.
+In the U19 B he would play every week and learn more.~V U19 B by hrál každý týden a víc by se naučil.
+{} could play for the U19 B~{1} by mohl hrát za U19 B
+{} moves to the U19 B~{1} přechází do U19 B
+is spared for the match of the U19 B~šetří se na zápas U19 B
+{} is ready for the U19 B~{1} je připravený na U19 B
+You moved him to the U19 B.~Přesunuli jste ho do U19 B.
+Move him to the U19 B~Přesunout ho do U19 B
+comes from the U19 C: he is good enough for our lines~přichází z U19 C: na naše pětky má dost kvality
+comes from the U19 C, where he has no place~přichází z U19 C, kde pro něj není místo
+also plays for the U19 C~hraje i za U19 C
+plays for the U19 C, he has no place here~hraje za U19 C, tady pro něj není místo
+{} ({}, {}, rating {}) has become too good for the U19 C.~{1} ({2} let, {3}, hodnocení {4}) už je na U19 C příliš dobrý.
+In the U19 C he would have a place in the lineup and learn more.~V U19 C by měl místo v sestavě a víc by se naučil.
+In the U19 C he would play every week and learn more.~V U19 C by hrál každý týden a víc by se naučil.
+{} could play for the U19 C~{1} by mohl hrát za U19 C
+{} moves to the U19 C~{1} přechází do U19 C
+is spared for the match of the U19 C~šetří se na zápas U19 C
+{} is ready for the U19 C~{1} je připravený na U19 C
+You moved him to the U19 C.~Přesunuli jste ho do U19 C.
+Move him to the U19 C~Přesunout ho do U19 C
+{} needs more matches~{1} potřebuje víc zápasů
+Matches this season: {}.~Zápasů v této sezoně: {1}.
+He is better than {} ({}), who is in your lineup.~Je lepší než {1} ({2}), který je ve vaší sestavě.
+I think he is ready to play for you.~Myslím, že je připravený hrát u vás.
+{} ({}, {}, rating {}) has played in only {} of our {} matches.~{1} ({2} let, {3}, hodnocení {4}) nastoupil jen v {5} z našich {6} zápasů.
+{} ({}, {}, rating {}) has not played in any of our {} matches.~{1} ({2} let, {3}, hodnocení {4}) nenastoupil v žádném z našich {5} zápasů.
+We have better players at his position.~Na jeho postu máme lepší hráče.
+{} ({}, {}, rating {}) was in your lineup in only {} of {} matches.~{1} ({2} let, {3}, hodnocení {4}) byl ve vaší sestavě jen v {5} z {6} zápasů.
+{} ({}, {}, rating {}) has not been in your lineup in any of the {} matches.~{1} ({2} let, {3}, hodnocení {4}) nebyl ve vaší sestavě ani v jednom z {5} zápasů.
+Let us use him: he would keep playing and learning.~Půjčte nám ho: bude hrát a dál se zlepšovat.
+Let us use him: he would stay in match shape.~Půjčte nám ho: udrží se v zápasovém tempu.
+Let him play for both teams~Nechat ho hrát za oba týmy
+Leave him where he is~Nechat ho, kde je
+You let him play for both teams.~Nechali jste ho hrát za oba týmy.
+You left him where he is.~Nechali jste ho, kde je.
+There is nothing left to decide.~Už není o čem rozhodovat.
+The days stopped here, so that you can read this message.~Dny se tu zastavily, abyste si mohli přečíst tuto zprávu.
+Continue to {}~Pokračovat: {1}
+What the coaches have agreed~Na čem se trenéři domluvili
+Everybody plays for his own team in the next match.~V příštím zápase hraje každý za svůj tým.
+The coaches use every player where he learns most, and rest those who are tired.~Trenéři nasazují každého tam, kde se nejvíc zlepší, a unaveným dávají volno.
+To decide yourself, open his card and press Teams.~Chcete-li rozhodnout sami, otevřete kartu hráče a klikněte na Týmy.
+rests, his fitness is only {}%~odpočívá, jeho kondice je jen {1} %
+The coaches decide~Rozhodují trenéři
+They use him where he learns most and rest him when he is tired.~Nasazují ho tam, kde se nejvíc zlepší, a když je unavený, dají mu volno.
+Its coach decides in which matches he plays.~O tom, ve kterých zápasech nastoupí, rozhoduje jeho trenér.
+and plays only for it.~a bude hrát jen za něj.
+Matches this season, for all your reserve and youth teams~Zápasy v této sezoně za všechny vaše rezervní a mládežnické týmy
+New contracts at other clubs~Nové smlouvy v ostatních klubech
+The clubs do not wait for 1 March.~Kluby na 1. březen nečekají.
+{} ({}) stays with {} until {}.~{1} ({2}) zůstává v týmu {3} do roku {4}.
+{} stays with {} until {}.~{1} zůstává v týmu {2} do roku {3}.
+Players who change clubs in the summer~Hráči, kteří v létě změní klub
+Pre-contracts signed between other clubs this week: {}.~Předběžné smlouvy mezi ostatními kluby v tomto týdnu: {1}.
+{} ({}) will move from {} to {}.~{1} ({2}) přejde z týmu {3} do týmu {4}.
+{} goes down to the {}, because {} came down into the same league.~{1} sestupuje do soutěže {2}, protože do stejné soutěže sestoupil tým {3}.
+through his legs~mezi nohama
+went round the goalkeeper~obešel brankáře
+sent the goalkeeper the wrong way~poslal brankáře na druhou stranu
+pulled it round the goalkeeper~stáhl si míček kolem brankáře
+shot against his movement~vystřelil proti jeho pohybu
+high into the corner~nahoru do rohu
+an early shot into the corner~rychlá střela do rohu
+low into the corner~po zemi k tyči
+the goalkeeper took the ball off him~brankář mu sebral míček
+the goalkeeper waited and read it~brankář si počkal a přečetl to
+good save~pěkný zákrok
+hit the post~trefil tyč
+missed the goal~minul branku
+Everyone has agreed on the deal with {}.~Na příchodu se všichni shodli: {1}.
+Role: {}.~Funkce: {1}.
+The deal with {} has lapsed~Dohoda propadla: {1}
+{} has agreed to take this job and waits for your confirmation. A new offer calls that off.~{1} s touto funkcí souhlasí a čeká na vaše potvrzení. Nová nabídka tu dohodu zruší.
+Break: 2 weeks without a league match~Přestávka: 2 týdny bez ligového zápasu
+Break: 3 weeks without a league match~Přestávka: 3 týdny bez ligového zápasu
+Break: 4 weeks without a league match~Přestávka: 4 týdny bez ligového zápasu
+Break: 5 weeks without a league match~Přestávka: 5 týdnů bez ligového zápasu
+Break: 6 weeks without a league match~Přestávka: 6 týdnů bez ligového zápasu
+Break: 7 weeks without a league match~Přestávka: 7 týdnů bez ligového zápasu
+Break: 8 weeks without a league match~Přestávka: 8 týdnů bez ligového zápasu
+Break: 9 weeks without a league match~Přestávka: 9 týdnů bez ligového zápasu
+Break: 10 weeks without a league match~Přestávka: 10 týdnů bez ligového zápasu
+Break: 11 weeks without a league match~Přestávka: 11 týdnů bez ligového zápasu
+Break: 12 weeks without a league match~Přestávka: 12 týdnů bez ligového zápasu
+Expected growth this season:~Očekávaný růst v této sezóně:
+Expected change this season:~Očekávaná změna v této sezóně:
+After the summer~Po létě
+At other clubs the men make their progress over the summer and the juniors all season long. The forecast follows his age and potential. Real growth can differ.~V jiných klubech se muži zlepšují přes léto a junioři celou sezónu. Odhad vychází z věku a potenciálu hráče. Skutečný růst se může lišit.
+Rating now~Hodnocení teď
+shown as~zobrazeno jako
+So far this season~Zatím v této sezóně
+since~od
+Still expected~Ještě se očekává
+likely~nejspíš
+to~až
+End of the season~Konec sezóny
+All seasons~Všechny sezóny
+Rating so far~Dosavadní hodnocení
+Expected rating~Očekávané hodnocení
+Likely range~Pravděpodobné rozmezí
+Still to come from:~Zdroje dalšího růstu:
+Ageing over the summer~Stárnutí přes léto
+Training over the summer~Letní příprava
+The forecast counts every training day and match left, his age, his playing time, your coaches and facilities. Real growth can differ.~Odhad počítá se všemi zbývajícími tréninky a zápasy, s věkem hráče, jeho vytížením, vašimi trenéry a zázemím. Skutečný růst se může lišit.
+Last 5 matches~Posledních 5 zápasů
+Next 5 matches~Příštích 5 zápasů
+Whole season~Celá sezóna
+Last 5 only~Jen posledních 5
+Matches this season~Zápasy v této sezóně
+Knocked out of the Czech Cup~Vypadli jsme z Českého poháru
+We lost the final of the Czech Cup~Prohráli jsme finále Českého poháru
+{} knocked us out of the Czech Cup. Round: {}. Result: {}:{}.~Z Českého poháru nás vyřadil tým {1}. Kolo: {2}. Výsledek: {3}:{4}.
+{} beat us in the final in Prostějov {}:{}.~Ve finále v Prostějově nás porazil tým {1} {2}:{3}.
+We finish second in the Czech Cup.~V Českém poháru končíme druzí.
+It was decided in overtime.~Rozhodlo prodloužení.
+It was decided on penalty shots.~Rozhodly nájezdy.
+We finished {}. in open group {} of the Czech Cup. Only the first two go to the 2nd round.~V otevřené skupině {2} Českého poháru jsme skončili na {1}. místě. Do 2. kola postupují jen první dva.
+We finished {}. in open group {} of the Czech Cup. Only the first four go to the 2nd round.~V otevřené skupině {2} Českého poháru jsme skončili na {1}. místě. Do 2. kola postupují jen první čtyři.
+Our cup matches this season: {}, won: {}.~Naše pohárové zápasy v této sezóně: {1}, z toho výhry: {2}.
+The cup is over for us until next season.~Pohár pro nás do příští sezóny končí.
+Language, currency and match resolution~Jazyk, měna a rozlišení zápasu
+Match resolution~Rozlišení zápasu
+Automatic~Automaticky
+Higher is sharper, lower runs smoother. Automatic lowers it by itself when a match is slow.~Vyšší je ostřejší, nižší běží plynuleji. Automatické se samo sníží, když se zápas seká.
+Not listed~Není na seznamu
+· not listed~· není na seznamu
+Wants to stay~Chce zůstat
+Open the team page~Otevřít stránku týmu
+He does not want to leave: he hopes for a future at his club.~Nechce odejít: věří v budoucnost ve svém klubu.
+He wants to stay: he hopes for a future here~Chce zůstat: věří v budoucnost tady
+He hopes for a future here.~Věří v budoucnost tady.
 Players from other junior teams~Hráči z jiných juniorských týmů
 Players from other men’s teams~Hráči z jiných mužských týmů
 Only two players and one goalkeeper from your other junior teams can be in the lineup.~V sestavě mohou být jen dva hráči a jeden brankář z vašich ostatních juniorských týmů.
@@ -1954,8 +2325,6 @@ D team goalkeeper development +{}%~Vývoj brankářů D-týmu +{1} %
 E team goalkeeper development +{}%~Vývoj brankářů E-týmu +{1} %
 D team staff~Realizační tým D
 E team staff~Realizační tým E
-{} has no D team in the leagues.~{1} nemá D-tým v soutěžích.
-{} has no E team in the leagues.~{1} nemá E-tým v soutěžích.
 the same scouts serve the A team, the youth team and the D team~stejní skauti slouží A-týmu, mládeži i D-týmu
 the same scouts serve the A team, the youth team and the E team~stejní skauti slouží A-týmu, mládeži i E-týmu
 From the youth team to the D team: {}.~Z mládeže do D-týmu: {1}.
@@ -2218,7 +2587,6 @@ C team development +{}%~Vývoj C-týmu +{1} %
 Works with the C team goalkeepers.~Pracuje s brankáři C-týmu.
 C team goalkeeper development +{}%~Vývoj brankářů C-týmu +{1} %
 C team staff~Realizační tým B
-{} has no C team in the leagues.~{1} nemá C-tým v soutěžích.
 the same scouts serve the A team, the youth team and the C team~stejní skauti slouží A-týmu, mládeži i C-týmu
 From the youth team to the C team: {}.~Z mládeže do C-týmu: {1}.
 Only C team~Jen C tým
@@ -2257,16 +2625,21 @@ const LANG_KEY='floorball-manager-language';
 let LANG='en';
 try{if(localStorage.getItem(LANG_KEY)==='cs')LANG='cs';}catch(e){}
 const CS_EXACT=new Map(),CS_PATTERNS=[],CS_CACHE=new Map();
-for(const line of CS_TEXT.split('\n')){
- const at=line.indexOf('~');if(at<1)continue;
- const en=line.slice(0,at),cs=line.slice(at+1);
- if(!en.includes('{}')){CS_EXACT.set(en,cs);continue;}
- const parts=en.split('{}'),fixed=parts.join('').trim().length;
- const re=new RegExp('^'+parts.map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.*?)')+'$','s');
- // the longest fixed part is a quick test before the pattern is tried
- CS_PATTERNS.push({re,cs,fixed,key:parts.reduce((a,b)=>b.length>a.length?b:a,'')});
+// (taken apart only when the game is played in Czech)
+function readCzech(){
+ if(CS_EXACT.size)return;
+ for(const line of CS_TEXT.split('\n')){
+  const at=line.indexOf('~');if(at<1)continue;
+  const en=line.slice(0,at),cs=line.slice(at+1);
+  if(!en.includes('{}')){CS_EXACT.set(en,cs);continue;}
+  const parts=en.split('{}'),fixed=parts.join('').trim().length;
+  const re=new RegExp('^'+parts.map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.*?)')+'$','s');
+  // the longest fixed part is a quick test before the pattern is tried
+  CS_PATTERNS.push({re,cs,fixed,key:parts.reduce((a,b)=>b.length>a.length?b:a,'')});
+ }
+ CS_PATTERNS.sort((a,b)=>b.fixed-a.fixed);
 }
-CS_PATTERNS.sort((a,b)=>b.fixed-a.fixed);
+if(LANG==='cs')readCzech();
 function czech(s,depth=0){
  const t=s.replace(/[ \t\r\n]+/g,' ').trim();
  if(!t||!/[A-Za-z✔]/.test(t))return s;
@@ -2334,7 +2707,7 @@ function swapTree(root){
  for(let n=walk.nextNode();n;n=walk.nextNode())n.nodeType===3?swapText(n):swapAttrs(n);
 }
 function setLanguage(l){
- LANG=l==='cs'?'cs':'en';CS_CACHE.clear();
+ LANG=l==='cs'?'cs':'en';CS_CACHE.clear();if(LANG==='cs')readCzech();
  try{localStorage.setItem(LANG_KEY,LANG);}catch(e){}
  document.documentElement.lang=LANG;
  swapTree(document.body);

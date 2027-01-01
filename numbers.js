@@ -17,7 +17,7 @@ const myBList=()=>myResIds().flatMap(i=>G.clubs[i].players);
 const myMenList=()=>[...G.squad,...myBList()];
 const myYouthList=()=>juniorSides().flatMap(teamList);
 // a junior who may also play for a senior team must not wear a number somebody there has
-const playsUp=p=>(p.teams||[]).some(k=>k!=='youth');
+const playsUp=p=>(p.teams||[]).some(k=>k!=='youth')||coachUp(p);
 function numberAll(){
  // a new career hands out the same numbers every time
  fixed('num|'+G.clubs[0].name,()=>numberList(myMenList()));

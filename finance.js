@@ -81,7 +81,7 @@ function cupMoney(next,won){
 function matchMoney(home,result,playoff,opp,neutral,won){
  const before=G.money;let income=0,costs=0;
  const add=(k,n)=>{book(k,n);k in INCOME?income+=n:costs+=n;};
- if(home){add('tickets',ticketMoney());}
+ if(home){add('tickets',ticketMoney(undefined,neutral?1:pullNow));}
  if(!playoff){
   const perRound=share=>Math.round(share*myT()/roundsTotal());
   add('sponsors',sponsorMoney(result,won));
@@ -89,7 +89,7 @@ function matchMoney(home,result,playoff,opp,neutral,won){
   for(const[k,n]of Object.entries(monthlyBills()))if(n)add(k,n);
   add('running',perRound(RUNNING));
  }
- return{income,costs,net:G.money-before,att:gate||(home&&!neutral?crowd().total:awayCrowd(opp,neutral)),month:monthName(),neutral:!!neutral};
+ return{income,costs,net:G.money-before,att:gate||(home&&!neutral?crowd(undefined,pullNow).total:awayCrowd(opp,neutral)),month:monthName(),neutral:!!neutral};
 }
 // yearly turnover of any club: stronger teams in a league draw more money
 function turnoverOf(i){

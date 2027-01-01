@@ -79,7 +79,7 @@ function afterMatch({players,x,y,ot,extra='',next,money,improved,note,others}){
   const full=tagName(m.p),made=assists.filter(a=>a.t===0&&a.name===full).length,fouls=events.reduce((n,e)=>n+(e.t!==0?0:e.text==='Penalty: '+full?1:e.text==='Double penalty: '+full?2:0),0);
   m.p.goals=(m.p.goals||0)+m.goals;recordMatch(m.p,{comp,phase,goals:m.goals,assists:made,fouls,conceded:y});
  }
- G.results.push({season:G.season,round:next.series||next.cup?null:G.round-1,date:next.date,label:next.cup?'Czech Cup · '+next.cup.label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral});
+ G.results.push({season:G.season,round:next.series||next.cup?null:G.round-1,date:next.date,label:next.cup?'Czech Cup · '+next.cup.label:next.series?next.series.name:'',opp:next.opp,name:o.name,home:next.home,x,y,ot,att:money.att,month:money.month,neutral:money.neutral,st:keepMatch()});
  G.results=G.results.filter(r=>r.season===G.season);
  hallMatch({marks,made:p=>assists.filter(a=>a.t===0&&a.name===tagName(p)).length,x,y,opp:next.opp,home:next.home&&!next.neutral,att:money.att});
  send('match','Assistant coach',`${won?'Win':level?'Draw':'Defeat'} ${x}:${y} against ${o.name}: player ratings`,
@@ -134,11 +134,17 @@ function dailyMail(){
 }
 // the offers for one of your players that can still be answered
 const offersFor=p=>(G.messages||[]).filter(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m));
-// between matches: scouts, offers for your players, the physio
+// between matches: the physio
 function roundMail(){
  initInbox();
  G.day++;
- const open=p=>G.messages.some(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m)),mine=myResIds();
+ const tired=starters().filter(p=>p&&p.fit<55);
+ if(tired.length)send('staff','Physio','Players need rest',`These players are worn out: ${tired.map(p=>`${p.name} (${p.fit}%)`).join(', ')}. Rest them or lower the pressing.`,{tab:'Squad',action:'Open squad'});
+}
+// other clubs ask about your players, on any day while there are matches to come
+function offerDay(){
+ if(!nextGame())return;
+ const mine=myResIds(),open=p=>G.messages.some(m=>m.offer&&m.offer.pid===p.id&&offerOpen(m));
  // only clubs he suits, and who have some hope he would come
  const clubs=(fits,p,loan)=>{const asked=new Set(offersFor(p).map(m=>m.from)),l=G.clubs.filter((c,i)=>{if(!i||mine.includes(i)||c.gone||asked.has(c.name)||!c.players?.length)return false;const t=divOf(c.div).tier;return t<6&&fits(t,c)&&reluctance(p,t,c.players,loan).m<=(loan?1.35:1.45);});return l[rnd(l.length)];};
  const sale=(p,from,to)=>{
@@ -148,21 +154,19 @@ function roundMail(){
   send('transfer',c.name,`Offer of ${eur(price)} for ${p.name}`,`We would like to sign ${tagName(p)} (${p.pos}, rating ${rating(p)}) for ${eur(price)}. The offer is open for your next two matches.`,{offer:{pid:p.id,price,until:G.day+2,state:'open'}});
  };
  // now and then a club asks about somebody who is not listed
- if(Math.random()<.3){
+ if(Math.random()<.035){
   const list=G.squad.filter(p=>canSell(p)&&!p.noOffers&&!p.saleList&&!open(p));
   if(list.length)sale(list[rnd(list.length)],.9,1.4);
  }
- // listed players draw offers much more often
- // up to three clubs can be waiting for an answer about the same man
- for(const p of myPlayers().filter(p=>canLeave(p)&&!p.noOffers&&offersFor(p).length<3)){
-  if(p.saleList&&Math.random()<.4)sale(p,.8,1.15);
-  else if(p.loanList&&Math.random()<.4){
+ // listed players draw offers much more often; up to three clubs can be waiting for an answer about the same man
+ for(const p of myPlayers()){
+  if(p.noOffers||Math.random()>=(p.saleList?.06:0)+(p.loanList?.06:0)||!canLeave(p)||offersFor(p).length>=3)continue;
+  if(p.saleList&&(!p.loanList||Math.random()<.5))sale(p,.8,1.15);
+  else{
    const c=clubs((t,c)=>t>=myDiv().tier&&clubRole(p,c.players)>0,p,true);
    if(c)send('transfer',c.name,`Loan offer for ${p.name}`,`We would like to have ${tagName(p)} (${p.pos}, rating ${rating(p)}) on loan until the end of the season. We pay his wage. The offer is open for your next two matches.`,{offer:{pid:p.id,price:0,kind:'loan',until:G.day+2,state:'open'}});
   }
  }
- const tired=starters().filter(p=>p&&p.fit<55);
- if(tired.length)send('staff','Physio','Players need rest',`These players are worn out: ${tired.map(p=>`${p.name} (${p.fit}%)`).join(', ')}. Rest them or lower the pressing.`,{tab:'Squad',action:'Open squad'});
 }
 const thinking=p=>(G.messages||[]).some(m=>m.offer&&m.offer.pid===p.id&&(m.offer.state==='thinking'||m.offer.state==='agreed'));
 const offerOpen=m=>m.offer&&m.offer.state==='open'&&G.day<m.offer.until&&!!ownPlayer(m.offer.pid);

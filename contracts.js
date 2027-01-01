@@ -1,8 +1,9 @@
 // every player and staff contract; the ones ending this season come first
 const playerEnds=p=>contractEnd(p)<=seasonYear();
+const onContract=()=>[...G.squad,...sentDown()];
 // shown before the next season starts
 function leaverNote(){
- const players=G.squad.filter(p=>!p.loan&&playerEnds(p)).length,staff=Object.values(G.staff).filter(m=>m.until<=G.season).length;
+ const players=onContract().filter(p=>!p.loan&&playerEnds(p)).length,staff=Object.values(G.staff).filter(m=>m.until<=G.season).length;
  return players||staff?`<p><b>${players} player${players===1?'':'s'} and ${staff} staff will leave unless you renew them.</b> <button class="link" data-tab="Contracts">Open contracts</button></p>`:'';
 }
 // by end of contract (soonest first) or by wage (highest first); a second press turns it round
@@ -10,7 +11,7 @@ let contractSort={key:'ends',turn:1};
 const CONTRACT_ORDER={ends:(a,b)=>contractEnd(a)-contractEnd(b),wage:(a,b)=>wage(b)-wage(a)};
 // players and staff who leave after this season unless renewed
 function expiringMark(){
- const n=G.squad.filter(playerEnds).length+Object.values(G.staff).filter(m=>m.until<=G.season).length;
+ const n=onContract().filter(playerEnds).length+Object.values(G.staff).filter(m=>m.until<=G.season).length;
  return n?`<em title="Contracts expiring after the season">${n}</em>`:'';
 }
 function sortContracts(key){contractSort={key,turn:contractSort.key===key?-contractSort.turn:1};}
@@ -19,7 +20,7 @@ function contractHead(key,label){
  return`<th aria-sort="${on?up?'ascending':'descending':'none'}"><button class="csort ${on?'on':''}" data-csort="${key}" title="Sort by ${label.toLowerCase()}">${label} ${on?up?'▲':'▼':'↕'}</button></th>`;
 }
 function contractsPage(){
- const by=CONTRACT_ORDER[contractSort.key],players=[...G.squad].sort((a,b)=>by(a,b)*contractSort.turn||a.name.localeCompare(b.name,'cs'));
+ const by=CONTRACT_ORDER[contractSort.key],players=onContract().sort((a,b)=>by(a,b)*contractSort.turn||a.name.localeCompare(b.name,'cs'));
  const staff=Object.entries(G.staff).sort((a,b)=>a[1].until-b[1].until);
  const staffRows=staff.map(([k,m])=>{const ends=m.until<=G.season,key=staffKey(k,m.id);
   return`<tr class="${ends?'ending':''}"><td class="left"><b>${m.name}</b></td><td class="left">${fullName(k)}</td><td>${staffGrade(m)}</td><td>${eur(staffPay(k,m))}</td><td>Season ${seasonName(m.until)}${ends?' · expiring':''}</td><td>${ends?`<button data-renew="${k}" ${brokenOff(key)?'disabled':''}>${brokenOff(key)?'Talks broke off':'Renew'}</button>`:''}</td></tr>`;}).join('');
@@ -28,7 +29,7 @@ function contractsPage(){
   if(p.pre)return`<small>Joins ${p.pre} next season</small>`;
   const ends=playerEnds(p),off=brokenOff(p.id),can=canSell(p),why=can?'':'title="You need enough players for a team"';
   const button=(kind,label)=>{const key=kind+'|'+p.id,sure=pending===key;return`<button class="mini ${kind} ${sure?'sure':''}" data-act="${key}" ${can?'':'disabled'} ${why}>${sure?'Confirm '+label.toLowerCase():label}</button>`;};
-  return`${p.suitor?`<small>${p.suitor.club} may sign him on ${dayShort(p.suitor.day)}</small>`:''}<div class="acts"><button class="mini ${ends?'blue':''}" data-prenew="${p.id}" ${off?'disabled title="Talks broke off"':''}>Renew</button>${button('loan','Loan')}${button('release','Release')}</div>`;
+  return`${p.suitor?`<small>${p.suitor.club} may sign him on ${dayShort(p.suitor.day)}</small>`:''}<div class="acts"><button class="mini ${ends?'blue':''}" data-prenew="${p.id}" ${off?'disabled title="Talks broke off"':''}>Renew</button>${p.fromMain?`<small>${resName(teamOf(p))}</small>`:button('loan','Loan')+button('release','Release')}</div>`;
  };
  const out=G.loanedOut||[];
  return bidsCard(true)+staffBidsCard()+`<div class="card scroll"><h2>Player contracts <small>${players.filter(playerEnds).length} expiring</small></h2><small>Contracts run out on 30 June, and from 1 March other clubs can sign the player for next season. A blue button means the contract ends after this season. A player you loan out comes back next season.</small>

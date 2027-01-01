@@ -10,6 +10,7 @@ function disposeAll(root){
  root.traverse(o=>{
   if(o.geometry&&!o.isSprite)o.geometry.dispose();
   for(const m of[].concat(o.material||[])){if(m.map)m.map.dispose();m.dispose();}
+  o.skeleton?.dispose();
  });
 }
 function rinkTexture(floor='#2b73b5',box='#fff',field){
@@ -238,6 +239,7 @@ function supporters(parent,seats,count,size,scale){
   const turn=arena.userData.flip?-1:1;
   (arena.userData.fanSpot??=[])[t]={x:turn*Math.max(-19,Math.min(19,mid)),z:turn*Math.max(-16,Math.min(-13.6,front+1.6))};
  }
+ blocks.forEach(block=>countCrowd(parent,block));
  const kit=new THREE.Group();parent.add(kit);
  arena.userData.dress=()=>{
   for(const o of[...kit.children]){kit.remove(o);o.geometry.dispose();o.material.dispose();}
@@ -340,7 +342,15 @@ function kitFans(parent,list,raised,body,trim,size,amp,own){
   parent.add(mesh);
  }
 }
+// how many people there are along each long side of the rink and behind the goals: [the benches' side, the side
+// across from them, the ends]. A goal is celebrated where the people are.
+function countCrowd(parent,spots){
+ const crowd=arena.userData.crowd??=[0,0,0],v=new THREE.Vector3();
+ parent.updateWorldMatrix(true,false);
+ for(const p of spots){v.set(p.x,p.y,p.z).applyMatrix4(parent.matrixWorld);crowd[Math.abs(v.z)<H/U/2?2:v.z<0?0:1]++;}
+}
 function fans(parent,spots,club,size){
+ countCrowd(parent,spots);
  const tint=list=>list.map(c=>new THREE.Color(c));
  const other=tint(['#e6ebf2','#3f7fc1','#2e3744','#3c8c5a','#8a2f3c','#6d5b8f','#d0742f','#1b1e24','#9aa4b0']);
  const skins=tint(['#f0c3a4','#e0ac89','#d9a98a','#b97f5c','#8a5b3f']),hairs=tint(['#1d1612','#4a3020','#7a5230','#c9a45c','#8d8f94','#5a2a18']),trousers=tint(['#1f2937','#31445e','#22252b','#5a5348','#3a4f7a']);
@@ -374,7 +384,7 @@ function coach(root,x,z,colour,seed){
 // team benches with substitutes, and the officials' table, along the far boards
 function benches(root,colours,z){
  const wood=paint(0xb4763c),steel=paint(0x9aa3ad),black=paint(0x1c232c);
- const sit=(x,at,shirt,seed,into=root,stick=false)=>{rough=!stick;smallFace=true;const p=human({pose:'sit',bench:stick,side:seed%2?1:-1,seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;rough=false;smallFace=false;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
+ const sit=(x,at,shirt,seed,into=root,stick=false)=>{rough=true;smallFace=true;const p=human({pose:'sit',bench:stick,side:seed%2?1:-1,seed:nameHash('bench'+seed),jersey:shirt,sleeve:shirt,shorts:black,socks:shirt,shoes:black}).body;rough=false;smallFace=false;p.scale.setScalar(PLAYER);p.position.set(x,0,at);p.rotation.y=-Math.PI/2;into.add(p);};
  const part=(w,h,d,mat,x,y,at)=>add(root,new THREE.BoxGeometry(w,h,d),mat,x,y,at);
  root.userData.benches=[];
  for(const[x,c]of[[-11,colours[0]],[11,colours[1]]]){
@@ -420,7 +430,7 @@ function benches(root,colours,z){
 }
 // people on most of the seats of a hall model
 // fill as much of the hall as the gate of this match
-function seatCrowd(model,share,club){
+function seatCrowd(model,share,club,plain){
  const seats=model.children.find(c=>c.isInstancedMesh),m=new THREE.Matrix4(),at=new THREE.Vector3(),q=new THREE.Quaternion(),size=new THREE.Vector3(),spots=[],none=new THREE.Matrix4().makeScale(0,0,0);
  // towards the rink: from behind a goal along it, from the sides across it
  const facing=(x,z)=>Math.abs(x)-20>Math.abs(z)-10?(x>0?Math.PI:0):(z>0?Math.PI/2:-Math.PI/2);
@@ -435,22 +445,26 @@ function seatCrowd(model,share,club){
  seats.instanceMatrix.needsUpdate=true;
  for(let i=spots.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[spots[i],spots[j]]=[spots[j],spots[i]];}
  const count=Math.round(spots.length*Math.min(1,share));
- const taken=supporters(model,spots,count,1,model.scale);
+ const taken=plain?new Set():supporters(model,spots,count,1,model.scale);
  fans(model,spots.filter(p=>!taken.has(p)).slice(0,Math.max(0,count-taken.size)),club,1);
 }
 // the home club's hall, the same model as on its team card, sized to the full rink
 function homeHall(root,venue,colours){
- venue=hallClub(venue);
+ venue=venue?hallClub(venue):0;
  const c=G.clubs[venue],facts={...HALL_FACTS[hallName(venue)],match:true};
- const model=buildHall(clubCapacity(venue),hallColours(c.name),facts).children[0];
+ const holder=hallModel(venue,clubCapacity(venue),{match:true}),model=holder.children[0];
  model.position.set(0,0,0);model.scale.set(W/U/40,1.2,H/U/20);
- if(PHOTO_HALLS[facts.model]?.flip){model.rotation.y=Math.PI;arena.userData.flip=true;}
+ const grown=holder.userData.grown||0;
+ if(!grown&&PHOTO_HALLS[facts.model]?.flip){model.rotation.y=Math.PI;arena.userData.flip=true;}
  seatCrowd(model,gate/clubCapacity(venue),hallColours(c.name));root.add(model);
+ const nearest=model.children.find(x=>x.name==='near');if(nearest?.children.length)seatCrowd(nearest,gate/clubCapacity(venue),hallColours(c.name),true);
+ // the camera behind the goal looks over the heads of those on a gallery
+ arena.userData.gallery=!!holder.userData.gallery;
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,160),paint(0x262b36));
  ground.rotation.x=-Math.PI/2;ground.position.y=-.8;root.add(ground);
  benches(root,colours,-13.5);
  const end=Math.max(29,new THREE.Box3().setFromObject(model).max.x);
- scoreboards(root,end-.6,9.5);
+ scoreboards(root,end-.6,Math.max(9.5,grown*1.2-3));
  return PHOTO_FLOORS[facts.model]||PHOTO_HALLS[facts.model]?.floor||(facts.floor==='wood'?'#c4915a':'#2f6fb3');
 }
 function hall(root,level,colours){
@@ -505,7 +519,7 @@ function buildArena(scene,level,club,venue,colours){
   const rows=STANDS[level-1];scoreboards(arena,28+Math.max(rows[2],3)*1.4+1.6,Math.max(6,rows[2]*.75+3.5));
  }else floor=homeHall(arena,venue,colours);
  // the roofs of this hall and the height each may be seen from
- arena.userData.roofs=[];arena.traverse(m=>{if(m.name==='roof')arena.userData.roofs.push({roof:m,low:m.userData.low*(venue===undefined?1:1.2)});});
+ arena.userData.roofs=[];arena.userData.nears=[];arena.traverse(m=>{if(m.name==='near')arena.userData.nears.push(m);if(m.name==='roof')arena.userData.roofs.push({roof:m,low:m.userData.low*(venue===undefined?1:1.2)});});
  const rink=new THREE.Mesh(new THREE.PlaneGeometry(W/U,H/U),new THREE.MeshLambertMaterial({map:rinkTexture(floor,model==='dubina'?'#f2c531':'#fff',PHOTO_HALLS[model]?.field),transparent:true}));
  rink.rotation.x=-Math.PI/2;rink.receiveShadow=true;arena.add(rink);
  rink.material.map.anisotropy=8;

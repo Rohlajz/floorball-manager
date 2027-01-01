@@ -22,7 +22,7 @@ function cupDate(slot){
  const[,,m,d,wd,later=0]=cupRounds()[slot],t=Date.UTC(seasonStartYear()+(m<6?1:0),m,d);
  return t+((wd-new Date(t).getUTCDay()+7)%7+later)*DAY;
 }
-const cupDates=()=>cupRounds().map((_,i)=>cupDate(i));
+const cupDates=()=>recall('cup'+cupIsOld(),()=>cupRounds().map((_,i)=>cupDate(i)));
 // ---- the bracket. A number is the winner of that match of the round before, 1A the winner of open group A,
 // 1AV of top part group A, and b, c, x, y, z are the clubs that enter in the 2nd, 3rd, 4th, 5th round and round of 16
 const CUP_BRACKET={
@@ -166,10 +166,11 @@ const cupMinutes=(m,slot)=>cupStep(slot)>=2||(m.g!==undefined&&G.cup.groups[m.g]
 const cupRules=(m,slot)=>cupStep(slot)>=0?'cup':G.cup.groups[m.g].top?'cupTop':'cupOpen';
 function cupSimulate(m,slot){
  const d=(clubRating(m.a)-clubRating(m.b))/5,len=cupMinutes(m,slot)/20;
- let x=poisson(clamp(6+d,1,13)*len),y=poisson(clamp(6-d,1,13)*len);
- const ot=x===y;
+ let[x,y]=madeUpScore(d,len);
+ const extra=OVERTIME[cupRules(m,slot)].minutes,ot=x===y?extra&&Math.random()<.65?'OT':'SO':false;
  if(ot)Math.random()<.5+d/10?x++:y++;
  cupPlay(m,slot,x,y,ot);
+ keepBrief(m.a,[drawMatch(m.a,x-(ot==='SO'&&x>y?1:0)),drawMatch(m.b,y-(ot==='SO'&&y>x?1:0))],cupMinutes(m,slot),extra);
 }
 // finishes the round in hand and draws the next one
 function cupResolve(){
@@ -231,6 +232,39 @@ function cupThrough(n){
  if(rows.every(r=>r.p===all))return new Set(rows.slice(0,places).map(r=>r.i));
  return new Set(rows.filter(r=>r.p&&rows.filter(o=>o!==r&&o.pts+3*(all-o.p)>=r.pts).length<places).map(r=>r.i));
 }
+// ---- a letter when your club is out of the cup, once a season ----
+// what ended it: the match you lost or the place in an open group; nothing while you are still in it
+function cupExit(){
+ const c=G.cup;if(!c||c.season!==G.season)return null;
+ for(let slot=0;slot<c.slot;slot++){
+  const m=cupStep(slot)<0?null:c.games[slot]?.find(m=>(m.a===0||m.b===0)&&m.x!==undefined);
+  if(m&&cupWinner(m)!==0)return{m,slot};
+ }
+ // the top part sends all its clubs on, so nobody is out after it
+ const g=c.groups.findIndex(g=>!g.top&&g.ids.includes(0)),rows=g<0?[]:cupTable(g);
+ if(!rows.length||rows.some(r=>r.p<rows.length-1)||cupThrough(g).has(0))return null;
+ return{g,place:rows.findIndex(r=>r.i===0)+1,slot:c.games.findLastIndex(l=>l?.some(m=>m.g===g))};
+}
+function cupFarewell(){
+ const c=G.cup,out=!c||c.told?null:cupExit();if(!out)return;
+ c.told=true;
+ // a career that has been out of it for weeks needs no letter now
+ if(today()-cupDate(out.slot)>10*DAY)return;
+ const mine=c.games.flat().filter(m=>m&&(m.a===0||m.b===0)&&m.x!==undefined),{m,slot}=out;
+ let title='Knocked out of the Czech Cup';
+ const text=[];
+ if(!m)text.push(`We finished ${out.place}. in open group ${c.groups[out.g].code} of the Czech Cup. Only the first ${cupIsOld()?'two':'four'} go to the 2nd round.`);
+ else{
+  const[x,y]=m.a===0?[m.x,m.y]:[m.y,m.x],o=G.clubs[m.a||m.b].name,how=otKind(m.ot),last=slot===cupFinal();
+  if(last)title='We lost the final of the Czech Cup';
+  text.push(last?`${o} beat us in the final in Prostějov ${y}:${x}.`:`${o} knocked us out of the Czech Cup. Round: ${cupRounds()[slot][0]}. Result: ${x}:${y}.`);
+  if(how)text.push(how==='OT'?'It was decided in overtime.':'It was decided on penalty shots.');
+  if(last)text.push('We finish second in the Czech Cup.');
+ }
+ text.push(`Our cup matches this season: ${mine.length}, won: ${mine.filter(m=>cupWinner(m)===0).length}.`,'The cup is over for us until next season.');
+ // one piece of text for each sentence, which is how they are translated
+ send('match','Český florbal',title,text.map(t=>`<span>${t}</span>`).join(' '),{tab:'Leagues',action:'Open leagues'});
+}
 const cupMark=(through,html,title='Through to the next round')=>through?`<span class="fate up" title="${title}">${html}</span>`:html;
 // ---- the cup page ----
 let cupShown=null;
@@ -249,12 +283,13 @@ function cupPage(){
  cupEnsure();
  const c=G.cup,now=Math.min(c.slot,cupFinal()),old=cupIsOld(),rounds=cupRounds().map((_,n)=>n).filter(n=>cupStep(n)>=0&&c.games[n]?.length),stage=cupShown===0||rounds.includes(cupShown)?cupShown:rounds.find(n=>n>=now)??rounds.at(-1)??0;
  const name=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
- const score=m=>m.x===undefined?'–':`<b>${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`;
+ // a result opens the statistics of its match, as in the fixtures
+ const score=(m,slot)=>{if(m.x===undefined)return'–';const label='Czech Cup · '+cupRounds()[slot][0],at=(G.clubs[m.a].games||[]).findIndex(g=>g.opp===m.b&&g.label===label&&g.x===m.x&&g.y===m.y);return scoreButton(m,{me:G.clubs[m.a].name,opp:G.clubs[m.b].name,home:true,game:at<0?'':m.a+'|'+at},true);};
  // a round appears here once it is known who meets whom in it
  const tabs=[[0,'Groups'],...cupRounds().map((r,i)=>[i,r[0]]).filter(([i])=>rounds.includes(i))];
  const mine=cupMine();
  const status=c.champion!==null?`Winner: <b>${G.clubs[c.champion].name}</b>`:mine?`Your next cup match: <b>${mine.label}</b> against ${G.clubs[mine.opp].name}, ${dayLong(mine.date)}`
-  :c.games.slice(0,c.slot).flat().some(m=>(m.a===0||m.b===0)&&cupWinner(m)!==0&&m.g===undefined)||c.groups.some((g,n)=>!g.top&&g.ids.includes(0)&&cupTable(n).every(r=>r.p===g.ids.length-1)&&!cupThrough(n).has(0))?'You are out of the cup.':'Waiting for the next draw.';
+  :cupExit()?'You are out of the cup.':'Waiting for the next draw.';
  let body;
  if(stage===0){
   const order=c.groups.map((_,n)=>n).sort((a,b)=>c.groups[b].ids.includes(0)-c.groups[a].ids.includes(0)||a-b);
@@ -269,7 +304,7 @@ function cupPage(){
   const sorted=games&&[...games].sort((a,b)=>(b.a===0||b.b===0)-(a.a===0||a.b===0));
   // only the round on show says who came through it
   const side=(m,i)=>cupMark(m.x!==undefined&&cupWinner(m)===i,name(i),stage===cupFinal()?'Cup winner':undefined);
-  body=`<small>${dayLong(cupDate(stage))}${stage===cupFinal()?' · Prostějov':''} · 3 × ${cupStep(stage)>=2?20:15} minutes</small>${sorted?`<table class="ties">${sorted.map(m=>`<tr class="${m.a===0||m.b===0?'me':''}">${codes(m)}<td class="left">${side(m,m.a)} <small>${divOf(G.clubs[m.a].div).name}</small></td><td>${score(m)}</td><td class="left">${side(m,m.b)} <small>${divOf(G.clubs[m.b].div).name}</small></td></tr>`).join('')}</table>`:''}`;
+  body=`<small>${dayLong(cupDate(stage))}${stage===cupFinal()?' · Prostějov':''} · 3 × ${cupStep(stage)>=2?20:15} minutes</small>${sorted?`<table class="ties">${sorted.map(m=>`<tr class="${m.a===0||m.b===0?'me':''}">${codes(m)}<td class="left">${side(m,m.a)} <small>${divOf(G.clubs[m.a].div).name}</small></td><td>${score(m,stage)}</td><td class="left">${side(m,m.b)} <small>${divOf(G.clubs[m.b].div).name}</small></td></tr>`).join('')}</table>`:''}`;
  }
  return`<div class="row"><button data-leagues="1">All competitions</button></div><div class="card scroll"><h2>Czech Cup ${seasonStartYear()}/${(seasonStartYear()+1)%100} <small>Pohár Českého florbalu</small></h2><p>${status}</p>
  <div class="row chips">${tabs.map(([i,t])=>`<button data-cupstage="${i}" class="${stage===i?'on':''}">${t}</button>`).join('')}</div>${stage?`<div class="row">${[['table','Table'],['bracket','Bracket']].map(([v,t])=>`<button data-cupview="${v}" class="${(G.cupView||'table')===v?'on':''}">${t}</button>`).join('')}</div>`:''}${body}</div>`;

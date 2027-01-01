@@ -19,7 +19,8 @@ function matchDay(div,date,home,away){
  return next;
 }
 // round r of a division for one club: day, time, who and where
-function roundSlot(i,r,d=divOf(G.clubs[i].div)){
+const roundSlot=(i,r,d=divOf(G.clubs[i].div))=>recall('s'+i+'|'+r+d.id,()=>slotOf(i,r,d));
+function slotOf(i,r,d){
  const g=fixtures(r,d.id).find(f=>f.includes(i));if(!g)return null;
  const[h,a]=g,home=G.clubs[h].name,away=G.clubs[a].name,round=leagueDates(d)[r],date=matchDay(d,round,home,away);
  return{date,time:d.tier>4?tournamentTime(r,round,home,away):kickoffTime(d,round,home,away),home:h===i,opp:h===i?a:h};
@@ -29,8 +30,8 @@ const matchTime=(date,home,opp)=>kickoffTime(myDiv(),date,G.clubs[home?0:opp].na
 // every game still to come in your play-off series; the later ones are played only if needed
 function seriesGames(){
  const s=G.po?mySeries():null;if(!s)return[];
- const played=playedOf(s),sure=isAgg(s)?2:played+need(s)-Math.max(s.wa,s.wb),start=playoffSlots(s),higher=s.a===0,opp=higher?s.b:s.a;
- return PATTERN[s.type].slice(played).map((h,k)=>{const date=playoffDate(start+played+k),home=!!h===higher;return{date,time:matchTime(date,home,opp),home,opp,name:s.name,sure:played+k<sure};});
+ const played=playedOf(s),sure=isAgg(s)?2:played+need(s)-Math.max(s.wa,s.wb),higher=s.a===0,opp=higher?s.b:s.a;
+ return PATTERN[s.type].slice(played).map((h,k)=>{const date=gameDate(s,played+k),home=!!h===higher;return{date,time:matchTime(date,home,opp),home,opp,name:s.name,sure:played+k<sure};});
 }
 // the same for the juniors, on their own play-off weekends
 function jrSeriesGames(){
@@ -84,23 +85,27 @@ function kickLines(){
  const n=nextGame(),league=!n.series&&!n.cup;
  const teams=[['A team',[k]],...league?RES.map(x=>[resName(x),bMatches(G.round,x)]):[],['Juniors',league?jrMatches(G.round):[]]];
  // each match with its day after the team's name
- return teams.map(([name,list])=>list.map(m=>`<small class="kick"><span>${name}</span> (<span>${dayShort(m.date)}</span>) - <span>${travelText(m.min)}</span></small>`).join('')).join('');
+ return teams.map(([name,list])=>list.filter((m,i)=>list.findIndex(o=>o.date===m.date&&o.min===m.min)===i).map(m=>`<small class="kick"><span>${name}</span> (<span>${dayShort(m.date)}</span>) - <span>${travelText(m.min)}</span></small>`).join('')).join('');
 }
 // your juniors' matches so far known: the groups of a later stage are not drawn yet
+// (in a regional league your matches follow that league's own calendar)
 function jrCalendar(){
  const list=[];if(!G.jr)return list;
+ if(G.jr.reg)return jrlOwnMatches();
  for(let n=0;n<jrRounds();n++){
   const[h,a]=jrPairsAt(n).find(m=>m.includes(0))||[];if(h===undefined)continue;
   list.push({n,...jrMatchOn(h,a,jrDate(n))});
  }
  return list;
 }
-function jrMatchOn(h,a,date){
- const home=h===0,opp=home?a:h;
- return{date,time:jrTime(date,home,opp),home,opp,...tripOf(0,opp,home)};
+// still to be played
+const jrOpen=m=>G.jr.reg?!(G.jr.log||[]).some(q=>!q.po&&q.round===m.n):m.n>=G.jr.round;
+function jrMatchOn(h,a,date,n){
+ const home=h===0,opp=home?a:h,reg=n===undefined?null:G.jr.reg,hall=home?0:reg&&jrlOwnHost(n)||opp;
+ return{date,time:reg?jrlClock(reg.k,n,reg.ids.indexOf(0)):jrTime(date,home,opp),home,opp,...(home||hall===opp?{}:{host:hall}),...tripOf(0,hall,home)};
 }
 // the junior matches of the same weekend as your round r
-function jrMatches(r){return!G.jr||G.po?[]:jrCalendar().filter(m=>m.n>=G.jr.round&&Math.abs(m.date-leagueDates()[r])<=2*DAY);}
+function jrMatches(r){return!G.jr||G.po?[]:jrCalendar().filter(m=>jrOpen(m)&&Math.abs(m.date-leagueDates()[r])<=2*DAY);}
 const overlap=(a,b)=>{if(a.date!==b.date)return false;const[c,d]=awaySpan(a.time,a.min),[e,f]=awaySpan(b.time,b.min);return c<f&&e<d;};
 // which of the older teams are busy while the juniors play match m
 function jrClash(m){

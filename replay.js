@@ -17,7 +17,9 @@ function showMoment(at,dt){
  let lo=0,hi=reel.length-1;
  while(hi-lo>1){const mid=lo+hi>>1;reel[mid].at<=at?lo=mid:hi=mid;}
  const a=reel[lo],b=reel[hi],k=b.at>a.at?clamp((at-a.at)/(b.at-a.at),0,1):0;
- const between=(m,n)=>{const out={...m};if(n&&Math.hypot(n.x-m.x,n.y-m.y)<60){out.x+=(n.x-m.x)*k;out.y+=(n.y-m.y)*k;}return out;};
+ const between=(m,n)=>{const out={...m};if(n&&hyp(n.x-m.x,n.y-m.y)<60){out.x+=(n.x-m.x)*k;out.y+=(n.y-m.y)*k;
+  // (the blade of his stick moves between the two as well)
+  if(m.sx!==undefined&&n.sx!==undefined){out.sx+=(n.sx-m.sx)*k;out.sy+=(n.sy-m.sy)*k;out.sh=(m.sh||0)+((n.sh||0)-(m.sh||0))*k;}}return out;};
  const now={players,ball,state,freeHit,speed};
  players=a.men.map((m,i)=>between(m,b.men[i].id===m.id?b.men[i]:null));
  ball=between(a.ball,b.ball);ball.h=(a.ball.h||0)*(1-k)+(b.ball.h||0)*k;ball.owner=players[a.owner]||null;

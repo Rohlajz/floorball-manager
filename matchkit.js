@@ -116,7 +116,8 @@ function setupKits(teams,home){
  const away=1-home;
  kitVersion++;kitColours();
  // the match waits for these, see matchLoading
- Promise.all([...teams.map(logoReady),document.fonts?.ready]).catch(()=>{}).then(()=>set.logos=true);
+ unpackKitFonts(true);
+ Promise.all([...teams.map(logoReady),Promise.race([KIT_FONTS_READY,new Promise(done=>setTimeout(done,4000))]).then(()=>document.fonts?.ready)]).catch(()=>{}).then(()=>set.logos=true);
  const load=(t,label)=>folderKit(teams[t],label).then(k=>k||drawnKit(teams[t],label));
  Promise.all([load(home,'Home'),load(away,'Away'),load(away,'Home'),load(0,'Goalie'),load(1,'Goalie')]).then(([ours,theirs,spare,...keepers])=>{
   if(matchKits!==set)return;

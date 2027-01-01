@@ -3,6 +3,9 @@
 // boards and lines up in its own half; the line from the floor then runs along it clapping hands
 const PARTY_TIME=17,HUDDLE=3.5,CLAPS=7,LINE_Y=150,RUN_Y=178,PLACE=24;
 let party=null;
+// The long side of the rink where the people sit: 1 for the one across from the benches, -1 for the benches' own.
+// With people on both it is the one across from the benches, where nobody is in the way.
+const crowdSide=()=>{const c=typeof arena!=='undefined'&&arena?.userData.crowd;return c&&c[0]>20&&c[1]<c[0]*.35?-1:1;};
 // who will stand where at the coming face-off: set the rink up for it, note it, and put all back
 function faceoffFive(){
  const keep={players,ball,shot,freeHit,penalties,kinds:[...kinds],since:[...since],party};
@@ -22,9 +25,10 @@ function startParty(t,name,final){
   line:star?[star,...active().filter(p=>p.t===t&&!p.gk&&p!==star)]:[],
   clock:0,end:PARTY_TIME,lap:null,type:'huddle',claps:CLAPS,
   // own half: to the left for your side, to the right for the other
-  side:t?1:-1,crew:[],
-  // towards the corner he scored in, on the side the cameras are
-  spot:{x:GX[1-t]+(t?35:-35),y:arena?.userData.flip?105:H-105}};
+  side:t?1:-1,crew:[],stand:crowdSide(),
+  // towards the corner he scored in, on the side where the stands are (on the benches' side deeper in the corner,
+  // away from the other team's bench)
+  spot:{x:GX[1-t]+(t?1:-1)*(crowdSide()>0?35:12),y:crowdSide()>0?H-105:100}};
  // everyone who is not on the floor, waiting at the bench
  const on=new Set(players.filter(p=>p.t===t&&!p.idle&&!p.out).map(p=>p.name));
  const rest=[...lineups[t].slice(0,16),reserves[t]].filter(q=>q&&!on.has(q.name));
@@ -47,8 +51,11 @@ function startParty(t,name,final){
  const way=t?-1:1;
  if(!final&&star&&Math.random()<.4){
   // round the boards, but only in the half he scored in; the claps wait until he is at the centre
+  // (along the stands: he starts from the other side and comes round to them; where the benches are in front
+  // of them he turns back to the middle before he reaches the other team's bench)
+  const near=party.stand>0;
   Object.assign(party,{type:'lap',claps:Infinity,
-   lap:[[W/2+way*445,H-150],[W/2+way*450,110],[W/2+way*370,48],[W/2+way*70,48]]});
+   lap:near?[[W/2+way*445,150],[W/2+way*450,H-110],[W/2+way*370,H-48],[W/2+way*70,H-48]]:[[W/2+way*445,H-150],[W/2+way*450,110],[W/2+way*392,50],[W/2+way*340,70]]});
  }
 }
 // to his place for the face-off, or to the bench if it is not his turn
@@ -62,7 +69,7 @@ function leave(p,x,dt,pace){
 const place=k=>W/2+party.side*(40+k*PLACE);
 // runs towards a place; true once he is there
 function jog(p,x,y,max,dt){
- const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);
+ const dx=x-p.x,dy=y-p.y,d=hyp(dx,dy);
  if(d<6){p.vx=p.vy=0;return true;}
  const v=Math.min(max,d*3+40),step=Math.min(d,v*dt);
  p.x+=dx/d*step;p.y+=dy/d*step;p.vx=dx/d*v;p.vy=dy/d*v;p.fx=dx/d;p.fy=dy/d;
@@ -81,7 +88,8 @@ function scorerRun(p,spot,dt){
  p.pose=null;p.cheer=0;
  const there=jog(p,spot.x,spot.y,105,dt);
  if(party.t<2.1)p.pose='fist';else{p.pose='cheer';p.cheer=bounce(p,8);}
- if(there)look(p,p.x,H);
+ // there he turns to the people
+ if(there)look(p,p.x,party.stand>0?H+600:-600);
 }
 // along the boards with his fist pumping, to the end of the half he is in
 function lapRun(dt){
@@ -112,7 +120,7 @@ function withFans(dt){
   }
  });
 }
-const look=(p,x,y)=>{const d=Math.hypot(x-p.x,y-p.y)||1;p.fx=(x-p.x)/d;p.fy=(y-p.y)/d;};
+const look=(p,x,y)=>{const d=hyp(x-p.x,y-p.y)||1;p.fx=(x-p.x)/d;p.fy=(y-p.y)/d;};
 function celebrate(dt){
  if(!party)return;
  party.clock+=dt;

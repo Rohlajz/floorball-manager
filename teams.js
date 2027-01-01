@@ -136,6 +136,8 @@ function youthCard(i){
  <div class="scroll"><table class="tc-squad"><tr><th class="left">Player</th><th>Pos</th><th>Age</th><th title="Overall rating">OVR</th><th title="Potential">Pot</th></tr>${list.map(row).join('')}</table></div>
  ${i&&c.div!=='REG'?`<div class="row tc-buttons"><button class="blue" data-youth="${i}">Youth page</button></div>`:''}</div></div>`;
 }
+// all of a club's matches on its card, or the last five
+let gamesAll=false;
 function teamCard(i){
  const c=G.clubs[i],t=TEAMS[c.name]||{town:c.town},mine=!i,d=divOf(c.div);
  const list=squadOrder(mine?G.squad:c.players);
@@ -145,9 +147,9 @@ function teamCard(i){
  // matches against this club so far (yours is the first score)
  const met=mine?[]:(G.results||[]).filter(r=>r.name===c.name),won=met.filter(r=>r.x>r.y).length;
  const link=m=>`<tr><td>${compTag(m.label)}</td><td title="${m.label}">${[/^(Czech )?Cup/.test(m.label)?cupShort(m.label):m.label,m.date?dayShort(m.date):''].filter(Boolean).join(' · ')}</td><td>${m.home?'H':'A'}</td><td class="left">${teamLink(m.opp)}</td>`;
- const last=pastGames(i).slice(-5),next=nextGames(i);
+ const past=pastGames(i),last=gamesAll?past:past.slice(-5),next=nextGames(i);
  const games=(title,rows,none)=>`<section><h3>${title}</h3>${rows.length?`<table>${rows.join('')}</table>`:`<small>${none}</small>`}</section>`;
- const fx=`<div class="tc-fx">${games('Last 5 matches',last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':`<b class="res ${m.x>m.y?'w':m.x<m.y?'l':'d'}">${m.x}:${m.y}${m.ot?' '+otKind(m.ot):''}</b>`}</td></tr>`),'No matches played yet.')}
+ const fx=`<div class="tc-fx">${games(`<span>${gamesAll?'Matches this season':'Last 5 matches'}</span>${past.length>5?` <button class="link" data-allgames="1">${gamesAll?'Last 5 only':'Whole season'}</button>`:''}`,last.map(m=>link(m)+`<td>${m.x===undefined?'<span title="Result not recorded">–</span>':fxScore(m,{me:c.name,opp:G.clubs[m.opp].name,home:m.home,game:m.at>=0?i+'|'+m.at:''})}</td></tr>`),'No matches played yet.')}
  ${games('Next 5 matches',next.map(m=>link(m)+'</tr>'),G.po&&!G.po.done?'Out of the play-offs.':'No matches left this season.')}</div>`;
  return`<div class="shade" data-close="1"><div class="player teamcard" role="dialog" aria-label="${c.name}">
  <div class="tc-head">${crest(c.name,54)}<div><h2>${c.name}</h2><small>${mine?'Your club · ':''}${t.town||'Town not known'} · ${d.name} · strength ${strength} (${whole}) · ${place}. place, ${c.pts} pts</small></div><button data-close="1" aria-label="Close">✕</button></div>

@@ -1,18 +1,19 @@
 // every line has its own plan; this is the Tactics page under Squad
 const TACTIC={
- formation:['Formation',{'2-1-2':'One center in the middle, two defenders back, two wings high. Balanced.',
-  '2-2-1':'Two defenders and two wings stay back behind one forward. Safer at the back.',
-  '1-2-2':'One player holds back while four push up. More attackers, more space behind.',
-  '1-3-1':'One player at the back, three across the middle and one up front.'}],
+ // (named as in floorball, from the front: those who go for the ball first, then the middle, then the back)
+ formation:['Formation',{'2-1-2':'Two wings up front, the center between the lines, two defenders back.',
+  '1-2-2':'The center alone up front, a wing behind him on each side, two defenders back.',
+  '2-2-1':'Two wings up front, the center and the right defender behind them, the left defender alone at the back.',
+  '1-3-1':'The center up front, both wings and the right defender across the middle, the left defender at the back.'}],
  mentality:['Mentality',{Defensive:'The line stands deeper, closer to its own goal.',Balanced:'The line keeps its normal height.',Attacking:'The line stands higher up the floor.'}],
- press:['Pressing',{Low:'Waits in its own half before going for the ball. Saves energy.',Normal:'The nearest player goes for the ball.',High:'Two players go for the ball. Wins it more often, but the line tires faster.'}],
+ press:['Pressing',{Low:'Waits in its own half before going for the ball. Saves energy.',Normal:'The front of the formation goes for the ball, the others hold their places.',High:'The front goes for the ball and the next players step up to the men it can be passed to. Wins it more often, but the line tires faster.'}],
  shoot:['Shooting',{Patient:'Shoots only from close range.',Normal:'Shoots from a sensible distance.','On sight':'Shoots early and from far out. More shots, harder ones to score.'}]};
 // strong side and weak side of every choice; the formations follow simulated matches between equal teams
 const SIDES={
- '2-1-2':['No clear hole, a fair share of chances at both ends','Nothing that stands out'],
- '2-2-1':['Players close to your own half','Scores the least and concedes the most'],
- '1-2-2':['Scores the most goals','Only one player is left at the back'],
- '1-3-1':['Concedes the fewest goals, packed middle','Few shots and goals'],
+ '2-1-2':['Two forwards hunt the ball together, and every part of the floor is covered','Nothing that stands out'],
+ '1-2-2':['Four players behind the ball: hard to play through','One forward alone seldom wins the ball up front'],
+ '2-2-1':['Four players near their goal in attack, and two forwards hunting the ball','Only one defender is left at the back'],
+ '1-3-1':['Three across the middle cut off passes: concedes the fewest goals','Scores the fewest goals, and only one defender is at the back'],
  Defensive:['More players near your own goal','Long way to the opponent\'s goal'],
  Balanced:['No extra risk','No extra push either'],
  Attacking:['Wins the ball and shoots closer to their goal','Space behind for counter-attacks'],
@@ -33,13 +34,16 @@ const planText=l=>Object.keys(TACTIC).map(k=>G.tactics[l][k]).join(' · ');
 // the plan being edited: your first team's, or that of the older team you are managing just now
 const planSheet=()=>sideNow?.manage?G.sideTactics[sideNow.kind]:G.tactics;
 const pickList=(l,k,kind)=>`<select data-line="${l}" data-k="${k}"${kind?` data-team="${kind}"`:''}>${Object.keys(TACTIC[k][1]).map(v=>`<option${(kind?sidePlans(kind):planSheet())[l][k]===v?' selected':''}>${v}</option>`).join('')}</select>`;
-// where the five stand with the ball at the middle, attacking to the right
+// Where the five stand, attacking to the right: in their own half as they wait for the other side to come, and (paler)
+// round the other goal once they have the ball there
 function planBoard(t){
- const dots=FORMATIONS[t.formation].map((s,i)=>{const x=GX[0]+s[0]+MENTALITY[t.mentality],y=GY+s[1];
-  return`<circle cx="${x}" cy="${y}" r="34"/><text x="${x}" y="${y+11}">${POS[i]}</text>`;}).join('');
+ const dot=(x,y,i,cls)=>`<circle${cls} cx="${x}" cy="${y}" r="34"/><text${cls} x="${x}" y="${y+11}">${POS[i]}</text>`;
+ const back=t.mentality==='Attacking'?-40:t.mentality==='Defensive'?40:0;
+ const dots=FORMATIONS[t.formation].map((s,i)=>dot(GX[0]+s[0]+MENTALITY[t.mentality]-60,GY+s[1],i,'')).join('')
+  +ATTACK_SHAPE[t.formation].map(([front,off,job],i)=>dot(GX[1]-front-(job==='point'?back:0),GY+off,i,' class="att"')).join('');
  return`<svg class="board" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t.formation}, ${t.mentality}"><rect class="rink" x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" rx="${RC}"/><path d="M${W/2} ${M}V${H-M}"/>${GX.map((x,i)=>`<rect class="goal" x="${i?x:x-GD}" y="${GY-GW}" width="${GD}" height="${2*GW}"/>`).join('')}${dots}</svg>`;
 }
-const tacticsScreen=(kind,sheet=kind?sidePlans(kind):G.tactics)=>`<small>Each line plays its own way while it is on the floor. The board shows where it stands, attacking to the right.</small><div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(sheet[l])}${Object.entries(TACTIC).map(([k,[label,how]])=>`<label class="plan"><span>${label}</span>${pickList(l,k,kind)}</label><small>${how[sheet[l][k]]}</small>${sidesText(k,sheet[l][k])}`).join('')}</div>`).join('')}</div>`;
+const tacticsScreen=(kind,sheet=kind?sidePlans(kind):G.tactics)=>`<small><span>Each line plays its own way while it is on the floor.</span> <span>The board shows where its players stand, attacking to the right: on the left without the ball, on the right in attack.</span></small><div class="facs">${[0,1,2].map(l=>`<div class="card"><h2>Line ${l+1}</h2>${planBoard(sheet[l])}${Object.entries(TACTIC).map(([k,[label,how]])=>`<label class="plan"><span>${label}</span>${pickList(l,k,kind)}</label><small>${how[sheet[l][k]]}</small>${sidesText(k,sheet[l][k])}`).join('')}</div>`).join('')}</div>`;
 function bindPlans(root,after){
  root.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{(s.dataset.team?sidePlans(s.dataset.team):planSheet())[+s.dataset.line][s.dataset.k]=s.value;save();after(s);});
 }
