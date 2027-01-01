@@ -1,6 +1,9 @@
 {
- "version": "2027-01-01.2251",
+ "version": "2027-01-01.2308",
  "notes": [
+  "Shootouts: circles beside the scoreboard show every penalty shot, green for a goal and red for a miss",
+  "Match statistics: the goal that won the match in overtime or in the shootout is marked, and after a shootout a Shootouts page lists who took the shots and who scored",
+  "Penalty shots are a little slower, so the player and the goalkeeper have more time to read each other",
   "Contracts: players can be sorted by overall rating too",
   "Potential: the longer a player is at your club, the narrower his range gets, and after two years only one number is left. A new signing starts with the range he had before he came",
   "Potential: a player nobody has scouted shows a much wider range, up to 38 points with no scout at the club and 28 with a five-star one. A scouted player keeps 10 to 22 points, by the scout who saw him",

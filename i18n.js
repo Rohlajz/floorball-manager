@@ -1920,6 +1920,12 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+{} win on penalty shots~{1} vítězí na nájezdy
+{} win in overtime~{1} vítězí v prodloužení
+Penalty shots: {}~Nájezd: {1}
+Shootouts~Nájezdy
+Winning goal~Vítězný gól
+No goal~Neproměněno
 Overall rating~Hodnocení
 overall rating~hodnocení
 The coaches know his potential better every month he is at the club. After two years at most they know it exactly.~Trenéři znají jeho potenciál s každým měsícem v klubu lépe. Nejpozději po dvou letech ho znají přesně.

@@ -1239,7 +1239,7 @@ function startShot(t,who,text){
  for(const q of players){stay(q);q.leaving=false;}
  Object.assign(keeper,{x:GX[d]+(d?-11:11),y:GY,vx:0,vy:0,hide:false,hold:0});
  ball={x:p.x,y:p.y,vx:0,vy:0,r:6,owner:p,last:p};
- shot={t,p,keeper,nerve,wait:1.6,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
+ shot={t,p,keeper,nerve,wait:2,from:75+Math.random()*110,side:(Math.random()-.5)*150,after:0,taken:false};
  state='shot';msg=text;note=1.8;cornerNext=null;
 }
 // your chosen five shoot in their order; a side without one sends its best hands
@@ -1289,13 +1289,13 @@ function endShot(scored){
  if(shootout){
   shootout.tries[t]++;if(scored)shootout.goals[t]++;shootout.turn=1-t;shootout.list.push({t,name:p.name,scored,way:shot.plan,side:shot.aimed});
   log(t,(scored?'Scores: ':'Misses: ')+p.name);
-  msg=`${scored?'Scored':'Missed'}${how?' · '+how:''} · ${shootout.goals[0]}–${shootout.goals[1]}`;
+  msg=`${scored?'Scored':'Missed'}${how?' · '+how:''} · ${homeOrder().map(t=>shootout.goals[t]).join('–')}`;
  }else{
   tally.ps[t][1]++;
   if(scored){tally.ps[t][0]++;ball.last=p;ball.prev=null;touched(p);shot=null;goal(t);msg='Penalty shot goal! '+p.name+(how?' · '+how:'');return;}
   log(1-t,'Penalty shot stopped');msg='No goal from the penalty shot'+(how?' · '+how:'');cornerNext=1-t;
  }
- shot=null;note=0;state='after';wait=1.4;
+ shot=null;note=0;state='after';wait=1.9;
 }
 function afterShot(){
  if(!shootout){
@@ -1621,7 +1621,7 @@ const SLIDE=85,LIMB=85,SET=2,HOLES=.77,CAUGHT=.45,OPEN_PLAY=.109;
 // passes. His body stops nearly everything, and he kneels with his arms and legs apart; to get them out
 // further, into the corners, takes time
 // at a penalty shot he is set and has nobody else to watch: so much further he reaches
-const DUEL={body:3,set:5.5,read:4};
+const DUEL={body:3,set:3.2,read:4};
 function saveChance(k,away,z,late){
  const ready=clamp(.35+late/.14,0,1),low=!!shot&&shot.down>0,body=(z>1.15||low&&z>.8?.6:1)*(7+k.gkp/48+(shot?DUEL.body:0)),set=(SET+k.gkp/35+(shot?Math.max(0,DUEL.set+(shot.refused?DUEL.read:0)+(k.gkp-70)/8):0))*(1-.3*Math.min(1,Math.abs(k.vy)/130)),out=Math.min(7+k.gkp/10.5,set+LIMB*Math.max(0,late));
  // (at a penalty shot, when he has gone down for a fake, there is room between his legs)

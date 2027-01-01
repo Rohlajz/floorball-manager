@@ -13,19 +13,32 @@ const eventKind=e=>Object.keys(KEPT_EVENTS).find(k=>e.text.startsWith(KEPT_EVENT
 // the match on the floor, packed small because it is saved with the career
 function keepMatch(){
  const upTo=n=>events.slice(0,n).filter(eventKind).length;
- return{n:[...names],s:[...score],h:atHome?1:0,m:msg,w:shootout?1:0,c:periodParts().length,
+ return{n:[...names],s:[...score],h:atHome?1:0,m:msg,w:shootout?1:0,c:periodParts().length,...(shootout?{p:shootout.list.map(x=>[x.t,x.name,x.scored?1:0])}:{}),
   e:events.filter(eventKind).map(e=>{const k=eventKind(e);return packEvent([e.t,k,e.text.slice(KEPT_EVENTS[k].length),e.sec,e.assist||0,e.man||0,e.og?1:0]);}),
   k:marks.map(m=>[upTo(m.events),...m.score,...packFigures(m.tally)]),f:packFigures(tally)};
 }
 function openMatch(r){
  const list=r.e.map(([t,k,n,sec,assist,man,og])=>({t,text:KEPT_EVENTS[k]+n,sec,...(assist?{assist}:{}),...(man?{man}:{}),...(og?{og:true}:{})})),helped=l=>l.filter(e=>e.assist);
- return{names:r.n,score:r.s,home:!!r.h,msg:r.m,shootout:!!r.w,over:true,parts:r.c,verdicts:r.v,events:list,assists:helped(list).map(e=>({t:e.t,name:e.assist})),tally:openFigures(r.f),
+ return{names:r.n,score:r.s,home:!!r.h,msg:r.m,shootout:r.p?{list:r.p.map(([t,name,s])=>({t,name,scored:!!s}))}:!!r.w,over:true,parts:r.c,verdicts:r.v,events:list,assists:helped(list).map(e=>({t:e.t,name:e.assist})),tally:openFigures(r.f),
   marks:r.k.map(([n,a,b,...f])=>({events:n,assists:helped(list.slice(0,n)).length,score:[a,b],tally:openFigures(f)}))};
 }
 // ---- a match that was only worked out ----
 const labelOf=p=>p.num?tagName(p):p.name;
 // somewhere between -1 and 1, mostly near the middle
 const bell=()=>(Math.random()+Math.random()+Math.random())/1.5-1;
+// the shots of a shootout that side "won" wins: each side its number of shots, then one each until it is decided
+function inventShootout(won,takers,shots){
+ for(let again=0;again<300;again++){
+  const list=[],tries=[0,0],goals=[0,0];let t=rnd(2);
+  while(list.length<40){
+   const scored=Math.random()<.31;list.push([t,labelOf(takers[t][tries[t]%takers[t].length]),scored?1:0]);tries[t]++;if(scored)goals[t]++;t=1-t;
+   const left=s=>Math.max(0,shots-tries[s]),w=goals[0]>goals[1]+left(1)?0:goals[1]>goals[0]+left(0)?1:-1;
+   if(w>=0&&(tries[0]===tries[1]||Math.min(...tries)<shots)){if(w===won)return list;break;}
+  }
+ }
+}
+// the five who go in a shootout that is only worked out
+const bestTakers=list=>list.filter(p=>p&&!p.gk).sort((a,b)=>penSkill(b)-penSkill(a)).slice(0,5);
 // seen: for both sides who scored, who set it up and who was sent off, as drawn in results.js
 function inventMatch({names,home,x,y,ot,seen,minutes=20,extra=5}){
  const part=minutes/20,len=minutes*60,end=3*len,how=otKind(ot),won=x>y?0:1,goals=[x,y],late=how==='OT'||how==='SO'&&extra>0;
@@ -57,19 +70,21 @@ function inventMatch({names,home,x,y,ot,seen,minutes=20,extra=5}){
   // a golden goal ends the match before the whistle
   if(p<3||how==='SO')marks.push([told,...count,...packFigures(sum)]);
  }
- return{n:names,s:[x,y],h:home?1:0,m:how?`${names[won]} win ${how==='SO'?'on penalty shots':'in overtime'}`:'Full time',w:how==='SO'?1:0,c:parts,
+ const p=how==='SO'&&seen.every(s=>s.takers?.length)?inventShootout(won,seen.map(s=>s.takers),seen[0].shots||(extra===10?5:3)):null;
+ return{...(p?{p}:{}),n:names,s:[x,y],h:home?1:0,m:how?`${names[won]} win ${how==='SO'?'on penalty shots':'in overtime'}`:'Full time',w:how==='SO'?1:0,c:parts,
   e:list.map(e=>packEvent([e.t,e.k,e.n,e.at,e.a||0,e.m||0])),k:marks,f:packFigures(sum)};
 }
 // your reserve team's match in a league that is only worked out; seen is for the home side, then the away side
 function tellReserve(kind,a,b,x,y,end,seen){
  const me=resIndex(kind),home=a===me,tier=tierOf(me);
+ if(otKind(end)==='SO')seen.forEach((s,k)=>s.takers=bestTakers(turnout(k?b:a)));
  return inventMatch({names:[me,home?b:a].map(i=>G.clubs[i].name),home,x:home?x:y,y:home?y:x,ot:end,seen:home?seen:[seen[1],seen[0]],minutes:leagueMinutes(tier),extra:OVERTIME[leagueRules(tier)].minutes});
 }
 // a match of your juniors, with the players both sides have that day
 function tellJuniors(kind,opp,home,{x,y,ot},extra=5){
  // (two of your own junior sides may meet: then both are named by their letter and play as you picked them)
  const other=yDerby(kind,opp);
- const seen=[matchLineup(kind),other?matchLineup(other):buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list)};});
+ const seen=[matchLineup(kind),other?matchLineup(other):buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list),takers:bestTakers(list)};});
  return inventMatch({names:[other?G.clubs[jIndex(kind)].name:G.clubs[0].name,G.clubs[opp].name],home,x,y,ot,seen,extra,minutes:jrMinutes(kind)});
 }
 // puts it with the result in the list of the reserve team, and of the other one when two of yours met
@@ -85,7 +100,9 @@ function briefMatch(seen,minutes,extra){
  return rnd(CODES).toString(36).padStart(3,'0')+(minutes<20?'q':'t')+extra.toString(36)+'.'+seen.map(side).join('.');
 }
 // written at the home club's entry of the game just logged
-const keepBrief=(a,seen,minutes,extra)=>{const g=G.clubs[a].games?.at(-1);if(g)g.k=briefMatch(seen,minutes,extra);};
+const keepBrief=(a,seen,minutes,extra)=>{const g=G.clubs[a].games?.at(-1);if(!g)return;g.k=briefMatch(seen,minutes,extra);
+ // after a shootout also how many shots each side had, and the men who took them
+ if(otKind(g.ot)==='SO')g.k+='.'+(extra===10||minutes<20&&/^Czech Cup/.test(g.label||'')?5:3)+[a,g.opp].map(i=>bestTakers(turnout(i)).map(codeOf).join('')).join('_');};
 // who scores and who is sent off in a match that does not count in the league's statistics
 const drawMatch=(i,goals)=>{const list=turnout(i);return{goals:drawGoals(list,goals),fouls:drawPenalties(list)};};
 function openBrief(k,a,b,x,y,ot){
@@ -93,7 +110,7 @@ function openBrief(k,a,b,x,y,ot){
  // a junior may have helped out; anyone may have moved to another club since, or be gone
  const all=j=>[...playersOf(j),...(G.clubs[j].youth||[])];
  const man=(c,i)=>{if(c==='---')return null;const id=parseInt(c,36),is=p=>p.id%CODES===id,main=mainOf(i);let p=all(i).find(is)||main>=0&&all(main).find(is);for(let j=0;!p&&j<G.clubs.length;j++)p=all(j).find(is);return p||{name:'Former player'};};
- const seen=[a,b].map((i,t)=>({goals:cut(rest[2*t],6).map(s=>[man(s.slice(0,3),i),man(s.slice(3),i)]),fouls:cut(rest[2*t+1],4).map(s=>[man(s.slice(0,3),i),+s[3]])}));
+ const seen=[a,b].map((i,t)=>({goals:cut(rest[2*t],6).map(s=>[man(s.slice(0,3),i),man(s.slice(3),i)]),fouls:cut(rest[2*t+1],4).map(s=>[man(s.slice(0,3),i),+s[3]]),...(rest[4]?{shots:+rest[4][0],takers:cut(rest[4].slice(1).split('_')[t]||'',3).map(c=>man(c,i))}:{})}));
  return seeded('match|'+k,()=>inventMatch({names:[a,b].map(i=>G.clubs[i].name),home:true,x,y,ot,seen,minutes:head[3]==='q'?15:20,extra:parseInt(head[4],36)}));
 }
 // the same game in the list of the other club

@@ -3,7 +3,8 @@
 // gone down? Each time he weighs a shot now against what he could still try. The goalkeeper decides how far he comes
 // out, waits or goes early, may throw himself at the ball, and both remember what was tried before.
 const{penaltyRun,penaltyOver}=(()=>{
- const LANE=26;
+ // how fast it all goes: a calmer run gives both of them time to look and to answer
+ const LANE=26,CALM=.8;
  const roll=(a,b)=>a+Math.random()*(b-a),mix2=(a,b,k)=>a*k+b*(1-k);
  // his hands, his shot, and what the goalkeeper has against them; a confident man has a little more of everything
  const hands=p=>mix2(p.ctl,p.int,.62)+shot.nerve*.15,hits=p=>mix2(p.sho,p.int,.76)+shot.nerve*.15,wall=k=>mix2(k.gkp,k.int,.6);
@@ -126,7 +127,7 @@ const{penaltyRun,penaltyOver}=(()=>{
   if(shot.down>0)shot.down-=dt;
   const front=(line-p.x)*dir,near=(line-ball.x)*dir,quick=mix2(p.ctl,p.phy,.6);
   // forward all the way, at a pace he can still do something with the ball
-  const head=(y,speed)=>{const dx=dir*90,dy=y-p.y,l=hyp(dx,dy)||1;steer(p,dx/l,dy/l,speed*PACE,dt);};
+  const head=(y,speed)=>{const dx=dir*90,dy=y-p.y,l=hyp(dx,dy)||1;steer(p,dx/l,dy/l,speed*PACE*CALM,dt);};
   const next=stage=>{shot.stage=stage;shot.age=0;shot.look=Math.min(shot.look,.1);if(!(shot.bitten>0))k.bite=null;if(stage==='sell')shot.refused=false;};
   const lean=(a,wide)=>{p.deke={lean:a,wide:!!wide,start:played};};
   if(shot.refused&&k.bite&&!(shot.bitten>0))k.bite.y=(ball.y-GY)*clamp((line-k.x)*dir/Math.max(near,20),0,1)*.6;
@@ -149,7 +150,7 @@ const{penaltyRun,penaltyOver}=(()=>{
    head(GY-side*LANE*clamp((330-front)/170,0,1)+Math.sin(c*2.1)*12,(front<150?104:126)+p.phy*.42);
    if(near<shot.from&&shot.plan!=='early'||near<92)next('sell');
   }else if(shot.stage==='sell'){
-   const stick=shot.plan==='windup'&&!shot.tries,long=stick?.33:.27;
+   const stick=shot.plan==='windup'&&!shot.tries,long=stick?.4:.34;
    if(stick&&!shot.wound){shot.wound=true;p.swing=.3;p.slap=true;}
    // the ball and the shoulders go one way
    lean(-side*(stick?.6:1));head(p.y-side*(stick?4:24),(stick?86:100)+p.phy*.3);

@@ -357,12 +357,18 @@ function shortNames(list){
  if(first[0]===first[1]){const w=words(list[1]);first[1]=(w[1]?w[0][0]+w[1].slice(0,2):w[0].slice(0,2)+w[0].slice(-1)).toUpperCase();}
  return first;
 }
+// the penalty shots of one side beside its score: green went in, red did not, the one being taken is ringed
+function shotDots(t){
+ const mine=shootout.list.filter(x=>x.t===t),now=!!shot&&shot.t===t,n=Math.max(ot.shots,mine.length+(now?1:0));
+ const dots=Array.from({length:n},(_,k)=>{const x=mine[k];return x?`<i class="${x.scored?'in':'out'}" title="${esc(x.name)}"></i>`:`<i class="${now&&k===mine.length?'now':''}"></i>`;});
+ return`<span class="shots" role="img" aria-label="${mine.filter(x=>x.scored).length}/${mine.length}">${dots.slice(-7).join('')}</span>`;
+}
 function hud(){
  const ended=state==='over',total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
  const big=partying()||state==='break'||state==='after'||ended;
  $('match').classList.toggle('finale',state==='party');
  // period on the left, time on the right
- let clock=ended?'<span>Full time</span>':shootout?`<span>PS</span><span>${shootout.goals.join('–')}</span>`:inTimeout()?`<span>T</span><span>${timeoutClock()}</span>`:`<span>${periodName()}</span><span>${gameClock()}</span>`;
+ let clock=ended?'<span>Full time</span>':shootout?`<span>PS</span><span>${homeOrder().map(t=>shootout.goals[t]).join('–')}</span>`:inTimeout()?`<span>T</span><span>${timeoutClock()}</span>`:`<span>${periodName()}</span><span>${gameClock()}</span>`;
  if(headStart[0]+headStart[1]&&!shootout){const[h,a]=homeOrder();clock+=`<span class="both" title="Both matches together">Σ ${score[h]+headStart[h]}:${score[a]+headStart[a]}</span>`;}
  if($('clock').dataset.html!==clock){$('clock').dataset.html=clock;$('clock').innerHTML=clock;}
  const banner=big||note>0||state==='timeout'?msg:'';
@@ -373,7 +379,7 @@ function hud(){
   const line=`${crest(names[t],24)}<span title="${esc(names[t])}">${abbr[t]}</span><b>${score[t]}</b>`;
   const el=$('row'+row);if(el.dataset.html!==line){el.dataset.html=line;el.innerHTML=line;el.style.setProperty('--c',`var(--t${t},${t?'#e5342b':'#ffc400'})`);}
   const side=(pulled[t]?'<span class="net">Empty net</span>':'')+penalties.filter(n=>n.t===t).map(n=>{return`<span title="${esc(n.name)}"><em>${esc(n.name.split(' ')[0])}${n.double?' 2+2':''}</em><b>${clockText(Math.ceil(n.left*CLOCK))}</b></span>`;}).join('');
-  if($('side'+row).innerHTML!==side)$('side'+row).innerHTML=side;
+  const html=shootout?shotDots(t):side,box=$('side'+row);if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}
  });
  const rows=[['Possession',poss,100-poss,'%'],['Shots',...tally.shots,''],['Saves',...tally.saves,''],['Fouls',...tally.fouls,''],['Penalty minutes',...tally.pim,'']];
  const html=rows.map(([n,a,b,u])=>`<div class="line"><b>${a}${u}</b><span>${n}</span><b>${b}${u}</b><em><u style="width:${a+b?a/(a+b)*100:50}%"></u></em></div>`).join('');
@@ -414,9 +420,26 @@ function statsOf(k){
  const from=marks[k-1],to=marks[k]||{tally,events:events.length,assists:assists.length,score};
  return{tally:minus(to.tally,from?.tally),events:events.slice(from?.events||0,to.events),assists:assists.slice(from?.assists||0,to.assists),score:minus(to.score,from?.score)};
 }
+// the shot that won a shootout: the one that took the winners past everything the other side scored
+function winningShot(list,score){
+ const w=score[0]>score[1]?0:1;let need=list.filter(x=>x.t!==w&&x.scored).length+1;
+ return list.find(x=>x.t===w&&x.scored&&--need===0);
+}
+// the page of the shootout: who went, round after round, and whether he scored
+function shootoutReport(tabs){
+ const{score,names,shootout:{list},home}=onBoard(),order=home?[0,1]:[1,0],won=winningShot(list,score),by=order.map(t=>list.filter(x=>x.t===t)),goals=by.map(l=>l.filter(x=>x.scored).length);
+ const cell=x=>x?`<td class="left ${x===won?'won':''}"><i class="dot ${x.scored?'in':'out'}"></i><span><b>${esc(x.name)}</b><small>${x.scored?'Goal':'No goal'}</small>${x===won?'<em class="winner">Winning goal</em>':''}</span></td>`:'<td></td>';
+ return`${tabs}<h2>Shootouts</h2><div class="final">${order.map((t,k)=>`<div>${crest(names[t],48)}<b>${esc(names[t])}</b></div>${k?'':`<strong>${goals[0]} – ${goals[1]}</strong>`}`).join('')}</div>
+ <table class="shootlist">${Array.from({length:Math.max(by[0].length,by[1].length)},(_,k)=>`<tr><th>${k+1}</th>${cell(by[0][k])}${cell(by[1][k])}</tr>`).join('')}</table>`;
+}
 // the statistics shown after each period and when the match is over
 function matchReport(k=null){
  const{score:whole,names,shootout,msg,over,home}=onBoard(),{tally,events,assists,score:part}=statsOf(k);
+ const shots=over&&shootout?.list?.length?shootout.list:null;
+ const tabs=over?`<div class="row parts">${[null,...periodParts(),...(shots?['so']:[])].map(p=>`<button data-part="${p===null?'all':p}" class="${p===k?'on':''}">${p===null?'Whole match':p==='so'?'Shootouts':partName(p)}</button>`).join('')}</div>`:'';
+ if(k==='so')return shootoutReport(tabs);
+ // the goal that decided it: in overtime the last one, in a shootout the winning shot
+ const third=onBoard().marks[2],golden=over&&!shootout&&third?onBoard().events.slice(third.events).filter(e=>e.text.startsWith('Goal: ')).pop():null,deciding=shots&&k===null?winningShot(shots,whole):null,WON='<em class="winner">Winning goal</em>';
  const total=tally.poss[0]+tally.poss[1],poss=total?Math.round(tally.poss[0]/total*100):50;
  const row=(label,a,b)=>`<tr><td>${a}</td><th>${label}</th><td>${b}</td></tr>`;
  // a save percentage counts the shots that reached the goalkeeper
@@ -428,9 +451,8 @@ function matchReport(k=null){
   return`<section><h3 class="teamhead">${crest(names[t],22)}<span>${esc(names[t])}</span></h3>${list.length?`<table><tr><th class="left">Player</th><th title="Goals">G</th><th title="Assists">A</th><th title="Penalty minutes">PIM</th></tr>${list.map(([n,x])=>`<tr><td class="left">${esc(n)}</td><td>${x.g}</td><td>${x.a}</td><td>${x.pim}</td></tr>`).join('')}</table>`:'<small>No points or penalties.</small>'}</section>`;};
  // the goals in order, with the time counted through the 60 minutes
  const[h,w]=home?[0,1]:[1,0],two=n=>String(n).padStart(2,'0');
- const goals=events.filter(e=>e.text.startsWith('Goal: ')).map(e=>`<li><time>${two(Math.floor(e.sec/60))}:${two(e.sec%60)}</time>${crest(names[e.t],20)}<span>${esc(e.text.slice(6))}${e.assist?` <small>(${esc(e.assist)})</small>`:''}${e.og?' <b class="man og" title="Own goal">OG</b>':''}${e.man?` <b class="man ${e.man.toLowerCase()}" title="${e.man==='PP'?'Power play':'Short-handed'}">${e.man}</b>`:''}</span></li>`).join('');
+ const goals=events.filter(e=>e.text.startsWith('Goal: ')).map(e=>`<li class="${e===golden?'won':''}"><time>${two(Math.floor(e.sec/60))}:${two(e.sec%60)}</time>${crest(names[e.t],20)}<span>${esc(e.text.slice(6))}${e.assist?` <small>(${esc(e.assist)})</small>`:''}${e.og?' <b class="man og" title="Own goal">OG</b>':''}${e.man?` <b class="man ${e.man.toLowerCase()}" title="${e.man==='PP'?'Power play':'Short-handed'}">${e.man}</b>`:''}${e===golden?WON:''}</span></li>`).join('')+(deciding?`<li class="won"><time>SO</time>${crest(names[deciding.t],20)}<span>${esc(deciding.name)}${WON}</span></li>`:'');
  const club=t=>`<div>${crest(names[t],48)}<b>${esc(names[t])}</b></div>`,values=(label,list,fix=v=>v)=>row(label,fix(list[h]),fix(list[w]));
- const tabs=over?`<div class="row parts">${[null,...periodParts()].map(p=>`<button data-part="${p===null?'all':p}" class="${p===k?'on':''}">${p===null?'Whole match':partName(p)}</button>`).join('')}</div>`:'';
  const title=over?`Match statistics <small>${esc(k===null?msg:partName(k))}</small>`:`End of ${partName(k).toLowerCase()} <small>score ${whole[h]} – ${whole[w]}</small>`;
  return`${tabs}<h2>${title}</h2><div class="final">${club(h)}<strong>${part[h]} – ${part[w]}</strong>${club(w)}</div>
  ${goals?`<ul class="scorers">${goals}</ul>`:'<p class="scorers"><small>No goals.</small></p>'}
@@ -792,7 +814,7 @@ $('statsbtn').onclick=e=>{$('report').classList.remove('closed');e.target.blur()
 // the cross or a click beside the window closes it
 $('report').onclick=e=>{
  const part=e.target.closest('[data-part]');
- if(part){const p=part.dataset.part;$('report').innerHTML=reportWindow((p==='all'?doctorNote():'')+matchReport(p==='all'?null:+p),'Match statistics');return;}
+ if(part){const p=part.dataset.part;$('report').innerHTML=reportWindow((p==='all'?doctorNote():'')+matchReport(p==='all'?null:p==='so'?p:+p),'Match statistics');return;}
  if(e.target===$('report')||e.target.closest('[data-shut]'))shutReport();
 };
 $('done').onclick=()=>{sideNow=null;$('report').innerHTML='';state='off';$('match').style.display='none';$('office').style.display='';tab='Home';render();};
