@@ -698,9 +698,12 @@ function swapAtFree(){
 // "taker" stands on the spot the free hit is given from
 function startFree(t,taker,spot){
  let x=spot?spot.x:taker.x,y=spot?spot.y:taker.y;
+ // never from behind a goal line: it is taken from the nearer corner mark instead
+ const back=x<GX[0]-1?0:x>GX[1]+1?1:-1;
+ if(back>=0){x=GX[back];y=y<GY?M+CORNER:H-M-CORNER;taker.x=x;taker.y=y;spot=null;}
  // a hit too close to the other goal is moved back, so that a wall fits in front of the goalkeeper
  const goalX=GX[1-t],out=hyp(x-goalX,y-GY);
- if((goalX-x)*(t?-1:1)>=20&&out<CLOSEST_HIT){x=goalX+(x-goalX)*CLOSEST_HIT/out;y=GY+(y-GY)*CLOSEST_HIT/out;taker.x=x;taker.y=y;}
+ if(out<CLOSEST_HIT){x=goalX+(x-goalX)*CLOSEST_HIT/out;y=GY+(y-GY)*CLOSEST_HIT/out;taker.x=x;taker.y=y;}
  const g=[0,1].find(g=>Math.abs(x-GX[g])<2&&Math.abs(Math.abs(y-GY)-(GY-M-CORNER))<2);
  let fx=t?-1:1,fy=0;
  // on a corner mark he faces the front of the goal
@@ -814,12 +817,12 @@ function holding(k,dt,dir){
    if(empty&&Math.random()<.75){longShot(k);return;}
    throwOut(k,choice&&choice.q);return;
   }
-  k.fx=dir;k.fy=0;
-  // he looks for a way out before playing it
+  // he looks for a way out before playing it, and until then stands as he did, with the ball on its spot
   if(!k.gk){const c=freeMate(k);if(c&&!c.safe&&k.hold<FREE_WAIT+2.2)return;}
   // a free hit has to be played: no holding on to it
   k.holdsOn=false;
   freeHit=null;k.hold=0;
+  if(k.corner===null||k.corner===undefined){k.fx=dir;k.fy=0;}
   const front=(GX[1-k.t]-k.x)*dir;
   // a free hit goes straight at an empty goal
   if(emptyNet(k.t)&&front>30&&laneGap(k,{x:GX[1-k.t],y:GY})>24&&Math.random()<.7){netShot(k);delete k.holdsOn;return;}
@@ -832,7 +835,7 @@ function holding(k,dt,dir){
 }
 // too close to the goalkeeper or a free hit: two minutes, or only a free hit
 function crowding(p,holder){
- const gk=holder.gk,what=gk?'the goalkeeper':'the free hit',t=holder.t,x=holder.x,y=holder.y,who=p.name,px=p.x,py=p.y;
+ const gk=holder.gk,what=gk?'the goalkeeper':'the free hit',t=holder.t,x=gk?holder.x:ball.x,y=gk?holder.y:ball.y,who=p.name,px=p.x,py=p.y;
  stoppage();dress();tally.fouls[p.t]++;note=1.6;
  if(p.i<5&&boxed(p.t)<2&&Math.random()<.6){
   penalties.push({t:p.t,slot:p.i,name:who,left:PENALTY,double:false,even:false});tally.pim[p.t]+=2;
@@ -1002,6 +1005,9 @@ function ai(p,dt){
    const foes=active().filter(q=>q.t!==p.t&&!q.gk).sort((x,y)=>dist(x,o)-dist(y,o));
    // opponents near: one comes within a metre, inside the 3 metres nobody may enter
    if(rank===0&&foes[0]&&dist(foes[0],o)<170){
+    // at a corner mark he stands up the boards from the ball, not behind the goal line
+    const c=o===freeHit?o.corner:null;
+    if(c===0||c===1){goTo(p,GX[c]+(c?-60:60),o.y<GY?M+CORNER-6:H-M-CORNER+6,sp,dt);return;}
     const away=Math.atan2(o.y-foes[0].y,o.x-foes[0].x);
     goTo(p,clamp(o.x+Math.cos(away)*30,M+20,W-M-20),clamp(o.y+Math.sin(away)*30,M+20,H-M-20),sp,dt);return;
    }

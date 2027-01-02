@@ -77,6 +77,16 @@ function lineupList(list){
 const fitBar=v=>`<span class="fit" role="img" aria-label="Fitness ${v}%" title="Fitness ${v}%"><u style="width:${v}%;background:hsl(${Math.round(clamp((v-30)/70,0,1)*120)},70%,45%)"></u></span>`;
 // the places of a line as its formation has them on the floor: the front on top, each row from left to right
 const lineRows=f=>formationRows(FORMATIONS[f]?f:'2-1-2',FORMATIONS).map(r=>r.map(k=>POS[k]));
+// One line is shown at a time, chosen with the buttons above it. All three are in the page, so that a player can be
+// carried from one to another: hold him over a button for a moment and that line opens
+// need(l): does a place in this line wait for a player who can play?
+const linePicker=need=>`<div class="row tabs linepick">${[0,1,2].map(l=>`<button data-planline="${l}" class="${l===planLine?'on':''}" aria-pressed="${l===planLine}"><span>Line ${l+1}</span>${need(l)?' <i class="lineneed" title="A place in this line needs a player">!</i>':''}</button>`).join('')}</div>`;
+const oneLine=(l,html)=>`<div class="oneline" data-oneline="${l}"${l===planLine?'':' hidden'}>${html}</div>`;
+function showLine(l){
+ planLine=l;
+ document.querySelectorAll('[data-oneline]').forEach(e=>{e.hidden=+e.dataset.oneline!==l;});
+ document.querySelectorAll('.lines [data-planline]').forEach(b=>{const on=+b.dataset.planline===l;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+}
 // your lineup laid out as on the floor, in the formation each line plays
 // team: {kind,list,ids,mine} for the youth team or the B team, nothing for your first team
 function lineCard(label,slot,team){
@@ -88,8 +98,9 @@ function lineCard(label,slot,team){
 function lineupEditor(){
  const row=(line,list)=>`<div class="five" style="--n:${list.length}">${list.map(pos=>lineCard(pos,slotAt(line,pos))).join('')}</div>`;
  capMain();
- let h='<div class="card lines">'+guestLine(starters(),'main');
- for(let l=0;l<LINES;l++)h+=`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${lineRows(G.tactics[l].formation).map(r=>row(l,r)).join('')}`;
+ const pool=teamPool('main'),need=l=>G.lineup.slice(l*5,l*5+5).some(id=>{const p=pool.find(p=>p.id===id);return!p||isOut(p);});
+ let h='<div class="card lines">'+guestLine(starters(),'main')+linePicker(need);
+ for(let l=0;l<LINES;l++)h+=oneLine(l,`<h3>Line ${l+1} <small>${planText(l)}</small></h3>${lineRows(G.tactics[l].formation).map(r=>row(l,r)).join('')}`);
  return h+`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1)}${lineCard('GK 2',GK1+1)}</div><div class="row rotate"><button data-rotate="1" class="${G.rotateGK?'on':''}" aria-pressed="${!!G.rotateGK}">Switch goalkeepers every round: ${G.rotateGK?'On':'Off'}</button></div></div>`;
 }
 // with switching on, the two goalkeepers trade places after every match
@@ -113,6 +124,10 @@ const takes=(el,p)=>!isOut(p)&&fits(p,+el.dataset.drop)&&(el.dataset.team?teamPo
 // While a player is held near the top or bottom of the screen (or of the match window) it scrolls,
 // faster the closer to the edge. On a phone the menu stays on top, so the upper zone starts under it.
 function edgeScroll(){
+ // held over the button of another line: it opens
+ const b=document.elementFromPoint(drag.x,drag.y)?.closest('.lines [data-planline]'),l=b&&document.querySelector('[data-oneline]')?+b.dataset.planline:-1;
+ if(l<0||l===planLine)drag.wait=0;
+ else if((drag.wait=(drag.wait||0)+1)>10){drag.wait=0;showLine(l);}
  const box=drag.box,view=box?box.getBoundingClientRect():null,bar=document.querySelector('#office aside');
  let top=view?view.top:0;const bottom=view?view.bottom:(window.visualViewport?.height||innerHeight);
  if(!view&&bar){const r=bar.getBoundingClientRect();if(r.width>innerWidth*.9)top=Math.max(0,r.bottom);}

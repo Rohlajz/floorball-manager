@@ -459,7 +459,7 @@ GS~ZS
 Christmas and New Year break~Vánoční a novoroční přestávka
 One week break, play-off from {}~Týden volna, play-off od {1}
 L league, C cup~L liga, C pohár
-Round · date~Kolo · datum
+Date~Datum
 Opponent~Soupeř
 Result~Výsledek
 Crowd~Diváci
@@ -1931,6 +1931,7 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+A place in this line needs a player~V této pětce je potřeba doplnit hráče
 Send to U19 A?~Poslat do U19 A?
 Send to U19 A:~Poslat do U19 A:
 Send to U19 B?~Poslat do U19 B?

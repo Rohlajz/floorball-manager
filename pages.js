@@ -118,6 +118,12 @@ let fxTeam='main';
 const fxScore=(r,m)=>scoreButton(r,m);
 // your teams that play somewhere, for the buttons over the fixtures and over the league table
 const homeTeams=()=>[['main','Main team'],...RES.map(k=>[k,resName(k)]),['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0);
+// A fixture takes one row as high as a row of the league table: a long name goes over two lines, and the time and "home"
+// or "away" stand under the date. On the home page there are as many of them as teams in the table beside it
+let fxRows=12;
+const fxOpp=i=>`<td class="left"><button class="name fxopp" data-team="${i}" title="${esc2(G.clubs[i].name)}">${crest(G.clubs[i].name)}<span>${G.clubs[i].name}</span></button></td>`;
+const fxTime=(home,time,day='')=>`<small class="fxtime">${day||time?`<span>${[day,time].filter(Boolean).join(' ')}</span> `:''}<span>${home?'home':'away'}</span></small>`;
+const fxFrom=(at,len)=>Math.max(0,Math.min((at<0?len:at)-Math.ceil(fxRows/2),len-fxRows));
 function fixtureList(all){
  if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
  const tabs=`<div class="row fxtabs">${homeTeams().map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
@@ -169,6 +175,7 @@ function leagueCard(){
  let n=0,basket=0;for(const l of shown.list)if(l.basket)basket=l.basket;else{l.n=++n;l.in=basket;}
  const own=shown.list.find(l=>l.me)?.in||0;
  const rows=shown.list.filter(l=>!own||(l.basket||l.in)===own).map(l=>l.basket?`<tr class="pause"><td colspan="5"><span>Basket</span> ${l.basket}</td></tr>`:`<tr class="${l.me?'me':''} ${l.zone||''}"><td><div class="lgname"><span>${l.n}.</span>${l.link}</div></td><td>${l.r.p}</td><td>${l.r.gf}:${l.r.ga}</td>${tour?`<td>${l.tour}</td>`:''}<td><b>${l.r.pts}</b></td></tr>`).join('');
+ fxRows=Math.max(5,shown.list.filter(l=>!own||(l.basket||l.in)===own).length);
  return`<section class="card scroll">${cardHead(`<button class="headlink" data-tab="Leagues" data-full="1" ${shown.open} title="Open the full table">${shown.name} ›</button>`)}
   ${teams.length>1?`<div class="row fxtabs">${teams.map(([k,t,s])=>`<button data-lgteam="${k}" class="${lgTeam===k?'on':''}" aria-pressed="${lgTeam===k}"><span>${t}</span>${s.place?` <small title="${s.place}. place">${s.place}.</small>`:''}</button>`).join('')}</div>`:''}<table class="homelg">${head}${rows}</table></section>`;
 }
@@ -203,17 +210,21 @@ function sideMatches(kind){
 const sideName=kind=>RES.includes(kind)?G.clubs[resIndex(kind)].name:G.clubs[0].name;
 function sideFixtures(kind,all){
  const list=sideMatches(kind);
- const at=list.findIndex(m=>!m.played),from=Math.max(0,Math.min((at<0?list.length:at)-6,list.length-12));
- const rows=(all?list:list.slice(from,from+12)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${m.time?` <small>${m.time}</small>`:''}${m.sure===false?' <small>if needed</small>':''}</td><td class="left">${teamLink(m.opp)} <small>${m.home?'home':'away'}</small></td><td>${m.done?fxScore(m.done,{me:sideName(kind),opp:G.clubs[m.opp].name,home:m.home}):m.played?'–':''}</td></tr>`);
- const comp=isYSide(kind)?jrlName(ySide(kind).k):kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:G.jr.reg?jrlName(G.jr.reg.k):jrDrawn()?JR_GROUPS[jrGroupOf(0)]?.name||'':'Qualification for the CE liga';
- return`<p><small>${comp}</small></p><table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
+ const at=list.findIndex(m=>!m.played),from=fxFrom(at,list.length);
+ const rows=(all?list:list.slice(from,from+fxRows)).map(m=>`<tr class="${m.po?'po':''}"><td>${compTag(m.po?'Play-off':m.label)}</td><td>${m.po?'<span>Play-off</span>':m.label} · ${dayShort(m.date)}${fxTime(m.home,m.time)}</td>${fxOpp(m.opp)}<td>${m.done?fxScore(m.done,{me:sideName(kind),opp:G.clubs[m.opp].name,home:m.home}):m.played?'–':m.sure===false?'<small>if needed</small>':''}</td></tr>`);
+ return`<table class="fx"><tr><th title="L league, C cup"></th><th class="left">Date</th><th class="left">Opponent</th><th>Result</th></tr>${rows.join('')}</table>`;
+}
+// the league a team plays in, beside the title of its fixtures
+function sideLeague(kind){
+ if(kind==='main')return'';
+ return isYSide(kind)?jrlName(ySide(kind).k):kind!=='youth'?divOf(G.clubs[resIndex(kind)].div).name:G.jr.reg?jrlName(G.jr.reg.k):jrDrawn()?JR_GROUPS[jrGroupOf(0)]?.name||'':'Qualification for the CE liga';
 }
 function mainFixtures(all){
  const played=new Map(G.results.filter(r=>r.round!==null).map(r=>[r.round,r]));
  const dates=leagueDates();
  // every row names its round beside the date
  const row=(label,date,i,home,result,cls='',att,time='')=>{const cup=/^(Czech )?Cup/.test(label),league=cup||/^R\d/.test(label),when=date?dayShort(date):'',short=cup?cupShort(label):label;
-  return`<tr class="${cls}${league?'':' po'}"><td>${compTag(label)}</td><td title="${label}">${league?`${short} · ${when}`:`${label} ${when}`}${time?` <small>${time}</small>`:''}</td><td class="left">${teamLink(i)} <small>${home?'home':'away'}</small></td><td>${result}</td><td>${home?att??'':''}</td></tr>`;};
+  return`<tr class="${cls}${league?'':' po'}"><td>${compTag(label)}</td><td title="${label}">${league?`${short} · ${when}${fxTime(home,time)}`:`<span class="fxpo">${label}</span>${fxTime(home,time,when)}`}</td>${fxOpp(i)}<td>${result}</td><td>${home?att??'':''}</td></tr>`;};
  const pause=text=>`<tr class="pause"><td colspan="5">${text}</td></tr>`;
  const score=r=>fxScore(r,{me:G.clubs[0].name,opp:r.name,home:r.home});
  const rows=[],add=(t,html,done)=>rows.push({t,html,done});
@@ -228,22 +239,23 @@ function mainFixtures(all){
  // (the lowest leagues end with their last round)
  if(all&&(myDiv().tier<5||inFive(myDiv())))add(playoffDate(0)-DAY,pause(`One week break, play-off from ${dayShort(playoffDate(0))}`),true);
  for(const r of G.results.filter(r=>r.round===null))add(r.date,row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–',matchTime(r.date,r.home,r.opp)),true);
- for(const f of G.summer?.list||[])if((f.s==='yes'||f.s==='done')&&f.date>=seasonStart()&&f.date<=seasonEndDay()&&f.k==='main')add(f.date,`<tr class="po"><td><i class="comp fr" title="Friendly match">F</i></td><td>Friendly · ${dayShort(f.date)} <small>${f.time}</small></td><td class="left">${teamLink(f.opp)} <small>${f.home?'home':'away'}</small></td><td>${f.s==='done'?fxScore(f,{me:G.clubs[0].name,opp:G.clubs[f.opp].name,home:f.home}):''}</td><td>${f.home?f.att??'':''}</td></tr>`,f.s==='done');
+ for(const f of G.summer?.list||[])if((f.s==='yes'||f.s==='done')&&f.date>=seasonStart()&&f.date<=seasonEndDay()&&f.k==='main')add(f.date,`<tr class="po"><td><i class="comp fr" title="Friendly match">F</i></td><td><span class="fxpo">Friendly</span>${fxTime(f.home,f.time,dayShort(f.date))}</td>${fxOpp(f.opp)}<td>${f.s==='done'?fxScore(f,{me:G.clubs[0].name,opp:G.clubs[f.opp].name,home:f.home}):''}</td><td>${f.home?f.att??'':''}</td></tr>`,f.s==='done');
  const next=G.round>=roundsTotal()?leagueNext():null,c=cupMine();
  if(next)seriesGames().forEach((m,k)=>add(m.date,row(m.name,m.date,m.opp,m.home,m.sure?'':'<small>if needed</small>',k?'':'me','',m.time),false));
  if(c)add(c.date,row('Cup · '+c.label,c.date,c.opp,c.home,'',nextGame().cup?'me':'','',c.time||matchTime(c.date,c.home,c.opp)),false);
  rows.sort((a,b)=>a.t-b.t);
- // twelve matches by default: the last six played and the six that follow
- const at=rows.findIndex(r=>!r.done),from=Math.max(0,Math.min((at<0?rows.length:at)-6,rows.length-12)),shown=(all?rows:rows.slice(from,from+12)).map(r=>r.html);
- return`<table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
+ // by default half of them played and half to come
+ const at=rows.findIndex(r=>!r.done),from=fxFrom(at,rows.length),shown=(all?rows:rows.slice(from,from+fxRows)).map(r=>r.html);
+ return`<table class="fx"><tr><th title="L league, C cup"></th><th class="left">Date</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
+ const league=leagueCard(),list=fixtureList(),plays=sideLeague(fxTeam);
  return`${careerButtons()}${sideCard()}${heroCard()}${goalCard()}
  <div class="dash">
   <section class="card">${cardHead('Messages','Messages','Open inbox')}<div class="msgfill"><div>${G.messages.slice(0,12).map(msgRow).join('')}</div></div></section>
   <section class="card">${cardHead('Media')}${freshNews().slice(0,4).map(newsArticle).join('')||'<small>No news in the last seven days.</small>'}</section>
-  ${leagueCard()}
-  <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-haspopup="dialog" title="Show the whole season">Fixtures ›</button>`)}${fixtureList()}</section>
+  ${league}
+  <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-haspopup="dialog" title="Show the whole season">Fixtures ›</button>${plays?` <small>${plays}</small>`:''}`)}${list}</section>
  </div>`;
 }
 // The names of your players in a coach's letter open their cards. The page is translated sentence by sentence once it has
@@ -294,7 +306,7 @@ function messagesPage(){
 const OTHER_COUNTRIES=['Slovakia','Sweden','Finland','Switzerland','International'];
 // the whole season in a bubble over the home page
 function seasonFixtures(){
- return`<div class="shade" data-close="1"><div class="bubble season" role="dialog" aria-label="Season fixtures"><div class="bhead"><h2>Fixtures · season ${seasonName()}</h2><button data-close="1" aria-label="Close">✕</button></div>${fixtureList(true)}</div></div>`;
+ return`<div class="shade" data-close="1"><div class="bubble season" role="dialog" aria-label="Season fixtures"><div class="bhead"><h2>Fixtures · season ${seasonName()}</h2><button data-close="1" aria-label="Close">✕</button></div>${fxTeam==='main'?'':`<p><small>${sideLeague(fxTeam)}</small></p>`}${fixtureList(true)}</div></div>`;
 }
 // the country's leagues are split like the federation's: the nationwide ones, then each pair of regions
 // (the number is that of the region's regional and junior groups)

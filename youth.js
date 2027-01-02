@@ -140,7 +140,7 @@ function tooOldNote(){
 }
 function youthScreen(){
  if(RES.includes(youthView)&&resIndex(youthView)<0)youthView='youth';
- const tabs=youthClub===0?squadBar():'';
+ const tabs='';
  if(RES.includes(youthView))return tabs+reserveCards(youthView);
  // your club's junior squads, divided like the men's first, B and C teams
  yEnsure();
@@ -517,10 +517,10 @@ function teamPage(kind,action){
  const list=teamPool(kind),own=teamList(kind);teamLineup(kind);
  const t=G.teamLines[kind],team={kind,list,ids:t.ids,mine:teamCoach(kind)?t.mine:null,away:awayFor(kind)};
  const row=(line,pos)=>`<div class="five" style="--n:${pos.length}">${pos.map(p=>lineCard(p,slotAt(line,p),team)).join('')}</div>`;
- let cards='<div class="card lines">'+guestLine(t.ids.map(id=>list.find(p=>p.id===id)),kind);
+ let cards='<div class="card lines">'+guestLine(t.ids.map(id=>list.find(p=>p.id===id)),kind)+linePicker(l=>t.ids.slice(l*5,l*5+5).some(id=>{const p=list.find(p=>p.id===id);return!p||isOut(p)||team.away(p);}));
  // (each line in the formation it plays, as far as this team has a plan of its own)
  const plans=typeof sidePlans==='function'?sidePlans(kind):null;
- for(let l=0;l<LINES;l++)cards+=`<h3>Line ${l+1}${plans?` <small>${plans[l].formation}</small>`:''}</h3>${lineRows(plans?plans[l].formation:'2-1-2').map(r=>row(l,r)).join('')}`;
+ for(let l=0;l<LINES;l++)cards+=oneLine(l,`<h3>Line ${l+1}${plans?` <small>${plans[l].formation}</small>`:''}</h3>${lineRows(plans?plans[l].formation:'2-1-2').map(r=>row(l,r)).join('')}`);
  cards+=`<h3>Goalkeepers</h3><div class="five" style="--n:2">${lineCard('GK',GK1,team)}${lineCard('GK 2',GK1+1,team)}</div></div>`;
  placeIds=t.ids;
  const rows=sorted(list).map(p=>`<tr class="${t.ids.includes(p.id)?'me':''}${isOut(p)||team.away(p)?' hurt':''}"${team.away(p)?' title="Away at a more important match at the same time"':''} data-drag="${p.id}"><td><span class="grip" data-drag="${p.id}" title="Drag into the lineup">⠿</span><button class="name" data-card="${p.id}" data-drag="${p.id}">${face(p,28)}${tagName(p)}</button> <small>${p.gk?'':p.hand}</small></td><td class="pos">${p.pos}</td><td class="place">${placeName(p)}</td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td>${fitBar(p.fit??100)}</td><td>${playedFor(p)||'–'}</td><td>${own.includes(p)?action(p):`<small>${(t=>t==='first'?'Main team':RES.includes(t)?resName(t):juniorSides().length<2?'Youth team':juniorName(t))(teamOf(p))}</small>`}</td></tr>`).join('');

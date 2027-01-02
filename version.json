@@ -1,9 +1,11 @@
 {
- "version": "2027-01-02.0233",
+ "version": "2027-01-02.0248",
  "notes": [
+  "Free hits are never taken behind a goal line: the ball goes to the nearer corner mark and stays on its spot until it is played",
+  "Home page: the fixtures are as long as the league table beside them",
   "Fixed: a match could freeze when a replay was shown soon after a timeout",
   "A player on loan can join any of your teams: main, B, C or the juniors. He can also be moved between them later",
-  "Squads: the buttons of all your teams are back in a row at the top",
+  "Squads: the lineup shows one line at a time, with buttons for Line 1, Line 2 and Line 3",
   "Goalkeepers have three stats of their own instead of Goalkeeping: Reactions, Shot stopping and Movement. Ratings stay the same, also in careers already started",
   "Home page: the expected crowd is no longer shown",
   "The interest of staff works like that of players: the league of their club and yours decides, and the reasons are shown",

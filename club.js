@@ -599,7 +599,7 @@ function drawPage(){
  const mark=document.querySelector?.('.brand .logo');if(mark){mark.classList.add('own');mark.innerHTML=crest(G.clubs[0].name,36);}
  $('head').innerHTML=`<h1><span>${PAGE_NAMES[tab]||tab}</span>${squadTitle()}</h1><div class="meta"><span>Season ${seasonName()}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(today())}</span>`:''}<span class="money">${eur(G.money)}</span>${tab==='Home'?'<button id="gearbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙️</button>':''}</div>`;
  $('tabs').innerHTML=navButtons();
- if(tab==='Squad')h+=squadBar()+`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(tab==='Squad')h+=`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='tactics')h+=tacticsScreen();
  if(tab==='Squad numbers')h+=numbersScreen();
  if(tab==='Squad'&&squadTab==='lineup')h+=`<div class="row">${[['lines','Lines'],['special','Special lineups']].map(([v,t])=>`<button data-linev="${v}" class="${lineView===v?'on':''}">${t}</button>`).join('')}</div>`;
@@ -741,6 +741,7 @@ $('office').onclick=e=>{
  else if(d.trainteam)trainTeam=d.trainteam;
  else if(d.trainsort)sortTraining(d.trainsort);
   else if(d.linev)lineView=d.linev;
+  else if(d.planline!==undefined)planLine=+d.planline;
  else if(d.spauto)autoSpecial();
  else if(d.spsit)spKind=d.spsit;
  else if(d.spunit)spUnit=+d.spunit;

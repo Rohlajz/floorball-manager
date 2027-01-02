@@ -1,7 +1,7 @@
 // ---- the Squads page: one door to every team of the club ----
 // Opening it first asks which teams you want to see: the men, the women, the juniors or the youth. A second window then shows
-// those teams; the one you choose opens as before, and its name stands beside the title of the page. All your teams
-// also stand in a row at the top of each of these pages, to go from one to another without the window.
+// those teams; the one you choose opens as before, and its name stands beside the title of the page. To go to
+// another team, open the window again.
 // (squadPick: false, 'ask' while only the question is open, or the group whose teams are listed)
 let squadPick=false;
 // (the game has no women's teams and no under-17 teams yet: those two cannot be chosen)
@@ -24,10 +24,6 @@ function openSquad(k){
 }
 // which of your teams is open, for the title of the page
 const squadTitle=()=>{const k=tab==='Squad'||tab==='Youth'?squadOpen():'';return k?` <small><span>${k==='comp'?'Youth competition':squadWord(k)}</span></small>`:'';};
-function squadBar(){
- const on=squadOpen();
- return`<div class="row sub squadbar">${ownSquads().map(k=>`<button data-opensquad="${k}" class="${on===k?'on':''}" ${on===k?'aria-current="page"':''}>${squadWord(k)}</button>`).join('')}<button data-opensquad="comp" class="${on==='comp'?'on':''}">Youth competition</button></div>`;
-}
 function squadPicker(){
  const here=squadOpen();
  const door=k=>{
