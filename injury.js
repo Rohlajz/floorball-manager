@@ -59,9 +59,9 @@ function hurtTake(){
  return list;
 }
 // the doctor's word once he has examined them
-function hurtAfter(list){
+function hurtAfter(list,alone){
  verdicts=[];
- roundHurt(opp);
+ if(!alone)roundHurt(opp);
  for(const h of list){
   const i=h.t?opp:0,p=(h.t?G.clubs[opp].players||[]:teamPool('main')).find(p=>p.id===h.id&&tagName(p)===h.name);
   if(!p||p.out)continue;

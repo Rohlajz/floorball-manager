@@ -7,18 +7,18 @@ const KEPT=['poss','shots','on','blocked','saves','fouls','pim','pp'],KEPT_EVENT
 // one decimal is enough for the seconds of possession, the rest are whole numbers
 const packFigures=t=>KEPT.flatMap(k=>t[k].map(v=>Math.round(v*10)/10));
 const openFigures=a=>Object.fromEntries(KEPT.map((k,i)=>[k,[a[2*i],a[2*i+1]]]));
-// an event is [side, kind, player, second, assist, PP or SH, own goal]; what is missing at the end is left out
+// an event is [side, kind, player, second, assist, PP or SH, own goal, into an empty net]; what is missing at the end is left out
 const packEvent=e=>{while(e.length>4&&!e.at(-1))e.pop();return e;};
 const eventKind=e=>Object.keys(KEPT_EVENTS).find(k=>e.text.startsWith(KEPT_EVENTS[k]));
 // the match on the floor, packed small because it is saved with the career
 function keepMatch(){
  const upTo=n=>events.slice(0,n).filter(eventKind).length;
  return{n:[...names],s:[...score],h:atHome?1:0,m:msg,w:shootout?1:0,c:periodParts().length,...(shootout?{p:shootout.list.map(x=>[x.t,x.name,x.scored?1:0])}:{}),
-  e:events.filter(eventKind).map(e=>{const k=eventKind(e);return packEvent([e.t,k,e.text.slice(KEPT_EVENTS[k].length),e.sec,e.assist||0,e.man||0,e.og?1:0]);}),
+  e:events.filter(eventKind).map(e=>{const k=eventKind(e);return packEvent([e.t,k,e.text.slice(KEPT_EVENTS[k].length),e.sec,e.assist||0,e.man||0,e.og?1:0,e.en?1:0]);}),
   k:marks.map(m=>[upTo(m.events),...m.score,...packFigures(m.tally)]),f:packFigures(tally)};
 }
 function openMatch(r){
- const list=r.e.map(([t,k,n,sec,assist,man,og])=>({t,text:KEPT_EVENTS[k]+n,sec,...(assist?{assist}:{}),...(man?{man}:{}),...(og?{og:true}:{})})),helped=l=>l.filter(e=>e.assist);
+ const list=r.e.map(([t,k,n,sec,assist,man,og,en])=>({t,text:KEPT_EVENTS[k]+n,sec,...(assist?{assist}:{}),...(man?{man}:{}),...(og?{og:true}:{}),...(en?{en:true}:{})})),helped=l=>l.filter(e=>e.assist);
  return{names:r.n,score:r.s,home:!!r.h,msg:r.m,shootout:r.p?{list:r.p.map(([t,name,s])=>({t,name,scored:!!s}))}:!!r.w,over:true,parts:r.c,verdicts:r.v,events:list,assists:helped(list).map(e=>({t:e.t,name:e.assist})),tally:openFigures(r.f),
   marks:r.k.map(([n,a,b,...f])=>({events:n,assists:helped(list.slice(0,n)).length,score:[a,b],tally:openFigures(f)}))};
 }
@@ -52,6 +52,14 @@ function inventMatch({names,home,x,y,ot,seen,minutes=20,extra=5}){
   list.push({t,k:'G',n:p?labelOf(p):names[t],at:last?end+8+rnd(Math.max(60,extra*60-20)):box?Math.min(end-3,box.at+8+rnd(100)):15+rnd(end-20),a:helper?labelOf(helper):0,m:box?'PP':0});
  }});
  list.sort((a,b)=>a.at-b.at);
+ // in the last two minutes a side one or two goals behind plays without its goalkeeper, as on the floor. (Nothing is
+ // drawn for it: the rest of a match told again from its seed must stay as it was)
+ const stand=[0,0];
+ for(const e of list)if(e.k==='G'){
+  const lead=stand[e.t]-stand[1-e.t];stand[e.t]++;
+  if(e.at<end-120||e.at>=end||!lead||Math.abs(lead)>2)continue;
+  if(lead>0)e.en=1;else if(!e.m)e.m='PP';
+ }
  const parts=late?4:3,partOf=e=>e.at>=end?3:Math.floor(e.at/len),spread=n=>{const l=Array(parts).fill(0);for(let i=0;i<n;i++)l[rnd(3)]++;return l;};
  const perPart=mean=>{const l=spread(poisson(mean*part));if(late)l[3]=poisson(mean/12);return l;};
  // the side that wins has a little more of the ball and keeps the other goalkeeper busier
@@ -72,7 +80,7 @@ function inventMatch({names,home,x,y,ot,seen,minutes=20,extra=5}){
  }
  const p=how==='SO'&&seen.every(s=>s.takers?.length)?inventShootout(won,seen.map(s=>s.takers),seen[0].shots||(extra===10?5:3)):null;
  return{...(p?{p}:{}),n:names,s:[x,y],h:home?1:0,m:how?`${names[won]} win ${how==='SO'?'on penalty shots':'in overtime'}`:'Full time',w:how==='SO'?1:0,c:parts,
-  e:list.map(e=>packEvent([e.t,e.k,e.n,e.at,e.a||0,e.m||0])),k:marks,f:packFigures(sum)};
+  e:list.map(e=>packEvent([e.t,e.k,e.n,e.at,e.a||0,e.m||0,0,e.en||0])),k:marks,f:packFigures(sum)};
 }
 // your reserve team's match in a league that is only worked out; seen is for the home side, then the away side
 function tellReserve(kind,a,b,x,y,end,seen){
@@ -81,7 +89,7 @@ function tellReserve(kind,a,b,x,y,end,seen){
  return inventMatch({names:[me,home?b:a].map(i=>G.clubs[i].name),home,x:home?x:y,y:home?y:x,ot:end,seen:home?seen:[seen[1],seen[0]],minutes:leagueMinutes(tier),extra:OVERTIME[leagueRules(tier)].minutes});
 }
 // a match of your juniors, with the players both sides have that day
-function tellJuniors(kind,opp,home,{x,y,ot},extra=5){
+function tellJuniors(kind,opp,home,{x,y,ot},extra=OVERTIME[jrRules(kind)].minutes){
  // (two of your own junior sides may meet: then both are named by their letter and play as you picked them)
  const other=yDerby(kind,opp);
  const seen=[matchLineup(kind),other?matchLineup(other):buildLines(G.clubs[opp].youth||[])].map((l,t)=>{const list=l.slice(0,GK1+1).filter(Boolean);return{goals:drawGoals(list,t?y:x),fouls:drawPenalties(list),takers:bestTakers(list)};});
@@ -104,6 +112,12 @@ const keepBrief=(a,seen,minutes,extra)=>{const g=G.clubs[a].games?.at(-1);if(!g)
  // after a shootout also how many shots each side had, and the men who took them
  if(otKind(g.ot)==='SO')g.k+='.'+(extra===10||minutes<20&&/^Czech Cup/.test(g.label||'')?5:3)+[a,g.opp].map(i=>bestTakers(turnout(i)).map(codeOf).join('')).join('_');};
 // who scores and who is sent off in a match that does not count in the league's statistics
+// a play-off match of two other junior sides, written down just as briefly
+function jrBrief(a,b,x,y,ot){
+ const shot=ot==='SO'?1:0,lists=[a,b].map(i=>buildLines(G.clubs[i].youth||[]).slice(0,GK1+1).filter(Boolean));
+ const k=briefMatch(lists.map((list,t)=>({goals:drawGoals(list,t?y-(y>x?shot:0):x-(x>y?shot:0)),fouls:drawPenalties(list)})),20,10);
+ return shot?k+'.5'+lists.map(l=>bestTakers(l).map(codeOf).join('')).join('_'):k;
+}
 const drawMatch=(i,goals)=>{const list=turnout(i);return{goals:drawGoals(list,goals),fouls:drawPenalties(list)};};
 function openBrief(k,a,b,x,y,ot){
  const[head,...rest]=k.split('.'),cut=(s,n)=>s.match(new RegExp('.{'+n+'}','g'))||[];

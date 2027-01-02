@@ -36,6 +36,7 @@ function sideRecord(kind,k,opp,home,{x,y,ot,st}){
 }
 // a result of one of your matches, however it was played
 function sideApply(kind,m,result){
+ if(m.friendly){youthFriendlyDone(m.friendly,result);return;}
  if(isYSide(kind)){yRecord(kind,m,result);return;}
  if(kind==='youth'&&G.jr.reg){jrlRecordOwn(m.k,m.opp,m.home,result);return;}
  const s=sideState(),key=kind+m.k;
@@ -54,11 +55,11 @@ function sideApply(kind,m,result){
 function sideRandom(kind,opp,m){
  if(isYSide(kind)){
   const d=(youthStrength(G.clubs[yIndex(kind)])-youthStrength(G.clubs[opp]))/5;
-  let[x,y]=madeUpScore(d);const ot=x===y;
+  let[x,y]=madeUpScore(d);const ot=x===y?'SO':false;
   if(ot)Math.random()<.5?x++:y++;
   return{x,y,ot};
  }
- if(kind==='youth')return m?.date?jrMine(0,opp,m):jrGame(0,opp);
+ if(kind==='youth'){const got=m?.date&&!m.friendly?jrMine(0,opp,m):jrGame(0,opp);if(got.ot&&jrRules(kind)==='regional')got.ot='SO';return got;}
  const d=(clubRating(resIndex(kind))-clubRating(opp))/5;
  let[x,y]=madeUpScore(d);const ot=x===y;
  if(ot)Math.random()<.5+d/10?x++:y++;
@@ -76,6 +77,7 @@ function sideDue(){
  if(!G.jr)return null;
  const t=today();
  if(nextGame()&&nextDate()===t||weekMatches().some(m=>m.date===t&&(m.tag==='Main'||m.tag==='Cup')))return null;
+ const fr=youthFriendly(t);if(fr)return{kind:'youth',m:{friendly:fr.id,opp:fr.opp,home:fr.home,date:fr.date,time:fr.time}};
  for(const kind of['youth',...YSIDES,...RES]){
   if(!sideRuns(kind))continue;
   // lower leagues play twice a day: the one still to come is offered
@@ -100,7 +102,7 @@ function sideCard(){
  const due=sideDue();if(!due||overLimit())return'';
  const{kind,m}=due,me=isYSide(kind)?`${G.clubs[0].name} ${YLETTER[kind]}`:kind!=='youth'?G.clubs[resIndex(kind)].name:G.clubs[0].name,them=G.clubs[m.opp].name;
  const one=n=>`<div>${crest(n,54)}<b>${n}</b></div>`;
- return`<div class="card hero sidehero"><small><span>${SIDE_NAMES[kind]}</span> · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${m.host!==undefined?`in the hall of ${G.clubs[m.host].name}`:m.home?'home':'away'}</span></small>
+ return`<div class="card hero sidehero"><small><span>${SIDE_NAMES[kind]}</span>${m.friendly?' · <span>Friendly match</span>':''} · <span>${dayLong(m.date)}</span> · <span>${m.time}</span> · <span>${m.host!==undefined?`in the hall of ${G.clubs[m.host].name}`:m.home?'home':'away'}</span></small>
  <div class="versus">${one(m.home?me:them)}<span>vs</span>${one(m.home?them:me)}</div>
  <div class="row"><button class="go" data-side="watch">Watch in 3D</button><button data-side="instant">Instant result</button></div></div>`;
 }
@@ -157,19 +159,19 @@ function playSide(mode,manage){
  // without a coach the team is yours to manage
  manage=mode==='watch'&&(manage??!teamCoach(kind));
  if(manage)sidePlans(kind);
- jrBusy=kind==='youth'?jrClash(m):{};const junior=kind==='youth'||isYSide(kind);
+ jrBusy=kind==='youth'&&!m.friendly?jrClash(m):{};const junior=kind==='youth'||isYSide(kind);
  sideNow={kind,m,manage};opp=m.opp;fanNight=null;atHome=m.home;matchHurt=[];verdicts=[];
  const mine=sideTeam(kind,0);
  // (against another junior side of your own both are called by their letter)
  if(isYSide(kind)&&yDerby(kind,m.opp))mine.name=G.clubs[yIndex(kind)].name;
- kickOff(mine,sideTeam(kind,m.opp),true,false,junior?'league':leagueRules(tierOf(resIndex(kind))),
+ kickOff(mine,sideTeam(kind,m.opp),true,false,junior?jrRules(kind):leagueRules(tierOf(resIndex(kind))),
   junior?jrMinutes(kind):leagueMinutes(tierOf(resIndex(kind))),junior||tierOf(resIndex(kind))<=4);settled=false;
  coached=!manage&&!!teamCoach(kind);planTab='squad';
  gate=sideCrowd(kind,m);
  if(mode==='instant'){setupKits(names,m.home?0:1);finishNow();settle();jrBusy={};showQuickReport();return;}
  if(mode==='quick'){runQuick(()=>{settle();jrBusy={};showQuickReport();});return;}
  // noted, so that leaving the page does not give a second try
- sideState().live={kind,m:{k:m.k,opp:m.opp,home:m.home}};save();
+ sideState().live={kind,m:{k:m.k,opp:m.opp,home:m.home,friendly:m.friendly}};save();
  speed=1;carried=0;seenMarks=0;delete $('report').dataset.whole;$('report').innerHTML='';$('report').classList.remove('closed','quick');
  $('office').style.display='none';$('match').style.display='block';
  $('plans').innerHTML='';inWindow=false;setupKits(names,m.home?0:1);

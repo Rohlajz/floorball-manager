@@ -123,7 +123,7 @@ function simulateGame(s){
  if(tied)Math.random()<.5+d/10?x++:y++;
  const first=!!PATTERN[s.type][playedOf(s)];
  if(first)logGame(s.a,s.b,x,y,ot,s.name);else logGame(s.b,s.a,y,x,ot,s.name);
- const seen=[creditGame(s.a,x,y),creditGame(s.b,y,x)];
+ creditPo=true;let seen;try{seen=[creditGame(s.a,x,y),creditGame(s.b,y,x)];}finally{creditPo=false;}
  keepBrief(first?s.a:s.b,first?seen:seen.reverse(),leagueMinutes(tierOf(s.a)),OVERTIME[s.name==='Superfinále'?'superfinal':'playoff'].minutes);
  if(isAgg(s))aggPlay(s,x,y);else x>y?s.wa++:s.wb++;
 }

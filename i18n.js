@@ -416,6 +416,7 @@ game {}~zápas {1}
 Promoted~Postup
 Relegated~Sestup
 Champion: {}~Mistr: {1}
+Champion:~Mistr:
 {}: after the season~{1}: po sezóně
 Promoted to the {}!~Postup do soutěže {1}!
 Relegated to the {}.~Sestup do soutěže {1}.
@@ -586,6 +587,8 @@ Club secretary~Sekretář klubu
 {} has left the club for {}.~{1} opustil klub za {2}.
 You renamed this player. Ratings, skills and results are game values.~Tohoto hráče jste přejmenovali. Hodnocení, dovednosti a výsledky jsou herní.
 Free for transfer~Volný k přestupu
+{} · for loan~{1} · na hostování
+{} · for sale~{1} · na prodej
 {} · for {}~{1} · za {2}
 Player card~Karta hráče
 Contract~Smlouva
@@ -1414,6 +1417,7 @@ Old messages now show money in the currency you choose~Staré zprávy teď ukazu
 The season objective now reads correctly in Czech~Cíl na sezónu je teď v češtině napsaný správně
 After a run along the boards, the scorer goes to the centre and leads the claps~Po oslavě podél mantinelu jde střelec ke středu a začne plácání se spoluhráči
 PP~PH
+EN~PB
 SH~OS
 Short-handed~V oslabení
 Goals scored on a power play or short-handed are now marked in the match statistics~Góly v přesilovce a v oslabení jsou teď ve statistikách zápasu označené
@@ -1920,6 +1924,121 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+Matches of the series~Zápasy série
+‹ Back to the series~‹ Zpět na sérii
+The first to win {} matches.~Hraje se na {1} vítězné zápasy.
+One match decides.~Rozhoduje jediný zápas.
+Two matches, the goals of both are added together.~Hrají se dva zápasy a góly z obou se sčítají.
+Press a result for the statistics of the match.~Kliknutím na výsledek otevřete statistiky zápasu.
+This result was not saved~Tento výsledek není uložený
+The play-offs have not started.~Play-off ještě nezačalo.
+The top 100 players. GP matches, G goals, A assists, PTS points, PIM penalty minutes. Press a heading to sort.~100 nejlepších hráčů. Z zápasy, G góly, A asistence, KB body, TM trestné minuty. Kliknutím na záhlaví seřadíte.
+GP matches, SV shots saved, GA goals conceded, SV% share of shots saved. Press a heading to sort.~Z zápasy, ZÁK zákroky, OG obdržené góly, ÚSP úspěšnost zákroků. Kliknutím na záhlaví seřadíte.
+No matches yet.~Zatím žádné zápasy.
+Opponents~Soupeři
+Pre-season~Příprava
+The pre-season begins~Začíná předsezónní příprava
+All play-offs are over.~Všechna play-off skončila.
+We train until 31 July by a training week of its own, which you can change.~Do 31. července trénujeme podle samostatného tréninkového týdne, který můžete změnit.
+You can also ask other teams for friendly matches, as many as you like or none at all.~Můžete také požádat jiné týmy o přátelské zápasy, kolik chcete, nebo klidně žádné.
+Open pre-season~Otevřít přípravu
+The pre-season is over~Předsezónní příprava skončila
+Days of preparation: {}.~Dny přípravy: {1}.
+Friendly matches: {}, won: {}.~Přátelské zápasy: {1}, výhry: {2}.
+Players who got better: {}.~Hráči, kteří se zlepšili: {1}.
+{} turn down a friendly~{1} odmítá přátelský zápas
+Thank you for asking.~Děkujeme za nabídku.
+We already have enough friendly matches.~Přátelských zápasů už máme dost.
+We are looking for a stronger opponent.~Hledáme silnějšího soupeře.
+You are too strong for us.~Jste na nás příliš silní.
+The trip is too long for a friendly match.~Cesta je na přátelský zápas příliš dlouhá.
+We have already made other plans for the summer.~Na léto už máme jiné plány.
+{} would like to play a friendly~{1} si s vámi rád zahraje přátelský zápas
+Thank you for asking, we would be happy to play you.~Děkujeme za nabídku, rádi si s vámi zahrajeme.
+Date: {}, {}.~Datum: {1}, {2}.
+Place: {}.~Místo: {1}.
+Please answer by {}.~Odpovězte prosím do {1}.
+{} invite you to a friendly~{1} vás zve na přátelský zápas
+We are getting ready for the new season and would like to play you.~Připravujeme se na novou sezónu a rádi bychom si s vámi zahráli.
+Team: {}.~Tým: {1}.
+Skipping loses nothing: the training goes on, and friendly matches already agreed are played without you.~Přeskočením o nic nepřijdete: trénuje se dál a domluvené přátelské zápasy se odehrají bez vás.
+Skip to 1 August~Přeskočit na 1. srpna
+Go to 1 July, the new season~Přejít na 1. července, do nové sezóny
+{} days until 1 August~do 1. srpna zbývá dní: {1}
+until 31 July~do 31. července
+Season over: you finished {}. in the {}. Prize money {}~Sezóna skončila: {1}. místo v soutěži {2}. Prémie {3}
+Contracts run out on 30 June. Until then you can still renew them and sign players.~Smlouvy končí 30. června. Do té doby je můžete prodloužit a podepisovat hráče.
+No friendly match agreed.~Žádný přátelský zápas není domluvený.
+Next friendly match:~Příští přátelský zápas:
+, {}, {}, at home~, {1}, {2}, doma
+, {}, {}, away~, {1}, {2}, venku
+Friendly matches~Přátelské zápasy
+Friendly match~Přátelský zápas
+Friendly match · {} · {}~Přátelský zápas · {1} · {2}
+Friendly~Přátelák
+U19 friendly~Přátelák U19
+Our friendly matches~Naše přátelské zápasy
+They count in no table. Any player of your club may play in them, there is no limit for players and goalkeepers from your other teams.~Nepočítají se do žádné tabulky. Může v nich nastoupit kdokoli z vašeho klubu, pro hráče a brankáře z ostatních týmů neplatí žádný limit.
+Friendly matches: no limit for players from your other teams.~Přátelské zápasy: bez limitu pro hráče z vašich ostatních týmů.
+No friendly matches yet. Invite a team below, or wait until somebody invites you.~Zatím žádné přátelské zápasy. Pozvěte některý tým níže, nebo počkejte, až někdo pozve vás.
+Invite a team~Pozvat tým
+Invite~Pozvat
+They answer in Messages within a few days, with the date and the place, or turn you down. You then accept or decline.~Do několika dnů odpoví ve Zprávách: buď pošlou datum a místo, nebo odmítnou. Vy pak nabídku přijmete, nebo odmítnete.
+Our rating: {}~Naše hodnocení: {1}
+Distance~Vzdálenost
+Friendly matches of the other teams~Přátelské zápasy ostatních týmů
+Our league~Naše soutěž
+Nothing agreed yet.~Zatím nic domluveného.
+Your friendly match is today.~Dnes hrajete přátelský zápas.
+Go to the match~Přejít na zápas
+One of your teams already plays around that day.~Některý z vašich týmů už kolem toho dne hraje.
+Waiting for their answer~Čeká se na jejich odpověď
+Waiting for your answer~Čeká se na vaši odpověď
+They declined~Odmítli
+Called off~Zrušeno
+Agreed~Domluveno
+You did not answer in time~Neodpověděli jste včas
+This friendly is no longer open.~Tento přátelský zápas už není aktuální.
+Friendly match: {} – {} {}~Přátelský zápas: {1} – {2} {3}
+We won the friendly match.~Přátelský zápas jsme vyhráli.
+We lost the friendly match.~Přátelský zápas jsme prohráli.
+Tickets brought in {}.~Vstupné vyneslo {1}.
+Learned something: {}.~Zlepšili se: {1}.
+During the season~Během sezóny
+Pre-season training week~Tréninkový týden v přípravě
+It is used from the end of all play-offs until 31 July.~Platí od konce všech play-off do 31. července.
+The pre-season starts when all play-offs are over and lasts until 31 July.~Příprava začíná po skončení všech play-off a trvá do 31. července.
+CE liga and 1. liga juniorů~CE liga a 1. liga juniorů
+Counter offer~Protinabídka
+Your price~Vaše cena
+Send~Odeslat
+Their offer: {}~Jejich nabídka: {1}
+Value: {}~Hodnota: {1}
+Their offer now: {}~Jejich nabídka teď: {1}
+This is the last time you can ask.~Požádat můžete už jen jednou.
+You can ask {} times.~Požádat můžete ještě: {1}×.
+Ask for more than their offer of {}.~Požádejte o víc, než je jejich nabídka {1}.
+You asked for {}. They answer in a few days.~Požádali jste o {1}. Odpoví za několik dní.
+They have withdrawn their offer.~Svou nabídku stáhli.
+{} accept your price for {}~{1} souhlasí s vaší cenou. Hráč: {2}
+They will pay {}.~Zaplatí {1}.
+Press Accept offer if you want to sell him.~Pokud ho chcete prodat, klikněte na Přijmout nabídku.
+He then has the last word himself.~Poslední slovo pak má on sám.
+New offer for {}: {}~Nová nabídka za hráče {1}: {2}
+{} is too much for us.~{1} je na nás moc.
+We can go up to {}.~Můžeme jít až na {1}.
+{} are no longer interested in {}~{1} už nemá zájem. Hráč: {2}
+{} is far more than we want to pay.~{1} je mnohem víc, než chceme zaplatit.
+We are looking for somebody else.~Hledáme někoho jiného.
+{} stay at {} for {}~{1} trvá na částce {2}. Hráč: {3}
+Our offer of {} still stands.~Naše nabídka {1} stále platí.
+No overtime, a level match is decided by penalty shots~Bez prodloužení, o nerozhodném zápase rozhodují nájezdy
+SOW~VN
+SOL~PN
+Won after penalty shots~Výhry po nájezdech
+Lost after penalty shots~Prohry po nájezdech
+Bought for {}~Koupen za {1}
+On loan for {}~Na hostování za {1}
 {} win on penalty shots~{1} vítězí na nájezdy
 {} win in overtime~{1} vítězí v prodloužení
 Penalty shots: {}~Nájezd: {1}
@@ -2370,6 +2489,10 @@ Open the team page~Otevřít stránku týmu
 He does not want to leave: he hopes for a future at his club.~Nechce odejít: věří v budoucnost ve svém klubu.
 He wants to stay: he hopes for a future here~Chce zůstat: věří v budoucnost tady
 He hopes for a future here.~Věří v budoucnost tady.
+Just joined~Nedávno přišel
+He joined us only recently.~Přišel k nám teprve nedávno.
+He joined us only recently and does not want to leave before {}~Přišel k nám teprve nedávno a nechce odejít dříve než {1}
+He joined his club only recently and does not want to move before {}.~Do svého klubu přišel teprve nedávno a nechce odejít dříve než {1}.
 Players from other junior teams~Hráči z jiných juniorských týmů
 Players from other men’s teams~Hráči z jiných mužských týmů
 Only two players and one goalkeeper from your other junior teams can be in the lineup.~V sestavě mohou být jen dva hráči a jeden brankář z vašich ostatních juniorských týmů.
@@ -2516,6 +2639,7 @@ Add season~Přidat sezónu
 Remove season~Odstranit sezónu
 Previous seasons: fill in the team and numbers from 0 to 999.~Předchozí sezóny: vyplň tým a čísla od 0 do 999.
 Previous seasons: the same season and team is there twice.~Předchozí sezóny: stejná sezóna a tým jsou uvedeny dvakrát.
+Previous seasons: the same season, team and league is there twice.~Předchozí sezóny: stejná sezóna, tým a liga jsou uvedeny dvakrát.
 Last: down to the district league (more if many come down from the Divize)~Poslední: sestup do krajské ligy (více týmů, pokud jich hodně sestoupí z Divize)
 Last two: down to the district league (more if many come down from the Divize)~Poslední dva: sestup do krajské ligy (více týmů, pokud jich hodně sestoupí z Divize)
 2nd: the better of the two second-placed goes up too~2.: lepší ze dvou druhých postupuje také

@@ -21,6 +21,8 @@ const yDerby=(kind,opp)=>MY_U19.find(x=>x!==kind&&jSide(x)&&jIndex(x)===opp)||nu
 const yNotMine=(kind,m)=>{const o=yDerby(kind,m.opp);return!!o&&MY_U19.indexOf(o)<MY_U19.indexOf(kind);};
 // the 2. liga and the 3. liga juniorů are played over 3 × 15 minutes, the national junior leagues over 3 × 20
 const JRL_MINUTES=15,jrMinutes=kind=>isYSide(kind)||kind==='youth'&&!!G.jr?.reg?JRL_MINUTES:20;
+// in the 2. and 3. liga a level match goes straight to penalty shots, in the national leagues there is overtime first
+const jrRules=kind=>jrMinutes(kind)===JRL_MINUTES?'regional':'league';
 // your B and C sides in the league of your U19 team: they play on its days
 const yShared=()=>G.jr?.reg?YSIDES.filter(x=>ySide(x)?.k===G.jr.reg.k):[];
 const yDayOff=k=>G.jr?.reg?.k===k?0:DAY;
@@ -53,17 +55,16 @@ function yLog(kind){
 const yPair=(kind,r)=>{const s=ySide(kind);return jrlMatch(s.k,r,s.n)?.pair||null;};
 // the opponent's club, with a squad to put on the floor
 function yOpponent(k,n){
- const i=jrlMine(k,n)??jrlClub(JRL_TEAMS[k][n].name,new Set()),c=G.clubs[i];
+ // (the juniors of a club that plays in the national leagues are its U19 team: a side of its here is another one)
+ const i=jrlMine(k,n)??jrlClub(JRL_TEAMS[k][n].name,new Set(G.jr?jrSidesNow():[])),c=G.clubs[i];
  c.youth=c.youth||[];c.yt=c.yt||emptyRecord();
  // (another side of your own has the players you gave it)
  if(!i||jrlOwnSide(i))return i;
  // a B or C side is as good as its league from the first day, like the side of a club outside the pyramid
  const lettered=!!jrlBase(JRL_TEAMS[k][n].name)[1];
- const before=c.youth.length;fillYouth(c,i,YOUTH_MIN);if(i>0&&c.youth.length>before&&!lettered)capYouth(i);
- if(i>0&&(c.gone||lettered)&&!c.jrSet){
-  c.jrSet=true;const d=Math.round(jrlPower(k,n)-youthStrength(c));
-  for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
- }
+ fillYouth(c,i,YOUTH_MIN);if(c.gone||lettered)c.jrSet=true;
+ // the club's only juniors stay weaker than its men, but for a league your own U19 team plays in
+ if(jrlFit(c,k,n)&&!lettered&&G.jr?.reg?.k!==k)capYouth(i);
  youthEdits(c);
  return i;
 }

@@ -3,13 +3,13 @@ let openMsg=null,msgFilter='all',clubTab='finances';
 // what a page is called where it differs from its short name
 const PAGE_NAMES={Leagues:'Leagues and cups',Squad:'Squads',Youth:'Squads'};
 const PAGES=[['Home','⌂'],['Messages','✉'],['Squad','☰'],['Squad numbers','#'],['Training','◎'],['Staff','✚'],['Contracts','✍'],['Transfers','⇄'],['Scouting','⌕'],['Leagues','♛'],['Club','⚙']];
-const navButtons=()=>[...PAGES,['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab||t==='Squad'&&tab==='Youth'?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:t==='Contracts'?expiringMark():''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
+const navButtons=()=>[PAGES[0],...(preSeason()?[['Pre-season','☀']]:[]),...PAGES.slice(1),['Hall of fame','♜']].map(([t,i])=>`<button data-tab="${t}" class="${t===tab||t==='Squad'&&tab==='Youth'?'on':''}"><i aria-hidden="true">${i}</i><span>${PAGE_NAMES[t]||t}</span>${t==='Messages'&&unread()?`<em>${unread()}</em>`:t==='Contracts'?expiringMark():t==='Pre-season'&&friendlies().some(f=>f.s==='offer')?`<em>${friendlies().filter(f=>f.s==='offer').length}</em>`:''}</button>`).join('')+'<button class="newcareer" data-reset="1"><i aria-hidden="true">↺</i><span>New career</span></button>'+(isOwner?`<button data-tab="Settings" class="${tab==='Settings'?'on':''}"><i aria-hidden="true">🛠</i><span>Settings</span></button>`:'');
 function clubPage(){
  return`<div class="row sub">${[['finances','Finances'],['facilities','Facilities']].map(([v,t])=>`<button data-club="${v}" class="${clubTab===v?'on':''}">${t}</button>`).join('')}</div>`+(clubTab!=='facilities'?budgetCard()+ticketCard()+clauseCard()+financeCard()+overviewCards():facilityCards());
 }
 // Letters that stop the calendar, so that you read them: offers and answers about players and staff, contracts, and
 // what the coaches of your other teams ask of you
-const pressing=m=>m.type==='transfer'||!!m.sbid||!!m.swap;
+const pressing=m=>m.type==='transfer'||m.fr!==undefined||!!m.stop||!!m.sbid||!!m.swap;
 // the day it was on the way to when such a letter came, so that you can go on from there
 let halted=null,lastStop=0;
 // days passing: a calendar page turns for each one, faster when there are many
@@ -59,19 +59,20 @@ function trimSquad(){
 }
 function overCard(){
  const i=myReserve();
- const acts=p=>{const off=canSell(p)?'':'disabled',loan='loan|'+p.id;
-  return`${RES.filter(k=>resIndex(k)>=0).map(k=>`<button data-down="${p.id}" data-kind="${k}" ${off||teamList(k).length>=MAX?'disabled':''}>Send to ${resName(k)}</button> `).join('')}<button data-act="${loan}" ${off}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${off}>Sell ${eur(value(p)*.8)}</button>`;};
+ const acts=p=>{const off=canSell(p)?'':'disabled',away=off||justJoined(p)?'disabled':'',loan='loan|'+p.id;
+  return`${RES.filter(k=>resIndex(k)>=0).map(k=>`<button data-down="${p.id}" data-kind="${k}" ${off||teamList(k).length>=MAX?'disabled':''}>Send to ${resName(k)}</button> `).join('')}<button data-act="${loan}" ${away}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${away}>Sell ${eur(value(p)*.8)}</button>`;};
  return`<div class="card hero scroll"><h2>Too many players: ${G.squad.length} of ${MAX}</h2><p>Remove ${G.squad.length-MAX} before you can go on: ${i>=0?'send someone to the B team, ':''}loan someone out or sell someone.</p><div class="row"><button class="go" data-trim="1">${pending==='trim'?'Press again to confirm':`Let the assistant choose: ${G.squad.length-MAX} least useful`}</button></div><table><tr><th class="left">Player</th><th>Position</th><th>Now</th></tr>${[...G.squad].sort((a,c)=>rating(a)-rating(c)).map(p=>`<tr><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${acts(p)}</div></td><td>${p.pos}</td><td>${rating(p)}</td></tr>`).join('')}</table></div>`;
 }
 function heroCard(){
  if(overLimit())return overCard();
  const next=nextGame(),me=G.clubs[0];
  if(G.po&&G.po.choice)return`<div class="card hero"><h2>Choose your play-off opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`;
+ if(preSeason())return preCard();
  if(!next&&waitingPlayoffs()){
-  const rows=playoffComing().map(g=>`<tr><td>${dayShort(g.date)}</td><td>${g.time}</td><td class="left">${crest(G.clubs[g.home].name)}${G.clubs[g.home].name}</td><td class="left">${crest(G.clubs[g.away].name)}${G.clubs[g.away].name}</td><td>${g.s.a===g.home?g.s.wa:g.s.wb}:${g.s.a===g.home?g.s.wb:g.s.wa}</td><td class="left">${g.s.name}</td></tr>`).join('');
+  const rows=playoffComing().map(g=>`<tr><td>${dayShort(g.date)}</td><td>${g.time}</td><td class="left">${crest(G.clubs[g.home].name)}${G.clubs[g.home].name}</td><td class="left">${crest(G.clubs[g.away].name)}${G.clubs[g.away].name}</td><td>${oneGame(g.s)?'–':`${g.s.a===g.home?g.s.wa:g.s.wb}:${g.s.a===g.home?g.s.wb:g.s.wa}`}</td><td class="left">${g.s.name}</td></tr>`).join('');
   return`<div class="card hero scroll"><h2>The play-offs go on without you for now</h2>${leaverNote()}<div class="row"><button class="go" data-day="next">Next day</button><button data-day="po">Next play-off matches</button></div>${rows?`<table><tr><th>Date</th><th>Start</th><th class="left">Home</th><th class="left">Away</th><th>Series</th><th class="left">Round</th></tr>${rows}</table>`:''}</div>${weekStrip()}`;
  }
- if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<p>The season ends on 30 June. Until then you can still renew contracts and sign players.</p>${today()<seasonEndDay()?'<div class="row"><button class="go" data-day="next">Next day</button><button data-day="week">Next week</button></div>':''}<div class="row"><button class="${today()<seasonEndDay()?'':'go'}" data-next="1">Start next season</button></div></div>${weekStrip()}`;}
+ if(!next){const pos=table().indexOf(me)+1;return`<div class="card hero"><h2>Season over: you finished ${pos}. in the ${myDiv().name}</h2><p>Prize money ${eur(prize(pos)+playoffPrize())}</p>${leaverNote()}<p>The season ends on 30 June. Until then you can still renew contracts and sign players.</p>${today()<seasonEndDay()?'<div class="row"><button class="go" data-day="next">Next day</button><button data-day="week">Next week</button></div>':''}<div class="row">${today()<seasonEndDay()?'<button data-skipsummer="1">Skip to 1 August</button>':'<button class="go" data-next="1">Start next season</button>'}</div></div>${weekStrip()}`;}
  const o=G.clubs[next.opp],s=next.series;
  const badge=n=>crest(n,54);
  const mine=`<div>${badge(me.name)}<b>${me.name}</b><small>rating ${ready()?Math.round(clubRating(0)):'–'}</small></div>`;
@@ -98,10 +99,61 @@ function cupShort(label){
 // whose fixtures are shown: the main team, the B team or the youth team
 let fxTeam='main';
 const fxScore=(r,m)=>scoreButton(r,m);
+// your teams that play somewhere, for the buttons over the fixtures and over the league table
+const homeTeams=()=>[['main','Main team'],...RES.map(k=>[k,resName(k)]),['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0);
 function fixtureList(all){
  if(RES.includes(fxTeam)&&resIndex(fxTeam)<0||isYSide(fxTeam)&&!ySide(fxTeam))fxTeam='main';
- const tabs=`<div class="row fxtabs">${[['main','Main team'],...RES.map(k=>[k,resName(k)]),['youth','Youth team'],['yb','Youth B'],['yc','Youth C']].filter(([k])=>isYSide(k)?!!G.jr&&!!ySide(k):!RES.includes(k)||resIndex(k)>=0).map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
+ const tabs=`<div class="row fxtabs">${homeTeams().map(([k,t])=>`<button data-fx="${k}" class="${fxTeam===k?'on':''}">${t}</button>`).join('')}</div>`;
  return tabs+(fxTeam==='main'?mainFixtures(all):sideFixtures(fxTeam,all));
+}
+// whose league is shown next to the fixtures
+let lgTeam='main';
+// The table one of your teams stands in: its name, how to open it in full, its lines (a line with "basket" is a
+// heading) and your team's place, 0 before its first match
+function teamTable(kind){
+ const out=(name,open,list)=>{
+  const teams=list.filter(l=>!l.basket),at=teams.findIndex(l=>l.me);
+  return{name,open,list,place:at>=0&&teams[at].r.p?at+1:0};
+ };
+ if(kind==='main'||RES.includes(kind)){
+  const c=G.clubs[kind==='main'?0:resIndex(kind)],d=divOf(c.div),zone=zones(d);
+  return out(`<span>${d.name}</span>`,`data-lgdiv="${d.id}"`,table(d.id).map((x,i)=>({r:x,me:x===c,zone:zone.of(i),link:teamLink(G.clubs.indexOf(x))})));
+ }
+ if(!G.jr)return null;
+ const side=jSide(kind);
+ if(side){
+  if(G.jrl?.season!==G.season)jrlAdvance();
+  const k=side.k,L=G.jrl.leagues[k],line=(i,r,zone,tour)=>({r,me:i===side.n,zone,tour,link:`<button class="name" data-jteam="${k}|${i}">${crest(jrlMain(JRL_TEAMS[k][i].name),20)}${JRL_TEAMS[k][i].name}</button>`});
+  let list;
+  if(jrlBaskets(k)){
+   const v=jrlTourView(k);
+   list=v.baskets.flatMap((b,n,all)=>[{basket:n+1},...b.map((i,p)=>line(i,v.rec(i),v.open||v.t===v.last?'':p===0&&n?'up':p===b.length-1&&n<all.length-1?'down':'',v.day(i)?.[0]??(v.open?'–':0)))]);
+  }else{
+   const marks=jrMarks();
+   list=jrlFinal(k).map(i=>line(i,L.rec[i],marks.up.has(k+'|'+i)?'up':marks.down.has(k+'|'+i)?'down':''));
+  }
+  return out(`<span>${jrlName(k)}</span>`,`data-lgjr="${k}"`,list);
+ }
+ if(!jrDrawn()){
+  const n=G.jr.quali?G.jr.quali.groups.findIndex(g=>g.includes(0)):-1;
+  return n<0?null:out(`<span>Qualification</span> · <span>Group</span> ${jrLetter(n)}`,'data-lgjr="q"',jrQualiTable(G.jr.quali.groups[n]).map((i,p)=>({r:G.jr.quali.rec[i],me:i===0,zone:p<2?'up':p===2?'mid':'',link:jrTeam(i)})));
+ }
+ const g=jrGroupOf(0);if(!g)return null;
+ const low=jrMarks().clubs;
+ return out(`<span>${JR_GROUPS[g].name}</span>`,`data-lgjr="${g}"`,jrTable(g).map((i,p)=>({r:G.clubs[i].yt,me:i===0,zone:jrZone(g,p)||(low.has(i)?'down':''),link:jrTeam(i)})));
+}
+// the league table on the home page, with a button and the place for each of your teams
+function leagueCard(){
+ const teams=homeTeams().map(([k,t])=>[k,t,teamTable(k)]).filter(x=>x[2]);
+ if(!teams.some(x=>x[0]===lgTeam))lgTeam='main';
+ const shown=teams.find(x=>x[0]===lgTeam)[2],tour=shown.list.some(l=>l.tour!==undefined);
+ const head=`<tr><th>Team</th><th>P</th><th>Goals</th>${tour?'<th class="tourpts" title="Points won in this basket round">This round points</th>':''}<th>Pts</th></tr>`;
+ // of a league played in baskets only your team's basket is shown, its places counted through all of them
+ let n=0,basket=0;for(const l of shown.list)if(l.basket)basket=l.basket;else{l.n=++n;l.in=basket;}
+ const own=shown.list.find(l=>l.me)?.in||0;
+ const rows=shown.list.filter(l=>!own||(l.basket||l.in)===own).map(l=>l.basket?`<tr class="pause"><td colspan="5"><span>Basket</span> ${l.basket}</td></tr>`:`<tr class="${l.me?'me':''} ${l.zone||''}"><td><div class="lgname"><span>${l.n}.</span>${l.link}</div></td><td>${l.r.p}</td><td>${l.r.gf}:${l.r.ga}</td>${tour?`<td>${l.tour}</td>`:''}<td><b>${l.r.pts}</b></td></tr>`).join('');
+ return`<section class="card scroll">${cardHead(`<button class="headlink" data-tab="Leagues" data-full="1" ${shown.open} title="Open the full table">${shown.name} ›</button>`)}
+  ${teams.length>1?`<div class="row fxtabs">${teams.map(([k,t,s])=>`<button data-lgteam="${k}" class="${lgTeam===k?'on':''}" aria-pressed="${lgTeam===k}"><span>${t}</span>${s.place?` <small title="${s.place}. place">${s.place}.</small>`:''}</button>`).join('')}</div>`:''}<table class="homelg">${head}${rows}</table></section>`;
 }
 // every match of the B team or the youth team this season
 function sideMatches(kind){
@@ -159,6 +211,7 @@ function mainFixtures(all){
  // (the lowest leagues end with their last round)
  if(all&&(myDiv().tier<5||inFive(myDiv())))add(playoffDate(0)-DAY,pause(`One week break, play-off from ${dayShort(playoffDate(0))}`),true);
  for(const r of G.results.filter(r=>r.round===null))add(r.date,row(r.label,r.date,r.opp,r.home,score(r),'',r.att??'–',matchTime(r.date,r.home,r.opp)),true);
+ for(const f of G.summer?.list||[])if((f.s==='yes'||f.s==='done')&&f.date>=seasonStart()&&f.date<=seasonEndDay()&&f.k==='main')add(f.date,`<tr class="po"><td><i class="comp fr" title="Friendly match">F</i></td><td>Friendly · ${dayShort(f.date)} <small>${f.time}</small></td><td class="left">${teamLink(f.opp)} <small>${f.home?'home':'away'}</small></td><td>${f.s==='done'?fxScore(f,{me:G.clubs[0].name,opp:G.clubs[f.opp].name,home:f.home}):''}</td><td>${f.home?f.att??'':''}</td></tr>`,f.s==='done');
  const next=G.round>=roundsTotal()?leagueNext():null,c=cupMine();
  if(next)seriesGames().forEach((m,k)=>add(m.date,row(m.name,m.date,m.opp,m.home,m.sure?'':'<small>if needed</small>',k?'':'me','',m.time),false));
  if(c)add(c.date,row('Cup · '+c.label,c.date,c.opp,c.home,'',nextGame().cup?'me':'','',c.time||matchTime(c.date,c.home,c.opp)),false);
@@ -168,14 +221,25 @@ function mainFixtures(all){
  return`<table class="fx"><tr><th title="L league, C cup"></th><th>Round · date</th><th class="left">Opponent</th><th>Result</th><th>Crowd</th></tr>${shown.join('')}</table>`;
 }
 function homePage(){
- const d=myDiv(),t=table(),zone=zones(d),me=G.clubs[0];
  return`${careerButtons()}${sideCard()}${heroCard()}${goalCard()}
  <div class="dash">
   <section class="card">${cardHead('Messages','Messages','Open inbox')}<div class="msgfill"><div>${G.messages.slice(0,12).map(msgRow).join('')}</div></div></section>
   <section class="card">${cardHead('Media')}${freshNews().slice(0,4).map(newsArticle).join('')||'<small>No news in the last seven days.</small>'}</section>
-  <section class="card scroll">${cardHead(`<button class="headlink" data-tab="Leagues" data-full="1" title="Open the full table">${d.name} ›</button>`)}<table><tr><th>Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${t.map((c,i)=>`<tr class="${c===me?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.gf}:${c.ga}</td><td><b>${c.pts}</b></td></tr>`).join('')}</table></section>
+  ${leagueCard()}
   <section class="card scroll">${cardHead(`<button class="headlink" data-fixtures="1" aria-haspopup="dialog" title="Show the whole season">Fixtures ›</button>`)}${fixtureList()}</section>
  </div>`;
+}
+// The names of your players in a coach's letter open their cards. The page is translated sentence by sentence once it has
+// been drawn, so the buttons are put in after that
+function linkNames(){
+ const box=document.querySelector('.read [data-names]');if(!box||box.querySelector('button'))return;
+ const men=myPlayers(),walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),texts=[];
+ for(let n=walk.nextNode();n;n=walk.nextNode())texts.push(n);
+ for(let n of texts)for(;;){
+  const found=men.map(p=>[n.data.indexOf(p.name),p]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]||b[1].name.length-a[1].name.length)[0];if(!found)break;
+  const[at,p]=found,rest=n.splitText(at),after=rest.splitText(p.name.length),b=Object.assign(document.createElement('button'),{className:'name',textContent:p.name});
+  b.dataset.card=p.id;rest.replaceWith(b);n=after;
+ }
 }
 function messagesPage(){
  const list=G.messages.filter(m=>msgFilter==='all'||m.type===msgFilter);
@@ -184,8 +248,12 @@ function messagesPage(){
  let detail='<p>No messages here yet.</p>';
  if(m){
   let act='',body=recur(m.body);
-  if(m.offer)act=offerOpen(m)?`<button class="go" data-accept="${m.id}" ${canLeave(ownPlayer(m.offer.pid))&&!thinking(ownPlayer(m.offer.pid))?'':'disabled'}>Accept offer</button><button data-decline="${m.id}">Decline</button>`:`<small>${m.offer.state==='thinking'?'You agreed. He is thinking it over.':m.offer.state==='agreed'?'The move waits for your confirmation.':m.offer.state==='refused'?'He turned this move down.':m.offer.state==='accepted'?'You accepted this offer.':m.offer.state==='declined'?'You declined this offer.':'This offer has expired.'}</small>`;
-  const wanted=m.offer&&ownPlayer(m.offer.pid);
+  const ofr=m.offer?m:m.ofr&&G.messages.find(x=>x.id===m.ofr);
+  if(ofr)act=offerButtons(ofr);
+  if(m.fr!==undefined)act+=frButtons(friendlies().find(f=>f.id===m.fr));
+  const wanted=ofr&&ownPlayer(ofr.offer.pid);
+  // after talks about the price the letter still names the first one
+  if(m.offer?.tries&&m.offer.state==='open')body+=`<p><b>Their offer now: ${eur(m.offer.price)}</b></p>`;
   if(wanted){body=body.replace(wanted.name,`<button class="name" data-card="${wanted.id}">${wanted.name}</button>`);act+=`<button data-card="${wanted.id}">Player card</button>`;}
   const bid=m.bid!==undefined&&bidFor(m.bid);
   if(bid?.state==='agreed')act+=`<button class="go" data-bidok="${m.bid}">Confirm move</button><button data-bidoff="${m.bid}">Call off</button>`;
@@ -196,9 +264,9 @@ function messagesPage(){
   else if(sb)act+=`${sb.state==='counter'?`<button class="go" data-sok="${m.sbid}">Accept terms</button>`:''}<button data-sedit="${m.sbid}">${sb.state==='sent'?'Raise offer':'New offer'}</button><button data-soff="${m.sbid}">Withdraw</button>`;
   const move=m.move&&G.messages.find(x=>x.id===m.move);
   if(move?.offer?.state==='agreed')act+=`<button class="go" data-sell="${m.move}">Confirm move</button><button data-nosell="${m.move}">Call off</button>`;
-  if(m.swap)act+=coachButtons(m);
+  if(m.swap){act+=coachButtons(m);setTimeout(linkNames,0);}
   if(m.tab)act+=`<button data-tab="${m.tab}"${m.youthClub?` data-youthclub="${m.youthClub}"`:''}>${m.action}</button>`;
-  detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${recur(m.title)}</h2><small>From ${m.from} · ${m.when}</small><div class="body">${body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
+  detail=`<i class="tag ${m.type}">${MSG_TYPES[m.type]}</i><h2>${recur(m.title)}</h2><small>From ${m.from} · ${m.when}</small><div class="body"${m.swap?' data-names="1"':''}>${body}${m.sponsors?sponsorMailBody(m):''}</div><div class="row">${act}</div>`;
  }
  const on=halted?.g===G&&halted.date>today()&&(!nextGame()||today()<nextDate())?`<div class="card halted"><span>The days stopped here, so that you can read this message.</span> <button class="go" data-day="resume">Continue to ${dayLong(halted.date)}</button></div>`:'';
  return`${on}<div class="row chips">${[['all','All'],...Object.entries(MSG_TYPES)].map(([k,t])=>`<button data-filter="${k}" class="${msgFilter===k?'on':''}">${t}</button>`).join('')}${unread()?'<button class="link" data-readall="1">Mark all as read</button>':''}</div>
@@ -251,6 +319,11 @@ function leaguePicker(){
  const leagues=region&&leaguePick==='league'?`<div class="bubble lgs" role="dialog" aria-label="${region[1]}"><div class="bhead"><h2>${region[2]||region[1]}</h2></div>${u19?juniors():men()}</div>`:'';
  return`<div class="shade left" data-close="1"><div class="bubbles${leaguePick==='league'?' deep':''}">${countries}${ages}${regions}${leagues}</div></div>`;
 }
+// opens a junior league: q the qualification, po the play-off, CE, A or B, or the key of a regional league
+function openJuniors(v){
+ leagueView='u19';
+ if(['q','po'].includes(v))jrMode=v;else if(v.includes('-')){jrMode='l'+v[0];jrlPick=v;}else{jrMode='table';jrView=v;}
+}
 // which of the junior pages is being read
 function juniorPage(){
  const mode=jrMode||(G.jr.reg?'l'+G.jr.reg.k[0]:G.jr.stage?'po':jrDrawn()?'table':'q');
@@ -268,7 +341,7 @@ function leaguePage(){
  // an opponent you still have to choose is offered above the table too
  const pick=G.po&&G.po.choice?`<div class="card"><h2>Choose your opponent</h2><div class="row">${G.po.choice.options.map(i=>`<button class="go" data-pick="${i}">${crest(G.clubs[i].name)}${G.clubs[i].name}</button>`).join('')}</div></div>`:'';
  return bar+pick+`<div class="card scroll"><h2>${d.name}</h2>
-  <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table><div class="row"><small>${zone.keys.map(([k,t])=>`<span><i class="key ${k}"></i>${t}</span>`).join(' · ')}</small></div></div>`;
+  <table><tr><th>Team</th><th>P</th><th>W</th><th title="Overtime wins">OW</th><th title="Overtime losses">OL</th><th>L</th><th>Goals</th><th>Pts</th></tr>${table(d.id).map((c,i)=>`<tr class="${c===G.clubs[0]||RES.some(k=>G.clubs[resIndex(k)]===c)?'me':''} ${zone.of(i)}"><td>${i+1}. ${teamLink(G.clubs.indexOf(c))}</td><td>${c.p}</td><td>${c.w}</td><td>${c.ow}</td><td>${c.ol}</td><td>${c.l}</td><td>${c.gf}:${c.ga}</td><td>${c.pts}</td></tr>`).join('')}</table><div class="row"><small>${zone.keys.map(([k,t])=>`<span><i class="key ${k}"></i>${t}</span>`).join(' · ')}</small></div></div>`;
 }
 
 // ---- taking a career with you: saved to a file, and read back from one ----

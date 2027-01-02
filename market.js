@@ -8,7 +8,7 @@ function buildListings(){
  G.clubs.forEach((c,i)=>{if(i&&c.players&&!myResIds().includes(i)){const n=1+rnd(2);for(let k=0;k<n;k++)listOne(i);}});
 }
 function listOne(i){
- const taken=new Set(G.listed.map(l=>l.id)),pool=G.clubs[i].players.filter(p=>!taken.has(p.id));
+ const taken=new Set(G.listed.map(l=>l.id)),pool=G.clubs[i].players.filter(p=>!taken.has(p.id)&&!justJoined(p));
  if(!pool.length)return;
  const p=pool[rnd(pool.length)];
  G.listed.push({id:p.id,club:i,loan:p.age<=23?Math.random()<.65:Math.random()<.2});
@@ -34,8 +34,20 @@ const loans=()=>G.squad.filter(p=>p.loan).length;
 const tooHigh=club=>club>0&&divOf(G.clubs[club].div).tier<=myDiv().tier-2;
 // Some men want to stay where they are, whatever their club has planned: they believe in a future there.
 // It is the same all season and is thought over again every summer. Young ones and old hands more often.
-const wantsToStay=p=>!p.loan&&nameHash('stay|'+p.name+'|'+p.id+'|'+G.season)%100<(p.age<=21?18:p.age>=31?22:12);
-const STAY_WHY='He does not want to leave: he hopes for a future at his club.';
+const hopesHere=p=>nameHash('stay|'+p.name+'|'+p.id+'|'+G.season)%100<(p.age<=21?18:p.age>=31?22:12);
+// A man who has just changed clubs gives the new one time: for half a year to a year, each his own, he does not want
+// to move again, not even on loan. p.since is the day he came (those who moved before it was noted: the start of the
+// season). One who has lost his club is free to go anywhere
+function justJoined(p){
+ const since=p.since||(p.moved===G.season?seasonStart():0);if(!since||p.loan)return 0;
+ const until=since+(182+nameHash('new|'+p.name+'|'+p.id)%184)*DAY;
+ return until>G.date&&!(G.market||[]).includes(p)?until:0;
+}
+const wantsToStay=p=>!p.loan&&(hopesHere(p)||!!justJoined(p));
+const fullDate=t=>`${dayShort(t)}/${new Date(t).getUTCFullYear()}`;
+const stayWhy=p=>justJoined(p)?`He joined his club only recently and does not want to move before ${fullDate(justJoined(p))}.`:'He does not want to leave: he hopes for a future at his club.';
+// the same on a button
+const stayWord=p=>justJoined(p)?'Just joined':'Wants to stay';
 // everyone else at the other clubs: nobody has put them up, but you may ask
 function unlisted(){
  const known=new Set((G.listed||[]).map(l=>l.id)),mine=myResIds();
@@ -44,7 +56,7 @@ function unlisted(){
 // why talks cannot start; money is checked when you make an offer
 function blocked(o){
  if(tooHigh(o.club))return'Not interested';
- if(o.club!==null&&wantsToStay(o.p)&&!bidFor(o.p.id))return'Wants to stay';
+ if(o.club!==null&&wantsToStay(o.p)&&!bidFor(o.p.id))return stayWord(o.p);
  // a player out on loan does not take up a place
  if(G.squad.length>=MAX)return'Squad full';
  if(o.type==='loan'&&loans()>=MAX_LOANS)return'Loan limit';
@@ -52,7 +64,7 @@ function blocked(o){
 }
 function signPlayer(o,fee,pay,years){
  const p=o.p;
- meetPlayer(p);book('buys',fee);
+ meetPlayer(p);book('buys',fee);noteMove(p,G.clubs[0].name,o.club===null?0:fee,o.type==='loan');
  G.pre=preSigned().filter(x=>x.id!==p.id);delete p.pre;delete p.suitor;
  p.salary=pay;if(years)p.until=seasonYear()+years-1;
  if(o.club===null)G.market=G.market.filter(q=>q!==p);
@@ -145,7 +157,7 @@ function transferResults(){
  const early=mf.type==='pre'&&!preOpen()?'<div class="card"><b>From 1 March you can talk to players whose contracts end this season.</b></div>':'';
  return`${early}<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
  ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
- <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}${trHead('age','Age','Age')}<th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`<button class="name" data-team="${o.club}" title="Open the team page">${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name}</button> <small>${TYPE[o.type]}</small>${wantsToStay(o.p)?` <small class="stays" title="${STAY_WHY}">Wants to stay</small>`:''}`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
+ <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}${trHead('age','Age','Age')}<th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`<button class="name" data-team="${o.club}" title="Open the team page">${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name}</button> <small>${TYPE[o.type]}</small>${wantsToStay(o.p)?` <small class="stays" title="${stayWhy(o.p)}">${stayWord(o.p)}</small>`:''}`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){
  const select=(key,label,options)=>`<label>${label}<select data-mf="${key}">${options.map(([v,t])=>`<option value="${v}" ${mf[key]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;

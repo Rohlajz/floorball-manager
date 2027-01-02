@@ -20,19 +20,29 @@ function history(p){
  return seeded('past|'+p.name,()=>madeHistory(p));
 }
 function madeHistory(p){
- const own=G.squad.includes(p)?G.clubs[0]:G.clubs.find((c,i)=>i&&c.players?.includes(p))||G.clubs[0],div=divOf(own.div)||myDiv();
- const clubs=G.clubs.filter((c,i)=>i&&divOf(c.div)?.tier===div.tier),comp=div.name;
+ const mine=G.squad.includes(p),there=mine?null:G.clubs.find((c,i)=>i&&c.players?.includes(p)),own=mine?G.clubs[0]:there||G.clubs[0],div=divOf(own.div)||myDiv();
+ const clubs=G.clubs.filter((c,i)=>i&&divOf(c.div)?.tier===div.tier);
  p.history=[];
  for(let back=Math.min(4,p.age-(G.season-1)-17);back>0;back--){
-  const z=between(12,22),club=clubs[rnd(clubs.length)].name,form=Math.max(.15,(rating(p)-30-back*2)/30);
+  const z=between(12,22),there=clubs[rnd(clubs.length)],club=there.name,comp=divOf(there.div).name,form=Math.max(.15,(rating(p)-30-back*2)/30);
   const row={season:1-back,comp,phase:'Regular season',team:club,z};
   if(p.gk)Object.assign(row,{zch:between(Math.ceil(z/2),z),bo:0});
   if(p.gk){row.min=row.zch*60;row.bo=Math.round(row.zch*between(35,65)/10);row.sv=Math.round(row.zch*between(100,145)/10);}
   else{const k=forward(p)?1:.5;Object.assign(row,{b:Math.round(z*form*k*between(5,11)/10),a:Math.round(z*form*between(3,9)/10),tm:2*between(0,6)});}
   p.history.push(row);
  }
+ // how this made-up man came from one club to the next: most of them for nothing
+ const stays=p.history.map(r=>[r.season,r.team]),first=(p.cr||[]).reduce((a,r)=>!a||r[0]<a[0]?r:a,null),begun=first?first[0]===1&&first[1]:G.season===1&&!p.mv&&(mine||there)&&own.name,moves=[];
+ if(begun)stays.push([1,begun]);
+ stays.forEach(([season,team],k)=>{if(k&&team!==stays[k-1][1])moves.push([season,team,Math.random()<.55?0:Math.round(value(p)*(.3+Math.random()*.6)/20)*20||20]);});
+ if(moves.length)p.mv=[...moves,...p.mv||[]];
  return p.history;
 }
+// p.mv keeps how he came to each club: [season, team, what was paid, 1 for a loan]; nothing paid means a free agent
+const noteMove=(p,team,fee,loan)=>{if(!loan)p.since=today();(p.mv=p.mv||[]).push(loan?[G.season,team,fee||0,1]:[G.season,team,fee||0]);};
+// what one computer club pays another
+const clubFee=p=>Math.round(value(p)*(.75+Math.random()*.55)/20)*20||20;
+const moveText=([,,fee,loan])=>loan?fee?`On loan for ${eur(fee)}`:'On loan':fee?`Bought for ${eur(fee)}`:'Free agent';
 // adds one match to the player's line for this season, competition and phase
 function recordMatch(p,{comp,phase,goals,assists,fouls,conceded,saves=0}){
  p.log=p.log||[];
@@ -43,29 +53,54 @@ function recordMatch(p,{comp,phase,goals,assists,fouls,conceded,saves=0}){
  if(p.gk){row.zch++;row.min+=60;row.bo+=conceded;if(row.sv!==undefined)row.sv+=saves;}
  else{row.b+=goals;row.a+=assists;row.tm+=fouls*2;}
 }
-// every season, one line for each team he played for, and the whole career at the bottom
+// The league a team played in that season: this season's is known, earlier ones stand in the final tables.
+// What is read from the tables is kept until a season is added
+let leagueBook={of:null,n:-1,at:new Map()};
+function leagueIn(season,team){
+ const c=season===G.season&&G.clubs.find(c=>c.name===team);
+ if(c)return divOf(c.div)?.name||'';
+ const seasons=G.hall?.seasons||[];
+ if(leagueBook.of!==seasons||leagueBook.n!==seasons.length){
+  const at=new Map();
+  for(const s of seasons){
+   at.set(s.season+'|'+G.clubs[0].name,s.league||'');
+   for(const[id,rows]of Object.entries(s.all?.tables||{}))for(const r of rows)at.set(s.season+'|'+r[0],divOf(id)?.name||'');
+  }
+  leagueBook={of:seasons,n:seasons.length,at};
+ }
+ return leagueBook.at.get(season+'|'+team)||'';
+}
+// Every season, one line for each team and league he played in, with the play-offs and the cup on lines of their
+// own, and the whole career at the bottom.
 // A goalkeeper's line also has the shots he saved and the goals he let in; "known" is false where a part of
 // it comes from the time before those were counted
 function careerList(p){
- const rows=new Map(),add=(season,team,z,g,a,tm,sv,ga)=>{
+ const rows=new Map(),add=(season,team,z,g,a,tm,sv,ga,po,league,cup)=>{
   if(!z)return;
-  const key=season+'|'+team,r=rows.get(key)||{season,team,z:0,g:0,a:0,tm:0,sv:0,ga:0,known:true};
+  const key=[season,team,po?1:0,league].join('|'),r=rows.get(key)||{season,team,league:league||'',z:0,g:0,a:0,tm:0,sv:0,ga:0,known:true,...(po?{po:true}:{}),...(cup?{cup:true}:{})};
   r.z+=z;r.g+=g;r.a+=a;r.tm+=tm;
-  if(sv===undefined||ga===undefined)r.known=false;else{r.sv+=sv;r.ga+=ga;}
+  if(sv==null||ga==null)r.known=false;else{r.sv+=sv;r.ga+=ga;}
   rows.set(key,r);
  };
- for(const r of[...history(p),...(p.log||[])])add(r.season,r.team,r.z,r.b||0,r.a||0,r.tm||0,r.sv,r.bo);
- for(const r of p.cr||[])add(...r);
- const list=[...rows.values()].sort((a,b)=>b.season-a.season);
+ // (a made-up past is played in the league that club began in; a line written in the editor has what was written, if anything)
+ for(const r of history(p))add(r.season,r.team,r.z,r.b||0,r.a||0,r.tm||0,r.sv,r.bo,r.phase==='Play-offs',r.ed||!r.comp?r.comp:leagueIn(1,r.team)||r.comp);
+ for(const r of p.log||[])add(r.season,r.team,r.z,r.b||0,r.a||0,r.tm||0,r.sv,r.bo,r.phase==='Play-offs',r.phase==='Play-offs'?leagueIn(r.season,r.team):r.comp,r.phase==='Cup');
+ for(const r of p.cr||[])add(...r.slice(0,8),...Array(Math.max(0,8-r.length)),!!r[8],leagueIn(r[0],r[1]));
+ const part=r=>r.cup?1:r.po?2:0,list=[...rows.values()].sort((a,b)=>b.season-a.season||(a.team===b.team?part(a)-part(b):0));
  return{list,total:list.reduce((s,r)=>({z:s.z+r.z,g:s.g+r.g,a:s.a+r.a,tm:s.tm+r.tm,sv:s.sv+(r.known?r.sv:0),ga:s.ga+(r.known?r.ga:0),known:s.known||r.known}),{z:0,g:0,a:0,tm:0,sv:0,ga:0,known:false})};
 }
 // of the shots on his goal, the share he saved
 const savePct=(sv,ga)=>sv+ga?(Math.round(sv/(sv+ga)*1000)/10).toFixed(1)+' %':'–';
+const leagueText=r=>[r.league&&`<span>${r.league}</span>`,r.po&&'<span class="inpo">Play-offs</span>'].filter(Boolean).join(' ')||'–';
 function careerTable(p){
- const{list,total}=careerList(p);
+ const{list,total}=careerList(p),moves=p.mv||[],part=r=>r.cup?1:r.po?2:0,moveAt=r=>moves.findLastIndex(m=>m[0]===r.season&&m[1]===r.team);
+ // a club he has joined stands here before he has played for it, and the last club of a season above the one before it
+ const rows=[...list,...moves.filter((m,k)=>m[0]>0&&moveAt({season:m[0],team:m[1]})===k&&!list.some(r=>r.season===m[0]&&r.team===m[1])).map(m=>({season:m[0],team:m[1],league:leagueIn(m[0],m[1]),z:0,g:0,a:0,tm:0,sv:0,ga:0,known:true}))].sort((a,b)=>b.season-a.season||moveAt(b)-moveAt(a)||a.team.localeCompare(b.team)||part(a)-part(b));
+ // how he came is told once, on the first line with that club
+ const came=(r,n)=>{const k=moveAt(r);return k<0||rows.findIndex(o=>o.season===r.season&&o.team===r.team)<n?'':`<small class="came">${moveText(moves[k])}</small>`;};
  const cells=r=>(p.gk?[r.z,r.known?r.sv:'–',r.known?r.ga:'–',r.known?savePct(r.sv,r.ga):'–']:[r.z,r.g,r.a,r.g+r.a,r.tm]).map(v=>`<td>${v}</td>`).join('');
  const heads=p.gk?[['GP','Matches played'],['SV','Shots saved'],['GA','Goals conceded'],['SV%','Save percentage']]:[['GP','Matches played'],['G','Goals'],['A','Assists'],['PTS','Points'],['PIM','Penalty minutes']];
- return`${list.length?'':`<small>${p.real?'No matches in this career yet.':'No senior matches yet.'}</small>`}<div class="scroll"><table class="career"><tr><th>Season</th><th>Team</th>${heads.map(([h,t])=>`<th title="${t}">${h}</th>`).join('')}</tr>${list.map(r=>`<tr><td>${seasonName(r.season)}</td><td>${r.team}</td>${cells(r)}</tr>`).join('')}<tr class="season"><td>Career total</td><td></td>${cells(total)}</tr></table></div>`;
+ return`${list.length?'':`<small>${p.real?'No matches in this career yet.':'No senior matches yet.'}</small>`}<div class="scroll"><table class="career pcareer"><tr><th>Season</th><th>Team</th><th>League</th>${heads.map(([h,t])=>`<th title="${t}">${h}</th>`).join('')}</tr>${rows.map((r,n)=>`<tr><td>${seasonName(r.season).replace('/','/<wbr>')}</td><td>${r.team}${came(r,n)}</td><td>${leagueText(r)}</td>${cells(r)}</tr>`).join('')}<tr class="season"><td>Career total</td><td></td><td></td>${cells(total)}</tr></table></div>`;
 }
 // ---- how his rating has moved ----
 const monthNow=()=>{const d=new Date(today());return d.getUTCFullYear()*12+d.getUTCMonth();};
@@ -140,7 +175,7 @@ function cardButtons(p){
   const team=teamOf(p);
  if(team&&!p.loan){
   const can=canLeave(p),talks=brokenOff(p.id),youth=isJunior(team);
-  const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':'',!youth&&wantsToStay(p)?'He wants to stay: he hopes for a future here':''].filter(Boolean).join(' · ');
+  const state=[p.noOffers?'Incoming offers are blocked':'',p.saleList?'On the transfer list':'',p.loanList?'On the loan list':'',justJoined(p)?`He joined us only recently and does not want to leave before ${fullDate(justJoined(p))}`:!youth&&wantsToStay(p)?'He wants to stay: he hopes for a future here':''].filter(Boolean).join(' · ');
   const sends=Object.entries(SEND).filter(([,s])=>RES.includes(s.to)?resIndex(s.to)>=0:youth&&juniorSides().includes(s.to)&&s.to!==team).map(([k,s])=>({...s,k,why:sendWhy(p,s.to)}));
   // a man of the senior teams has one button, and picks the side in the window after it
   if(!youth){
@@ -148,7 +183,7 @@ function cardButtons(p){
    sends.push({k:'pickyouth',label:'Send to youth team',why:why.includes('')?'':why[0]});
   }
   return bar(youth?'':button(p.pre?'Signed elsewhere':talks?'Talks broke off':'Contract renewal',`data-prenew="${p.id}"`,!talks&&!p.pre),button('Offers','data-pop="offers"'),
-   button('Loan','data-pop="loan"',can),button('Transfer','data-pop="transfer"',can),button('Release','data-pop="release"',can,'release'),
+   button('Loan','data-pop="loan"',can&&!justJoined(p)),button('Transfer','data-pop="transfer"',can&&!justJoined(p)),button('Release','data-pop="release"',can,'release'),
    [state,youth?'Youth players have no contract to renew.':'',can?'':`You can't loan, sell or release him: the team would not have enough ${p.gk?'goalkeepers':'players'}.`,
     ...sends.filter(s=>s.why&&s.why!=='-').map(s=>`<span>${s.label}:</span> <span>${s.why}</span>`)],
    sends.filter(s=>s.why!=='-').map(s=>button(s.label,`data-pop="${s.k}"`,!s.why)).join(''));
@@ -170,7 +205,7 @@ function signing(p){
   return{youth:young,noSale:why,noLoan:'Youth players are not loaned.'};
  }
  const listed=offers().find(o=>o.p===p),club=G.clubs.findIndex((c,i)=>i&&(c.players||[]).includes(p)),entry=(G.listed||[]).find(l=>l.id===p.id);
- const common=tooHigh(club)?'He is not interested: his league is too far above yours.':club>0&&wantsToStay(p)&&!bidFor(p.id)?STAY_WHY:G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
+ const common=tooHigh(club)?'He is not interested: his league is too far above yours.':club>0&&wantsToStay(p)&&!bidFor(p.id)?stayWhy(p):G.squad.length>=MAX?'Your squad is full.':brokenOff(p.id)?'Talks broke off. Try again after the next match.':'';
  if(!listed&&club<0)return{noSale:'He cannot be signed.',noLoan:'He cannot be loaned.'};
  // a man his club has not put up itself (or only a scout has found) can be asked for either way
  const free=listed?.type==='free',open=!entry||entry.asked||entry.scouted,lent=!!entry&&!open&&(entry.loan||entry.lent)&&!entry.refused;
@@ -256,7 +291,7 @@ function cardWindow(p){
   if(!team)return'';
   const flag=(k,label,note)=>`<button class="flag ${p[k]?'on':''}" data-flag="${k}" aria-pressed="${!!p[k]}"><b>${label}<i>${p[k]?'On':'Off'}</i></b><small>${note}</small></button>`;
   title=`Offers for ${p.name}`;
-  body=flag('noOffers','Block incoming offers','No club sends an offer for him. Takes him off both lists.')+flag('loanList','Loan list','Clubs are invited to ask for him on loan. Offers arrive in Messages after matches.')+flag('saleList','Transfer list','Clubs are invited to buy him. Offers arrive in Messages after matches.')+offerList(p)+'<button data-pop="">Done</button>';
+  body=(justJoined(p)?`<p><small>He joined us only recently and does not want to leave before ${fullDate(justJoined(p))}</small></p>`:'')+flag('noOffers','Block incoming offers','No club sends an offer for him. Takes him off both lists.')+flag('loanList','Loan list','Clubs are invited to ask for him on loan. Offers arrive in Messages after matches.')+flag('saleList','Transfer list','Clubs are invited to buy him. Offers arrive in Messages after matches.')+offerList(p)+'<button data-pop="">Done</button>';
  }else if(cardPop.startsWith('offer:')){
   const m=offersFor(p).find(m=>m.id===+cardPop.slice(6));if(!m||!canLeave(p))return'';
   const loan=m.offer.kind==='loan';
@@ -284,7 +319,7 @@ function cardWindow(p){
 function offerList(p){
  const list=offersFor(p),can=canLeave(p);
  const row=m=>{const left=m.offer.until-G.day;
-  return`<div class="bid"><div><b>${crest(m.from,18)}${m.from}</b><small>${m.offer.kind==='loan'?'Loan until the end of the season':`Transfer for ${eur(m.offer.price)}`} · open for ${left} more match${left===1?'':'es'}</small></div><button class="go" data-pop="offer:${m.id}" ${can&&!thinking(p)?'':'disabled'}>Accept</button><button data-decline="${m.id}">Decline</button></div>`;};
+  return`<div class="bid"><div><b>${crest(m.from,18)}${m.from}</b><small>${m.offer.kind==='loan'?'Loan until the end of the season':`Transfer for ${eur(m.offer.price)}`} · open for ${left} more match${left===1?'':'es'}</small></div><button class="go" data-pop="offer:${m.id}" ${can&&!thinking(p)?'':'disabled'}>Accept</button>${m.offer.kind!=='loan'&&(m.offer.tries||0)<3?`<button data-counteropen="${m.id}" ${can&&!thinking(p)?'':'disabled'}>Counter offer</button>`:''}<button data-decline="${m.id}">Decline</button></div>`;};
  return`<h3>Active offers</h3>${thinking(p)?'<small>You agreed to a move. He is thinking it over; the answer comes to Messages.</small>':''}${list.length?list.map(row).join('')+(can?'':'<small>You cannot let him go: the team would be left too small.</small>'):'<small>No offers for him right now.</small>'}`;
 }
 function setFlag(p,key){
@@ -312,7 +347,7 @@ function cardAction(kind){
   const{youth,noSale}=signing(p);if(youth&&!noSale)signYouth(p,youth);
   return;
  }
- if(!canLeave(p))return;
+ if(!canLeave(p)||kind!=='release'&&justJoined(p))return;
  if(kind==='release'){leaveSquad(p);send('transfer','Club secretary',`${p.name} released`,`${tagName(p)} has left the club.`);}
  else if(kind==='transfer'){const price=salePrice(p);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
  else return askLoan(p);

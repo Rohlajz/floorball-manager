@@ -23,7 +23,7 @@ function injuryNews(p,club,i,ill,what,days){
  if(junior||!key&&!odd)return;
  const lines=[`${p.name} ${what}.`,`Days out: ${days}.`,key?`${club.name} will miss one of their best players.`:'',BAD[what]||''];
  headline('Injuries',`${club.name} lose ${p.name} to ${ill?'illness':'injury'}`,lines.filter(Boolean).map(t=>`<span>${t}</span>`).join(' '),
-  [`He should be back on ${dayShort(p.out.back)}.`,`${p.name} is ${p.age} years old and has a rating of ${rating(p)}.`,p.ls?.season===G.season&&p.ls.gp?`This season he has played ${p.ls.gp} matches, with ${p.ls.g} goals and ${p.ls.a} assists.`:'',standingLine(i)]);
+  [`He should be back on ${dayShort(p.out.back)}.`,`${p.name} is ${p.age} years old and has a rating of ${rating(p)}.`,p.ls?.season===G.season&&p.ls.gp?(k=>`This season he has played ${k('gp')} matches, with ${k('g')} goals and ${k('a')} assists.`)(x=>p.ls[x]+(p.ls.po?.[x]||0)):'',standingLine(i)]);
 }
 // for the player card: how he is, and for how long
 const healthText=p=>isOut(p)?`<span class="hurtmark">${p.out.ill?'🤒':'🤕'}</span> <span>${p.out.ill?'Ill':'Injured'}</span><small>days left: ${Math.ceil((p.out.back-today())/DAY)} · until ${dayShort(p.out.back)}</small>`:'Fine';

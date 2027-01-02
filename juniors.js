@@ -247,6 +247,8 @@ function jrDay(){
  for(const s of G.jr.series){
   if(jrOver(s))continue;
   const{x,y,ot}=s.a===0||s.b===0?jrMine(s.a,s.b,jrMatchOn(s.a,s.b,jrPoDate((s.start||0)+s.wa+s.wb))):jrGame(s.a,s.b);x>y?s.wa++:s.wb++;
+  // the result stays with the series, and for a match of others who scored in it
+  (s.g=s.g||[]).push(s.a===0||s.b===0?[x,y,ot]:[x,y,ot?Math.random()<.35?'SO':'OT':0]);if(s.a&&s.b)s.g.at(-1).push(jrBrief(s.a,s.b,...s.g.at(-1)));
   if(s.a===0||s.b===0){(G.jr.log=G.jr.log||[]).push({po:true,date:jrPoDate((s.start||0)+s.wa+s.wb-1),opp:s.a||s.b,home:s.a===0,x:s.a===0?x:y,y:s.a===0?y:x,ot,st:tellJuniors('youth',s.a||s.b,s.a===0,{x:s.a===0?x:y,y:s.a===0?y:x,ot},10)});sidePlayed('youth');}
   if(s.a===0||s.b===0)jrReport(null,s.a||s.b,s.a===0,s.a===0?x:y,s.a===0?y:x,ot,s);
   if(s.a===0||s.b===0)mine=`Juniors play-off: ${s.a===0?x:y}:${s.a===0?y:x}${ot?' '+otKind(ot):''} against ${G.clubs[s.a||s.b].name}.`;
@@ -322,12 +324,12 @@ function jrColumns(key){
 }
 // one play-off page: CE liga and both 1. liga groups all play into it
 function jrPlayoff(){
- const jr=G.jr,mode=G.poView||'bracket',kind={over:jrOver,winner:jrWin};
+ const jr=G.jr,mode=G.poView||'bracket',kind={over:jrOver,winner:jrWin,key:jrSeriesKey};
  return`<div class="card scroll"><h2>Play-off</h2><div class="row">${[['list','List'],['bracket','Bracket']].map(([v,t])=>`<button data-view="${v}" class="${mode===v?'on':''}">${t}</button>`).join('')}</div>
   <p><small>CE liga and both 1. liga groups share this play-off. The teams knocked out in the round of 16 play on for the 1. liga title.</small></p>
   ${jr.champion===null?'':`<p><b>Czech junior champions: ${G.clubs[jr.champion].name}</b><br>1. liga juniorů winners: ${G.clubs[jr.second].name}</p>`}
   ${!jr.stage?`<p><small>The play-offs have not started. The teams will be filled in after ${JR_ROUNDS} league rounds.</small></p>`:''}
-  ${Object.keys(JR_PARTS).map(k=>mode==='list'?drawList(JR_PARTS[k].name,jrColumns(k),false):drawBracket(JR_PARTS[k].name,jrColumns(k),false,kind)).join('')}
+  ${Object.keys(JR_PARTS).map(k=>mode==='list'?drawList(JR_PARTS[k].name,jrColumns(k),false,kind):drawBracket(JR_PARTS[k].name,jrColumns(k),false,kind)).join('')}
   ${mode==='list'&&!jr.stage?'<p>No series yet.</p>':''}</div>`;
 }
 // the same colours as the senior tables: green goes straight to the round of 16, blue plays round 1 first

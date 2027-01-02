@@ -33,14 +33,18 @@ const edKeys=p=>[...(p.gk?['gkp',...GK_SKILLS]:SKILLS),...(p.pos==='C'&&!p.gk?['
 const yearBorn=p=>FIRST_YEAR+G.season-1-p.age;
 // the seasons before the career, one line each: [season, team, matches, goals, assists, penalty minutes]
 // (a goalkeeper: [season, team, matches, shots saved, goals conceded])
-const pastRows=p=>careerList({...p,history:p.history&&[...p.history],log:null,cr:null}).list.map(r=>p.gk?[r.season,r.team,r.z,r.known?r.sv:0,r.known?r.ga:0]:[r.season,r.team,r.z,r.g,r.a,r.tm]);
+// and after the numbers the league, if it is known, and true for a line of the play-offs
+const pastEnd=(league,po)=>po?[league||'',true]:league?[league]:[],pastNumbers=r=>r.slice(2).filter(v=>typeof v==='number');
+const pastLeagues=()=>[...new Set([...(edAge==='u19'?[...Object.values(JR_GROUPS).map(g=>g.name),...['2','3'].map(n=>n+'. liga juniorů')]:[]),...DIVS.map(d=>d.name)])];
+const pastRows=p=>careerList({...p,history:p.history&&[...p.history],log:null,cr:null}).list.map(r=>[...(p.gk?[r.season,r.team,r.z,r.known?r.sv:0,r.known?r.ga:0]:[r.season,r.team,r.z,r.g,r.a,r.tm]),...pastEnd(r.league,r.po)]);
 let edShown='',edKeeper=false;
 const PAST_SEASONS=Array.from({length:12},(_,k)=>-k);
-function pastRow([season,team,...n]){
+function pastRow([season,team,...rest]){
+ const n=pastNumbers([0,0,...rest]),league=rest.find(v=>typeof v==='string')||'',po=rest.at(-1)===true;
  const names=n.length===3?['Matches played','Shots saved','Goals conceded']:['Matches played','Goals','Assists','Penalty minutes'];
- return`<tr class="pastrow"><td><select aria-label="Season">${PAST_SEASONS.map(s=>`<option value="${s}" ${s===season?'selected':''}>${seasonName(s)}</option>`).join('')}</select></td><td><input class="pteam" value="${esc2(team)}" maxlength="40" aria-label="Team"></td>${n.map((v,k)=>`<td><input type="number" min="0" max="${n.length===3&&k===1?9999:999}" value="${v}" aria-label="${names[k]}"></td>`).join('')}<td><button data-edpdel="1" aria-label="Remove season">✕</button></td></tr>`;
+ return`<tr class="pastrow"><td><select aria-label="Season">${PAST_SEASONS.map(s=>`<option value="${s}" ${s===season?'selected':''}>${seasonName(s)}</option>`).join('')}</select></td><td><input class="pteam" value="${esc2(team)}" maxlength="40" aria-label="Team"></td><td><input class="pleague" value="${esc2(league)}" maxlength="50" list="pastleagues" aria-label="League"><label class="ppo"><input type="checkbox" ${po?'checked':''}> <span>Play-offs</span></label></td>${n.map((v,k)=>`<td><input type="number" min="0" max="${n.length===3&&k===1?9999:999}" value="${v}" aria-label="${names[k]}"></td>`).join('')}<td><button data-edpdel="1" aria-label="Remove season">✕</button></td></tr>`;
 }
-const pastEditor=(rows,gk)=>`<div class="edpast"><h3>Previous seasons</h3><div class="scroll"><table class="career"><thead><tr><th>Season</th><th>Team</th><th title="Matches played">GP</th>${gk?'<th title="Shots saved">SV</th><th title="Goals conceded">GA</th>':'<th title="Goals">G</th><th title="Assists">A</th><th title="Penalty minutes">PIM</th>'}<th></th></tr></thead><tbody>${rows.map(pastRow).join('')}</tbody></table></div><button data-edpadd="1">Add season</button></div>`;
+const pastEditor=(rows,gk)=>`<div class="edpast"><h3>Previous seasons</h3><datalist id="pastleagues">${pastLeagues().map(l=>`<option value="${esc2(l)}"></option>`).join('')}</datalist><div class="scroll"><table class="career"><thead><tr><th>Season</th><th>Team</th><th>League</th><th title="Matches played">GP</th>${gk?'<th title="Shots saved">SV</th><th title="Goals conceded">GA</th>':'<th title="Goals">G</th><th title="Assists">A</th><th title="Penalty minutes">PIM</th>'}<th></th></tr></thead><tbody>${rows.map(pastRow).join('')}</tbody></table></div><button data-edpadd="1">Add season</button></div>`;
 // a new line for the season before the oldest one listed
 function addPast(){
  const body=document.querySelector('.edpast tbody');if(!body)return;
@@ -61,7 +65,7 @@ function editPlayer(p,e){
  if(e.since!==undefined)profile(p).joined=e.since-yearBorn(p);
  if(e.age!==undefined)delete p.history;
  if(e.pot!==undefined)p.pot=e.pot;
- if(e.past)p.history=e.past.map(([season,team,z,g,a,tm],_,l)=>p.gk&&l.every(r=>r.length===5)?{season,team,z,zch:z,sv:g,bo:a}:{season,team,z,b:g,a,tm});
+ if(e.past)p.history=e.past.map((r,_,l)=>{const[season,team,z,g,a,tm]=r,line={season,team,ed:1,comp:r.slice(2).find(v=>typeof v==='string')||'',...(r.at(-1)===true?{phase:'Play-offs'}:{}),z};return Object.assign(line,p.gk&&l.every(r=>pastNumbers(r).length===3)?{zch:z,sv:g,bo:a}:{b:g,a,tm});});
  p.pot=Math.max(p.pot,rating(p));
  p.set=Object.keys(e);
 }
@@ -121,7 +125,6 @@ function edLeagues(w,region){
  if(region==='cf')return['CE','A','B'].map(g=>({id:'jr'+g,name:JR_GROUPS[g].name,teams:JR_GROUPS[g].teams.split(';').map(n=>{const c=w.clubs.find((c,i)=>i&&c.name===n);return c?.youth?.length?{name:n,key:n+' U19',list:c.youth}:null;}).filter(Boolean)})).filter(l=>l.teams.length);
  return Object.keys(JRL).filter(k=>k.slice(2)[0]===region).map(k=>({id:k,name:jrlName(k),k}));
 }
-// (a second side that carries the name of a club of the national leagues has that club's players: it is changed there)
 function edSides(w,k){
  const national=new Set(w.jr.quali.groups.flat());
  return JRL_BASE[k].map((t,n)=>{const i=yOpponent(k,n),c=w.clubs[i];return i>0&&!national.has(i)&&c.youth?.length?{name:t.name,key:c.name+' U19',list:c.youth}:null;}).filter(Boolean);
@@ -204,10 +207,10 @@ function saveEdit(){
   }
   const past=[],junior=edAge==='u19';
   for(const tr of document.querySelectorAll('.pastrow')){
-   const season=+tr.querySelector('select').value,club=cleanName(tr.querySelector('.pteam').value),n=[...tr.querySelectorAll('input[type=number]')].map(x=>x.value===''?NaN:Math.round(+x.value));
+   const season=+tr.querySelector('select').value,club=cleanName(tr.querySelector('.pteam').value),end=pastEnd(cleanName(tr.querySelector('.pleague').value),tr.querySelector('.ppo input').checked),n=[...tr.querySelectorAll('input[type=number]')].map(x=>x.value===''?NaN:Math.round(+x.value));
    if(!club||n.some((x,k)=>!(x>=0&&x<=(n.length===3&&k===1?9999:999))))return edFail('Previous seasons: fill in the team and numbers from 0 to 999.');
-   if(past.some(r=>r[0]===season&&r[1]===club))return edFail('Previous seasons: the same season and team is there twice.');
-   past.push([season,club,...n]);
+   if(past.some(r=>r[0]===season&&r[1]===club&&JSON.stringify(r.slice(2).filter(v=>typeof v!=='number'))===JSON.stringify(end)))return edFail('Previous seasons: the same season, team and league is there twice.');
+   past.push([season,club,...n,...end]);
   }
   past.sort((a,b)=>b[0]-a[0]);
   // kept if it was changed now or in an earlier save

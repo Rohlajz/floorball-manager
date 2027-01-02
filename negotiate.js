@@ -37,7 +37,7 @@ const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){
  // a man nobody has listed: his club is asked whether it would sell
  if(!offers().some(o=>o.p.id===id)){const u=unlisted().find(o=>o.p.id===id);if(!u||blocked(u))return;G.listed.push({id,club:u.club,loan:false,scouted:true,asked:true});}
- const o=offers().find(o=>o.p.id===id);if(!o||blocked(o)==='Wants to stay'||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
+ const o=offers().find(o=>o.p.id===id);if(!o||blocked(o)===stayWord(o.p)||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
  // an offer already out is where the talks start from
  const b=bidFor(id),had=b&&(b.ask||b);
  // agreed already: all that is left is your confirmation

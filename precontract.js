@@ -12,7 +12,7 @@ const preWageRoom=skip=>budget().wage-wageBill()-heldWages(skip)+G.squad.filter(
 const preSquad=skip=>G.squad.filter(p=>!p.loan&&!playerEnds(p)).length+preSigned().length+preBids(skip).length+heldPlaces(skip);
 function preBlocked(o){
  if(tooHigh(o.club))return'Not interested';
- if(wantsToStay(o.p)&&!bidFor(o.p.id))return'Wants to stay';
+ if(wantsToStay(o.p)&&!bidFor(o.p.id))return stayWord(o.p);
  if(preSquad(o.p.id)>=MAX)return'Squad full';
  return brokenOff(o.p.id)?'Talks broke off':'';
 }
@@ -79,7 +79,7 @@ function preDay(){
    p.pre=s.club;delete p.suitor;
    send('transfer','Club secretary',`${p.name} signs with ${p.pre}`,`${tagName(p)} has agreed to join ${p.pre} next season. He plays for us until the season ends and cannot be renewed.`,{tab:'Contracts',action:'Open contracts'});
    headline('Transfers',`${p.pre} sign ${p.name} for next season`,`He leaves ${G.clubs[0].name} when his contract runs out.`);
-  }else if(Math.random()<.013*loyalty(p).m**2*(p.age>35?.4:1)){
+  }else if(!justJoined(p)&&Math.random()<.013*loyalty(p).m**2*(p.age>35?.4:1)){
    const pool=G.clubs.filter((c,i)=>{if(!i||myResIds().includes(i)||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<7&&level>=rating(p)-10&&level<=rating(p)+6;});
    if(!pool.length)continue;
    p.suitor={club:pool[rnd(pool.length)].name,day:G.date+10*DAY};
@@ -92,7 +92,7 @@ function preLeave(p){
  const to=G.clubs.find(c=>c.name===(p.pre||p.suitor?.club));
  delete p.pre;delete p.suitor;
  if(!to||!to.players)return;
- p.num=0;delete p.salary;p.until=seasonYear()+1;to.players.push(p);
+ p.num=0;delete p.salary;p.until=seasonYear()+1;to.players.push(p);noteMove(p,to.name,0);
 }
 // the new season: players who agreed to join you leave their clubs and wait for your confirmation
 function preArrive(){
@@ -189,7 +189,7 @@ function aiPreMoves(){
  for(const{id,from,to}of G.aiPre||[]){
   const p=G.clubs[from]?.players?.find(p=>p.id===id),c=G.clubs[to];if(!p||!c?.players||c.gone||p.pre!==c.name)continue;
   const weak=c.players.filter(q=>!q.gk===!p.gk&&!q.fromMain&&!q.fromYouth&&!q.pre&&!q.loan).sort((a,b)=>rating(a)-rating(b))[0];if(!weak)continue;
-  giveUp(from,p);c.players[c.players.indexOf(weak)]=p;
+  giveUp(from,p);c.players[c.players.indexOf(weak)]=p;noteMove(p,c.name,0);
   if(weak.real){delete weak.salary;delete weak.until;weak.num=0;weak.freed=G.season;G.market.push(weak);}
   p.num=0;p.moved=G.season;delete p.pre;delete p.salary;p.until=seasonYear()+rnd(3);
  }

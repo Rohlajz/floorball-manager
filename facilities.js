@@ -101,7 +101,8 @@ const STAGE_PULL=[[/play-down/i,1.1],[/semi/i,1.7],[/quarter/i,1.35],[/prelim|ro
 function matchPull(next=nextGame()){
  if(!next)return 1;
  const c=G.clubs[next.opp],town=n=>(TEAMS[n]||TEAMS[mainName(n)]||{}).town,mine=town(G.clubs[0].name)||G.clubs[0].town;let k=1;
- if(next.cup)k=[.75,.8,.85,.95,1.15,1.35,1.7,2.2][Math.max(0,cupStep(next.cup.slot))]||1;
+ if(next.friendly)k=FR_PULL;
+ else if(next.cup)k=[.75,.8,.85,.95,1.15,1.35,1.7,2.2][Math.max(0,cupStep(next.cup.slot))]||1;
  else if(next.series)k=STAGE_PULL.find(([name])=>name.test(next.series.name))?.[1]||1.25;
  else if(G.clubs[0].p>3){const t=table(),at=t.indexOf(c);k=at<0?1:at<3?1.18:at>t.length-4?.9:1;}
  if(mine&&town(c.name)===mine)k*=1.3;

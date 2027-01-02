@@ -57,7 +57,7 @@ function tripOf(i,opp,home,neutral){
 function nextKick(){
  const n=nextGame();if(!n)return null;
  const date=nextDate(),home=G.clubs[n.home?0:n.opp].name,away=G.clubs[n.home?n.opp:0].name;
- const time=!n.series&&!n.cup?roundSlot(0,G.round)?.time:n.cup?.time||kickoffTime(myDiv(),date,home,away);
+ const time=n.friendly?n.friendly.time:!n.series&&!n.cup?roundSlot(0,G.round)?.time:n.cup?.time||kickoffTime(myDiv(),date,home,away);
  return{date,time,home:n.home,neutral:!!n.cup&&!!n.neutral,...tripOf(0,n.host||n.opp,n.home,!!n.cup&&n.neutral)};
 }
 // from leaving for the hall until back home
@@ -82,7 +82,7 @@ let bBusy={};
 const travelText=min=>!min?'no travel':min<60?`travelling ${min} minutes`:`travelling ${durationText(min)}`;
 function kickLines(){
  const k=nextKick();if(!k||!k.time)return'';
- const n=nextGame(),league=!n.series&&!n.cup;
+ const n=nextGame(),league=!n.series&&!n.cup&&!n.friendly;
  const teams=[['A team',[k]],...league?RES.map(x=>[resName(x),bMatches(G.round,x)]):[],['Juniors',league?jrMatches(G.round):[]]];
  // each match with its day after the team's name
  return teams.map(([name,list])=>list.filter((m,i)=>list.findIndex(o=>o.date===m.date&&o.min===m.min)===i).map(m=>`<small class="kick"><span>${name}</span> (<span>${dayShort(m.date)}</span>) - <span>${travelText(m.min)}</span></small>`).join('')).join('');

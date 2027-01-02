@@ -6,7 +6,7 @@ function initInbox(){
 }
 function send(type,from,title,body,extra={}){
  initInbox();
- G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${seasonName()} · ${G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(today())}`,read:false,...extra});
+ G.messages.unshift({id:G.msgId++,type,from,title,body,when:`Season ${seasonName()} · ${preSeason()?'Pre-season':G.po?'Play-offs':'Round '+Math.min(G.round+1,roundsTotal())} · ${dayShort(today())}`,read:false,...extra});
  G.messages.length=Math.min(G.messages.length,60);
 }
 function headline(tag,title,body,more=[],extra={}){initInbox();G.media.unshift({id:G.msgId++,tag,title,body,more:more.filter(Boolean),date:dayShort(today()),on:today(),...extra});G.media.length=Math.min(G.media.length,12);}
@@ -155,12 +155,12 @@ function offerDay(){
  };
  // now and then a club asks about somebody who is not listed
  if(Math.random()<.035){
-  const list=G.squad.filter(p=>canSell(p)&&!p.noOffers&&!p.saleList&&!open(p));
+  const list=G.squad.filter(p=>canSell(p)&&!p.noOffers&&!p.saleList&&!justJoined(p)&&!open(p));
   if(list.length)sale(list[rnd(list.length)],.9,1.4);
  }
  // listed players draw offers much more often; up to three clubs can be waiting for an answer about the same man
  for(const p of myPlayers()){
-  if(p.noOffers||Math.random()>=(p.saleList?.06:0)+(p.loanList?.06:0)||!canLeave(p)||offersFor(p).length>=3)continue;
+  if(p.noOffers||justJoined(p)||Math.random()>=(p.saleList?.06:0)+(p.loanList?.06:0)||!canLeave(p)||offersFor(p).length>=3)continue;
   if(p.saleList&&(!p.loanList||Math.random()<.5))sale(p,.8,1.15);
   else{
    const c=clubs((t,c)=>t>=myDiv().tier&&clubRole(p,c.players)>0,p,true);

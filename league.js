@@ -55,6 +55,11 @@ function withLore(work){
  if(!LORE.deep){const k=fingerprint();if(k!==LORE.key||LORE.g!==G){LORE.m.clear();LORE.key=k;LORE.g=G;}}
  LORE.deep++;try{return work();}finally{LORE.deep--;}
 }
+// Work that gives clubs new leagues has to see every change at once: nothing is remembered while it goes on
+function withoutLore(work){
+ const deep=LORE.deep;LORE.deep=0;forget();
+ try{return work();}finally{LORE.deep=deep;forget();}
+}
 const recall=(key,make)=>{if(!LORE.deep)return make();let v=LORE.m.get(key);if(v===undefined)LORE.m.set(key,v=make());return v;};
 const divOf=id=>DIVS.find(d=>d.id===id)||(id==='REG'?REG_LEAGUE:undefined);
 const myDiv=()=>divOf(G.clubs[0].div);
@@ -174,15 +179,15 @@ function leagueNextDate(){
  return s?seriesDate(s):seasonEndDay();
 }
 // the day of your next match of any kind
-function nextDate(){const c=cupMine();return c&&(!leagueNext()||c.date<leagueNextDate())?c.date:leagueNextDate();}
+function nextDate(){const f=friendlyNext();if(f)return f.date;const c=cupMine();return c&&(!leagueNext()||c.date<leagueNextDate())?c.date:leagueNextDate();}
 // ---- day by day: the game has a date of its own, which moves towards the next match ----
 // the season runs from 1 July to 30 June, when contracts run out
 const seasonStart=()=>Date.UTC(seasonStartYear(),6,1);
 const seasonEndDay=()=>Date.UTC(seasonStartYear()+1,5,30);
 // there is still a day or a match to come before the new season
 const daysLeft=()=>!!nextGame()||today()<seasonEndDay();
-// no training before 10 August, nor after your last match
-const summerBreak=date=>!nextGame()&&!(G.po&&!G.po.done)||date<Date.UTC(seasonStartYear(),7,10);
+// no training between your last match and the pre-season
+const summerBreak=date=>!preOn(date)&&!nextGame()&&!(G.po&&!G.po.done);
 function today(){
  // careers saved before there were days start from their last match
  if(!G.date)G.date=G.po?nextDate()-DAY:G.round?leagueDates()[G.round-1]:seasonStart();
@@ -201,7 +206,7 @@ function dayPasses(){
  scoutDay();
  cupCatchUp();cupFarewell();
  // yesterday's B and youth matches that you did not watch are played
- sidePass(G.date);
+ sidePass(G.date);summerDay();
  if(G.jr)jrAdvance();
  jrlAdvance();
  playoffDay();
@@ -228,6 +233,7 @@ function weekMatches(){
  }
  else for(const m of seriesGames())add(m.date,m.opp,m.home,'Main',m.time,null,m.sure);
  const c=cupMine();if(c)add(c.date,c.opp,c.home,'Cup',c.time||matchTime(c.date,c.home,c.opp));
+ for(const f of friendlies())if(f.s==='yes'||f.s==='done')add(f.date,f.opp,f.home,f.k==='youth'?'U19 friendly':'Friendly',f.time,f.s==='done'?f:null);
  // cup and play-off games already played
  for(const r of G.results)if(r.round===null)add(r.date,r.opp,r.home,/Cup/.test(r.label)?'Cup':'Main','',r);
  for(const[kind,tag]of[...RES.map(k=>[k,resName(k)]),['youth','Youth'],['yb','Youth B'],['yc','Youth C']])for(const m of sideMatches(kind))add(m.date,m.opp,m.home,tag,m.time,m.done,m.sure,sideName(kind));
@@ -382,19 +388,58 @@ const far=(c,id)=>{const[x,y]=placeOf(c),[ax,ay]=AREAS[id];return((x-ax)*.65)**2
 // the line between West and East leans a little, as it does in the real groups
 const eastness=c=>{const[x,y]=placeOf(c);return x-.2*y;};
 function regroup(){
- // a swap must not put the B and C team of one club into the same group
- const stem=c=>pairOf(c.name)?.[0],meets=(c,o)=>!!stem(c)&&G.clubs.some(x=>x!==c&&x!==o&&x.div===o.div&&stem(x)===stem(c));
  const at=tier=>G.clubs.filter(c=>divOf(c.div)?.tier===tier);
  at(3).sort((a,b)=>eastness(a)-eastness(b)||a.name.localeCompare(b.name,'cs')).forEach((c,k,all)=>{c.div=k<all.length/2?'L3W':'L3E';c.region=c.div==='L3W'?'W':'E';});
  // start from the groups they are in and swap two clubs as long as that brings them closer to home
  // the Regional League groups and district leagues are shared out in the same way
- for(const four of LAYOUT==='real'?[at(4)]:[at(4),at(5).filter(c=>c.div!=='REG'),at(6)])
-  for(let again=true,n=0;again&&n<50;n++){
-   again=false;
-   for(const a of four)for(const b of four){
-    if(a.div!==b.div&&!meets(a,b)&&!meets(b,a)&&far(a,b.div)+far(b,a.div)<far(a,a.div)+far(b,b.div)-1e-9){[a.div,b.div]=[b.div,a.div];again=true;}
-   }
+ for(const four of LAYOUT==='real'?[at(4)]:[at(4),at(5).filter(c=>c.div!=='REG'),at(6)])nearer(four);
+}
+function nearer(four){
+ // a swap must not put the B and C team of one club into the same group
+ const stem=c=>pairOf(c.name)?.[0],meets=(c,o)=>!!stem(c)&&G.clubs.some(x=>x!==c&&x!==o&&x.div===o.div&&stem(x)===stem(c));
+ for(let again=true,n=0;again&&n<50;n++){
+  again=false;
+  for(const a of four)for(const b of four){
+   if(a.div!==b.div&&!meets(a,b)&&!meets(b,a)&&far(a,b.div)+far(b,a.div)<far(a,a.div)+far(b,b.div)-1e-9){[a.div,b.div]=[b.div,a.div];again=true;}
   }
+ }
+}
+// clubs of a Divize group with more than twelve go to the groups that have fewer, those for which it is easiest first
+function evenOut(){
+ const all=G.clubs.filter(c=>!c.gone&&DIVIZE.includes(c.div)),size=id=>all.filter(c=>c.div===id).length,stem=c=>pairOf(c.name)?.[0];
+ for(let n=0;n<60;n++){
+  const short=DIVIZE.filter(id=>size(id)<12);let best=null;
+  for(const c of all)if(size(c.div)>12)for(const id of short){
+   if(stem(c)&&all.some(o=>o!==c&&o.div===id&&stem(o)===stem(c)))continue;
+   const cost=far(c,id)-far(c,c.div);if(!best||cost<best.cost)best={c,id,cost};
+  }
+  if(!best)break;
+  best.c.div=best.id;
+ }
+}
+// For a while the summer that was skipped left the groups of the Divize with seven to thirty clubs. They are made up
+// anew with twelve each, and what was played in them so far this season is played again. (Not in the play-offs, and not
+// when a team of yours has played there already: then the next summer puts it right)
+function mendDivize(){
+ if(LAYOUT!=='real'||G.po)return false;
+ const all=G.clubs.filter(c=>!c.gone&&DIVIZE.includes(c.div)),size=id=>all.filter(c=>c.div===id).length;
+ if(all.length!==60||DIVIZE.every(id=>size(id)===12))return false;
+ const begun=all.some(c=>c.p),mine=[G.clubs[0],...myResIds().map(i=>G.clubs[i])].some(c=>all.includes(c));
+ if(begun&&mine)return false;
+ withoutLore(()=>{
+  evenOut();nearer(all);
+  if(!begun)return;
+  for(const c of all){
+   Object.assign(c,{p:0,w:0,ow:0,ol:0,l:0,gf:0,ga:0,pts:0,games:(c.games||[]).filter(g=>g.round===null)});
+   for(const p of c.players||[]){delete p.ls;if(p.cr)p.cr=p.cr.filter(r=>r[0]!==G.season||r[1]!==c.name);}
+  }
+  const total=roundsTotal();
+  for(const id of DIVIZE){
+   const to=Math.round(G.round*roundsIn(divOf(id))/total);
+   for(let r=0;r<to;r++)for(const[a,b]of fixtures(r,id))simulate(a,b,null);
+  }
+ });
+ return true;
 }
 // Every club has a home for good: its district league (c.home) and its Regional League group (c.grp). It goes
 // there whenever it comes down, and it can only go up into that group.
@@ -526,6 +571,7 @@ function moveRegions(order,groups,down4,toDivize,byRate,K){
  }
  for(const c of[...toDivize,...down4])c.div='';
  for(const p of plan)for(const c of[...p.low,...p.rise])c.div='';
+ evenOut();
  const holes=DIVIZE.flatMap(id=>Array(Math.max(0,divOf(id).size-members(id).length)).fill(id));
  toDivize.forEach((c,k)=>c.div=holes[k]||DIVIZE.at(-1));
  for(const{id,home,low,rise}of plan){
@@ -558,10 +604,11 @@ function promoteAndRelegate(){
  toNL.forEach((c,k)=>c.div=free[k]||'L3E');
  // Divize, Regional League and district leagues: everyone who moves is picked from the final tables
  const groups=tier=>DIVS.filter(d=>d.tier===tier).map(d=>d.id);
- const tenths=DIVIZE.map(d=>order[d][9]).sort(byPoints).slice(1);
- const down4=[...DIVIZE.flatMap(d=>order[d].slice(10)),...tenths];
  // the lower groups differ in size, so clubs from different ones are compared by points per game
  const byRate=(a,b)=>b.pts/(b.p||1)-a.pts/(a.p||1)||byPoints(a,b);
+ const tenths=DIVIZE.map(d=>order[d][9]).filter(Boolean).sort(byPoints).slice(1);
+ // (groups that are not of twelve, see mendDivize: as many go down as always, those with the fewest points per game)
+ const down4=DIVIZE.every(d=>order[d].length===12)?[...DIVIZE.flatMap(d=>order[d].slice(10)),...tenths]:DIVIZE.flatMap(d=>order[d]).filter(c=>!toNL.includes(c)).sort(byRate).slice(-14);
  // what having several teams means for a club: see twoTeams
  const K=twoTeams(toDivize,down4);
  divizeMakesWay(K,order,down4);
@@ -748,6 +795,7 @@ function aiMove(open,free){
  to.players[to.players.indexOf(weak)]=p;
  // a real player who makes way can still be signed by someone
  if(weak.real){delete weak.salary;delete weak.until;weak.num=0;weak.freed=G.season;G.market.push(weak);}
+ noteMove(p,to.name,from===null?0:clubFee(p));
  p.num=0;p.moved=G.season;delete p.salary;delete p.until;delete p.freed;
  return{name:p.name,age:p.age,r:rating(p),from:from===null?null:G.clubs[from].name,to:to.name,near:[to.div,from===null?null:G.clubs[from].div]};
 }
@@ -827,7 +875,7 @@ function strengthen(c,i,tier){
  for(let n=0;n<4&&pool.length&&behind>=1;n++){
   const[{p,j}]=pool.splice(Math.floor(Math.random()*Math.min(6,pool.length)),1),weak=c.players.filter(q=>!q.gk===!p.gk&&free(q)).sort((a,b)=>rating(a)-rating(b))[0];
   if(!weak||rating(weak)>=rating(p)-1)continue;
-  giveUp(j,p);c.players[c.players.indexOf(weak)]=p;p.num=0;p.moved=G.season;delete p.salary;p.until=seasonYear()+1+rnd(3);
+  giveUp(j,p);c.players[c.players.indexOf(weak)]=p;noteMove(p,c.name,clubFee(p));p.num=0;p.moved=G.season;delete p.salary;p.until=seasonYear()+1+rnd(3);
   if(weak.real){delete weak.salary;delete weak.until;weak.num=0;weak.freed=G.season;G.market.push(weak);}
   behind=c.level-clubLevel(c);
  }

@@ -36,7 +36,7 @@ function reluctance(p,tier,list,loan){
 function loyalty(p){
  const now=whereNow(p),why=[];let m=1;
  if(now.role===2){m-=.05;why.push('He plays regularly and likes it here.');}
- if(wantsToStay(p)){m-=.1;why.push('He hopes for a future here.');}
+ if(hopesHere(p)){m-=.1;why.push('He hopes for a future here.');}
  if(now.role===0){m+=.15;why.push('He is not playing much.');}
  if(rating(p)>LEVEL[now.tier]+6){m+=.1;why.push('He thinks he is good enough for a better league.');}
  return{m,why};
@@ -130,7 +130,7 @@ function joinRival(o,offer){
  }
  G.listed=(G.listed||[]).filter(l=>l.id!==p.id);
  const weak=realOnly(to)?null:to.players.filter(q=>!q.gk===!p.gk).sort((a,b)=>rating(a)-rating(b))[0];
- p.num=0;delete p.salary;
+ p.num=0;delete p.salary;noteMove(p,to.name,o.club===null?0:offer.fee??(o.type==='loan'?0:clubFee(p)),o.type==='loan');
  if(weak)to.players[to.players.indexOf(weak)]=p;else to.players.push(p);
  numberAll();
  send('transfer','Club secretary',`${p.name} chooses ${to.name}`,`${tagName(p)} ${o.type==='loan'?'goes on loan to':'joins'} ${to.name}. Their offer suited him better than ours.`);
@@ -242,11 +242,48 @@ function settleMove(m){
  if(!p||!canLeave(p)){m.offer.state='expired';return;}
  if(!playerAgrees(m)){
   m.offer.state='refused';
-  send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.${wantsToStay(p)?' He hopes for a future here.':''}`);return;
+  send('transfer','Club secretary',`${p.name} turns down ${m.from}`,`${tagName(p)} does not want the ${m.offer.kind==='loan'?'loan':'move'} and stays with us.${justJoined(p)?' He joined us only recently.':wantsToStay(p)?' He hopes for a future here.':''}`);return;
  }
  m.offer.state='agreed';
  const loan=m.offer.kind==='loan';
  send('transfer','Club secretary',`Confirm the move: ${p.name}`,`<p><span>${p.name} has agreed to join ${m.from}.</span>${loan?'':` <span>You receive ${eur(m.offer.price)}.</span>`}</p><p><span>Press Confirm move to complete it.</span></p>`,{move:m.id});
+}
+// ---- your own price for a player another club wants to buy ----
+// The club has a highest price in mind and keeps it to itself. Up to that it pays what you ask; somewhat above it, it
+// comes back with a better offer; for far too much it stays where it was or loses interest. Three times at most
+let counterFor=null,counterNote='';
+function askMore(id,price){
+ const m=G.messages.find(m=>m.id===id),o=m?.offer,p=o&&ownPlayer(o.pid);
+ if(!m||!offerOpen(m)||o.kind==='loan'||!p||thinking(p)||(o.tries||0)>=3)return;
+ if(!(price>o.price)){counterNote=`Ask for more than their offer of ${eur(o.price)}.`;return;}
+ o.max??=Math.round(o.price*(1.03+Math.random()**1.4*.55)/10)*10;
+ today();Object.assign(o,{ask:Math.round(price),tries:(o.tries||0)+1,state:'counter',due:G.date+(1+rnd(3))*DAY});counterFor=null;counterNote='';
+ if(!daysLeft())answerMore(m);
+}
+function answerMore(m){
+ const o=m.offer,p=ownPlayer(o.pid);
+ if(!p||!canLeave(p)){o.state='expired';return;}
+ const open=()=>{o.state='open';o.until=Math.max(o.until,G.day+2);m.title=`Offer of ${eur(o.price)} for ${p.name}`;};
+ const say=(title,text)=>send('transfer',m.from,title,text,{ofr:m.id});
+ if(o.ask<=o.max){
+  o.price=o.ask;open();
+  say(`${m.from} accept your price for ${p.name}`,`<span>They will pay ${eur(o.price)}.</span> <span>Press Accept offer if you want to sell him. He then has the last word himself.</span>`);
+ }else if(o.ask<=o.max*1.35&&o.max>o.price*1.02){
+  o.price=Math.round((o.price+(o.max-o.price)*(.6+Math.random()*.4))/10)*10;open();
+  say(`New offer for ${p.name}: ${eur(o.price)}`,`<span>${eur(o.ask)} is too much for us.</span> <span>We can go up to ${eur(o.price)}.</span>`);
+ }else if(Math.random()<(o.ask>o.max*1.8?.6:.25)){
+  o.state='gone';say(`${m.from} are no longer interested in ${p.name}`,`<span>${eur(o.ask)} is far more than we want to pay.</span> <span>We are looking for somebody else.</span>`);
+ }else{
+  open();say(`${m.from} stay at ${eur(o.price)} for ${p.name}`,`<span>${eur(o.ask)} is too much for us.</span> <span>Our offer of ${eur(o.price)} still stands.</span>`);
+ }
+}
+// the buttons of an offer, in its own message and in every later one about it
+function offerButtons(m){
+ const o=m.offer,p=ownPlayer(o.pid),free=!!p&&canLeave(p)&&!thinking(p);
+ if(!offerOpen(m))return`<small>${{thinking:'You agreed. He is thinking it over.',agreed:'The move waits for your confirmation.',refused:'He turned this move down.',accepted:'You accepted this offer.',declined:'You declined this offer.',counter:`You asked for ${eur(o.ask||0)}. They answer in a few days.`,gone:'They have withdrawn their offer.'}[o.state]||'This offer has expired.'}</small>`;
+ const left=3-(o.tries||0),more=o.kind!=='loan'&&left>0,asking=more&&counterFor===m.id;
+ const form=asking?`<div class="counter"><p><span>Their offer: ${eur(o.price)}</span> · <span>Value: ${eur(value(p))}</span></p><label for="counterprice">Your price</label><div class="tnum"><input id="counterprice" type="number" min="0" step="${arrowStep(eurValue(o.price))}" inputmode="decimal" value="${eurValue(Math.round(o.price*1.2/10)*10)}"><span>${curSign()}</span></div><button class="go" data-counter="${m.id}">Send</button><button data-counteroff="1">Cancel</button>${counterNote?`<b role="alert">${counterNote}</b>`:''}<small>${left===1?'This is the last time you can ask.':`You can ask ${left} times.`}</small></div>`:'';
+ return`<button class="go" data-accept="${m.id}" ${free?'':'disabled'}>Accept offer</button>${more&&!asking?`<button data-counteropen="${m.id}" ${free?'':'disabled'}>Counter offer</button>`:''}<button data-decline="${m.id}">Decline</button>${form}`;
 }
 // your last word on a player leaving
 function confirmMove(id,yes){
@@ -271,13 +308,13 @@ function bidsDay(){
    if(G.date>=b.until){dropBid(b);send('transfer','Club secretary',`The deal for ${b.name} has lapsed`,'It was not confirmed in time.');}
   }else if(G.date>=b.until)dropBid(b);
  }
- for(const m of[...G.messages||[]])if(m.offer?.state==='thinking'&&G.date>=m.offer.due)settleMove(m);
+ for(const m of[...G.messages||[]])if(m.offer?.state==='thinking'&&G.date>=m.offer.due)settleMove(m);else if(m.offer?.state==='counter'&&G.date>=m.offer.due)answerMore(m);
 }
 // the season ends: whatever is still out is answered now, loans are called off
 function closeBids(){
  for(const b of[...bids()])if(b.state==='sent'&&b.kind!=='loan'){b.rivals=[];decide(b);}
  G.bids=bids().filter(b=>b.state==='agreed'&&b.kind!=='loan');for(const b of G.bids)b.until=0;
- for(const m of[...G.messages||[]])if(m.offer?.state==='thinking')settleMove(m);
+ for(const m of[...G.messages||[]])if(m.offer?.state==='thinking')settleMove(m);else if(m.offer?.state==='counter')answerMore(m);
 }
 // the offers you have out, on the Transfers and Contracts pages
 function bidsCard(renew){

@@ -317,6 +317,19 @@ function cupFarewell(){
  // one piece of text for each sentence, which is how they are translated
  send('match','Český florbal',title,text.map(t=>`<span>${t}</span>`).join(' '),{tab:'Leagues',action:'Open leagues'});
 }
+// a result of the cup opens the statistics of its match, in the tables and in the bracket
+const cupGameAt=(m,slot)=>{const label='Czech Cup · '+cupRounds()[slot][0];return(G.clubs[m.a].games||[]).findIndex(g=>g.opp===m.b&&g.label===label&&g.x===m.x&&g.y===m.y);};
+const cupScore=(m,slot)=>{if(m.x===undefined)return'–';const at=cupGameAt(m,slot);return scoreButton(m,{me:G.clubs[m.a].name,opp:G.clubs[m.b].name,home:true,game:at<0?'':m.a+'|'+at},true);};
+function cupOpener(m){
+ if(!m||m.x===undefined)return'';
+ const slot=G.cup.games.findIndex(l=>l?.includes(m)),at=cupGameAt(m,slot),data=at<0?`data-nostat="${esc([G.clubs[m.a].name,G.clubs[m.b].name,1,m.x,m.y,otKind(m.ot)].join('|'))}"`:`data-game="${m.a}|${at}"`;
+ return`<button class="bopen" ${data} title="Match statistics" aria-label="Match statistics" aria-haspopup="dialog"></button>`;
+}
+// the matches of a group under its table, day after day
+function cupGroupGames(n,name){
+ const rows=G.cup.games.flatMap((l,slot)=>(l||[]).filter(m=>m.g===n).map(m=>`<tr class="${m.a===0||m.b===0?'me':''}"><td><small>${dayShort(cupDate(slot))}</small></td><td class="left">${name(m.a)} – ${name(m.b)}</td><td>${cupScore(m,slot)}</td></tr>`));
+ return rows.length?`<details class="gmatches" ${G.cup.groups[n].ids.includes(0)?'open':''}><summary>Matches <small>${rows.length}</small></summary><table>${rows.join('')}</table></details>`:'';
+}
 const cupMark=(through,html,title='Through to the next round')=>through?`<span class="fate up" title="${title}">${html}</span>`:html;
 // ---- the cup page ----
 let cupShown=null;
@@ -328,7 +341,7 @@ function cupBracket(from){
   const games=c.games[n];
   cols.push({title:`${cupRounds()[n][0]} · ${dayShort(cupDate(n))}`,list:games?games.map(m=>({a:m.a,b:m.b,wa:m.x??'',wb:m.y??'',m})):Array(size[cupStep(n)]).fill(null)});
  }
- const kind={green:true,over:s=>s.m.x!==undefined,winner:s=>cupWinner(s.m),name:i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name),own:s=>s.a===0||s.b===0};
+ const kind={green:true,over:s=>s.m.x!==undefined,winner:s=>cupWinner(s.m),name:i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name),own:s=>s.a===0||s.b===0,stat:s=>cupOpener(s.m)};
  return drawBracket('',layoutColumns(cols),false,kind).replace('<h3></h3>','');
 }
 function cupPage(){
@@ -337,8 +350,6 @@ function cupPage(){
  // -1 is the page of the groups, which is also what opens while they are being played
  const stage=cupShown===-1||rounds.includes(cupShown)?cupShown:/^[TOG]/.test(cupRounds()[now][1])?-1:rounds.find(n=>n>=now)??rounds.at(-1)??-1,qual=stage>=0&&cupQual(stage);
  const name=i=>teamLink(i,i===0?`<b class="mine">${G.clubs[i].name}</b>`:G.clubs[i].name);
- // a result opens the statistics of its match, as in the fixtures
- const score=(m,slot)=>{if(m.x===undefined)return'–';const label='Czech Cup · '+cupRounds()[slot][0],at=(G.clubs[m.a].games||[]).findIndex(g=>g.opp===m.b&&g.label===label&&g.x===m.x&&g.y===m.y);return scoreButton(m,{me:G.clubs[m.a].name,opp:G.clubs[m.b].name,home:true,game:at<0?'':m.a+'|'+at},true);};
  // a round appears here once it is known who meets whom in it
  const shown=cupRounds().map((r,i)=>[i,r[0]]).filter(([i])=>rounds.includes(i)),tabs=[...shown.filter(([i])=>cupQual(i)),[-1,'Groups'],...shown.filter(([i])=>!cupQual(i))];
  // a place in an open group that is still being played for in the qualifying
@@ -351,7 +362,7 @@ function cupPage(){
   const order=c.groups.map((_,n)=>n).sort((a,b)=>c.groups[b].ids.includes(0)-c.groups[a].ids.includes(0)||a-b);
   const passes=k=>old?k<2:k<4;
   body=(old?`<small>Group matches: ${[0,1,2].map(k=>dayShort(cupDate(k))).join(', ')}. Top part: the winners go to the round of 16, second places to the 5th round, the others to the 4th. Open part: the first two go to the 2nd round. Top part matches are 3 × 20 minutes, open part matches 3 × 15.</small>`:`<small>Open part: every group plays in one hall on ${dayShort(cupDate(cupSlot('O1')))} and ${dayShort(cupDate(cupSlot('O4')))}, 3 × 15 minutes. The first four go to the 2nd round, and their place decides where they stand in the bracket. Top part: ${['T1','T2','T3'].map(k=>dayShort(cupDate(cupSlot(k)))).join(', ')}, 3 × 20 minutes.</small>`)+(open.size?`<p><small>Q: this place goes to the winner of the qualifying.</small></p>`:'')+`
-  <div class="groups">${order.map(n=>`<div><h3>${c.groups[n].name}</h3>${c.groups[n].host!==undefined?`<small>Host: ${G.clubs[c.groups[n].host].name}</small>`:''}<table><tr><th class="left">Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${((through)=>cupTable(n).map((r,k)=>`<tr class="${r.i===0?'me':''} ${c.groups[n].top?['up','mid','risk','risk'][k]:passes(k)?'up':''}"><td class="left">${k+1}. ${cupMark(through.has(r.i),name(r.i))}${!c.groups[n].top&&open.has(r.i)?' <small title="Qualifying">Q</small>':''}</td><td>${r.p}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`).join(''))(cupThrough(n))}</table></div>`).join('')}</div>
+  <div class="groups">${order.map(n=>`<div><h3>${c.groups[n].name}</h3>${c.groups[n].host!==undefined?`<small>Host: ${G.clubs[c.groups[n].host].name}</small>`:''}<table><tr><th class="left">Team</th><th>P</th><th>Goals</th><th>Pts</th></tr>${((through)=>cupTable(n).map((r,k)=>`<tr class="${r.i===0?'me':''} ${c.groups[n].top?['up','mid','risk','risk'][k]:passes(k)?'up':''}"><td class="left">${k+1}. ${cupMark(through.has(r.i),name(r.i))}${!c.groups[n].top&&open.has(r.i)?' <small title="Qualifying">Q</small>':''}</td><td>${r.p}</td><td>${r.gf}:${r.ga}</td><td>${r.pts}</td></tr>`).join(''))(cupThrough(n))}</table>${cupGroupGames(n,i=>G.clubs[i].name)}</div>`).join('')}</div>
   <div class="row"><small><i class="key"></i>${old?'Top part 1st: round of 16 · Open part 1st–2nd: 2nd round · ':'Top part 1st: round of 16 · Open part 1st–4th: 2nd round · '}<i class="key mid"></i>Top part 2nd: 5th round · <i class="key risk"></i>Top part 3rd–4th: 4th round</small></div>`;
  }else if(G.cupView==='bracket'&&!qual)body=`<small>The final is played in Prostějov.</small>${cupBracket(stage)}`;
  else{
@@ -360,7 +371,7 @@ function cupPage(){
   const sorted=games&&[...games].sort((a,b)=>(b.a===0||b.b===0)-(a.a===0||a.b===0));
   // only the round on show says who came through it
   const side=(m,i)=>cupMark(m.x!==undefined&&cupWinner(m)===i,name(i),stage===cupFinal()?'Cup winner':undefined);
-  body=`<small>${dayLong(cupDate(stage))}${stage===cupFinal()?' · Prostějov':''} · 3 × ${cupStep(stage)>=2?20:15} minutes</small>${qual?`<p><small>The winners of qualifying round 2 play in the open groups. The letter is the group a match is for.</small></p>`:''}${sorted?`<table class="ties">${sorted.map(m=>`<tr class="${m.a===0||m.b===0?'me':''}">${codes(m)}<td class="left">${side(m,m.a)} <small>${divOf(G.clubs[m.a].div).name}</small></td><td>${score(m,stage)}</td><td class="left">${side(m,m.b)} <small>${divOf(G.clubs[m.b].div).name}</small></td></tr>`).join('')}</table>`:''}`;
+  body=`<small>${dayLong(cupDate(stage))}${stage===cupFinal()?' · Prostějov':''} · 3 × ${cupStep(stage)>=2?20:15} minutes</small>${qual?`<p><small>The winners of qualifying round 2 play in the open groups. The letter is the group a match is for.</small></p>`:''}${sorted?`<table class="ties">${sorted.map(m=>`<tr class="${m.a===0||m.b===0?'me':''}">${codes(m)}<td class="left">${side(m,m.a)} <small>${divOf(G.clubs[m.a].div).name}</small></td><td>${cupScore(m,stage)}</td><td class="left">${side(m,m.b)} <small>${divOf(G.clubs[m.b].div).name}</small></td></tr>`).join('')}</table>`:''}`;
  }
  return`<div class="row"><button data-leagues="1">All competitions</button></div><div class="card scroll"><h2>Czech Cup ${seasonStartYear()}/${(seasonStartYear()+1)%100} <small>Pohár Českého florbalu</small></h2><p>${status}</p>
  <div class="row chips">${tabs.map(([i,t])=>`<button data-cupstage="${i}" class="${stage===i?'on':''}">${t}</button>`).join('')}</div>${stage>=0&&!qual?`<div class="row">${[['table','Table'],['bracket','Bracket']].map(([v,t])=>`<button data-cupview="${v}" class="${(G.cupView||'table')===v?'on':''}">${t}</button>`).join('')}</div>`:''}${body}</div>`;

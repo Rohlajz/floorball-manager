@@ -978,9 +978,15 @@ function ai(p,dt){
  p.presses=false;
  if(o===p)return onTheBall(p,dt,sp,tac);
  const m=minds[p.t],short=!!p.down,have=!!o&&o.t===p.t,half=(ball.x-W/2)*dir;
- // a loose ball: whoever is there first goes for it, to where it will be by then. Short of players nobody
- // hunts it up the rink
- if(!o&&m.mine?.p===p&&(!short||half<-20)){
+ // a loose ball: whoever is there first goes for it, to where it will be by then. Short of players he goes for
+ // it up the rink too, but only when he gets there before any of them, so as not to leave his place for nothing.
+ // Once on his way he does not turn back because one of them has become a little quicker
+ const first=()=>{
+  const net=players[(1-p.t)*6+5],mine=m.mine.s-(p.hunts>played?.25:0);
+  if(m.theirs&&m.theirs.s<=mine||net&&net.gk&&dist(net,ball)<dist(p,ball))return false;
+  p.hunts=played+.4;return true;
+ };
+ if(!o&&m.mine?.p===p&&(!short||half<-20||first())){
   const at=reachTime(p,sp),read=Math.min(1,.5+p.int/170);p.presses=true;
   goTo(p,ball.x+(at.x-ball.x)*read,ball.y+(at.y-ball.y)*read,sp,dt);return;
  }
@@ -1382,6 +1388,8 @@ function headingIn(d){
  const z=(ball.h||0)+(ball.vh||0)*time-GRAVITY*time*time/2;
  return Math.abs(ball.y+ball.vy*time-GY)<GW-NET_R&&z<=BAR;
 }
+// whether side d has nobody in its net: another skater is on for the goalkeeper, or he is on his way to the bench
+const netBare=d=>{const g=players[d*6+5];return!g.gk||!!g.leaving;};
 function goal(t){
  adv=null;
  // had the offenders a penalty running already?
@@ -1404,12 +1412,15 @@ function goal(t){
  // a power-play goal ends the other side's oldest penalty; of a 2+2 it ends only one half:
  // with more than 2 minutes left the second half starts, otherwise the player comes back
  // how the sides stood when it went in, before any penalty ends
- const man=boxed(1-t)>boxed(t)?'PP':boxed(t)>boxed(1-t)?'SH':null;
+ // (six against five counts as a power play too: the goalkeeper has made way for one more skater)
+ const man=boxed(1-t)>boxed(t)?'PP':boxed(t)>boxed(1-t)?'SH':netBare(t)?'PP':null,bare=netBare(1-t);
+ if(man==='PP')tally.pp[t]++;
  const n=penalties.findIndex(x=>x.t===1-t&&!x.even);
- if(n>=0&&boxed(1-t)>boxed(t)){tally.pp[t]++;const x=penalties[n];if(x.left>PENALTY)x.left=PENALTY;else penalties.splice(n,1);}
+ if(n>=0&&boxed(1-t)>boxed(t)){const x=penalties[n];if(x.left>PENALTY)x.left=PENALTY;else penalties.splice(n,1);}
  log(t,'Goal: '+scorer);
  if(man)events[events.length-1].man=man;
  if(og)events[events.length-1].og=true;
+ if(bare)events[events.length-1].en=true;
  // a goal by the side fouled wipes out the waiting penalty (one half of a 2+2), unless one
  // was running already; any other goal leaves it to be served
  if(dl){

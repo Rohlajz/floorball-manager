@@ -183,11 +183,11 @@ function coachDay(){
 }
 // the buttons under his letter
 function coachButtons(m){
- const x=m.swap,p=ownPlayer(x.pid),there=teamWord(x.to),card=p?`<button data-card="${p.id}">Player card</button>`:'';
- if(x.state!=='open')return`<small>${x.state==='yes'?`You moved him to the ${there}.`:x.state==='both'?'You let him play for both teams.':'You left him where he is.'}</small>${card}`;
+ const x=m.swap,p=ownPlayer(x.pid),there=teamWord(x.to);
+ if(x.state!=='open')return`<small>${x.state==='yes'?`You moved him to the ${there}.`:x.state==='both'?'You let him play for both teams.':'You left him where he is.'}</small>`;
  const why=p?stands(p,x.to):'-';
- if(why==='-')return`<small>There is nothing left to decide.</small>${card}`;
- return`<button class="go" data-swap="${m.id}|yes" ${why?'disabled':''}>Move him to the ${there}</button>${x.both?`<button data-swap="${m.id}|both">Let him play for both teams</button>`:''}<button data-swap="${m.id}|no">Leave him where he is</button>${card}${why?`<small>${why}</small>`:''}`;
+ if(why==='-')return`<small>There is nothing left to decide.</small>`;
+ return`<button class="go" data-swap="${m.id}|yes" ${why?'disabled':''}>Move him to the ${there}</button>${x.both?`<button data-swap="${m.id}|both">Let him play for both teams</button>`:''}<button data-swap="${m.id}|no">Leave him where he is</button>${why?`<small>${why}</small>`:''}`;
 }
 function coachAnswer(key){
  const[id,say]=key.split('|'),m=G.messages.find(m=>m.id===+id),x=m?.swap,p=x&&ownPlayer(x.pid);if(!p||x.state!=='open')return;

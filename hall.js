@@ -39,7 +39,7 @@ function hallSeason(pos){
 function seasonSnapshot(){
  const name=i=>G.clubs[i].name;
  return{...hallJuniors,tables:Object.fromEntries(DIVS.map(d=>[d.id,table(d.id).map(c=>[c.name,c.p,c.w,c.ow,c.ol,c.l,c.gf,c.ga,c.pts])])),
-  po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[s.league==='R5'?s.id[3]-1:n,s.league,s.name,name(s.a),name(s.b),s.wa,s.wb]))};
+  po:(G.po?.stages||[]).flatMap((st,n)=>st.map(s=>[s.league==='R5'?s.id[3]-1:n,s.league,s.name,name(s.a),name(s.b),...(oneGame(s)?gameScore(s).filter(v=>v!==''):[s.wa,s.wb])]))};
 }
 // The junior leagues as they ended, taken before the sides move between them for the new season:
 // [region, id, name, rows]; a row is like one of a men's table, with a mark at the end for a side of your own
@@ -86,9 +86,9 @@ function historySeason(){
  // divisions share one play-up, so show only the series with this division's clubs
  const own=new Set(s.all.tables[id].map(r=>r[0])),list=s.all.po.filter(m=>wanted.includes(m[1])&&(d.tier<3||own.has(m[3])||own.has(m[4])));
  // the saved series, drawn the same way as on the Leagues page
- const series=list.map(([n,league,name,a,b,wa,wb])=>({n,league,name,a,b,wa,wb,id:league+(/play-(down|out)/i.test(name)?'-PD':'')}));
+ const series=list.map(([n,league,name,a,b,wa,wb,ot])=>({n,league,name,a,b,wa,wb,ot,id:league+(/play-(down|out)/i.test(name)?'-PD':'')}));
  const fate=fates(s.all.po.map(([,league,name,a,b,wa,wb])=>({league,name,a,b,wa,wb})),()=>true);
- const kind={over:()=>true,winner:m=>m.wa>m.wb?m.a:m.b,name:n=>fateMark(fate.get(n),club(n)),own:m=>m.a===you||m.b===you};
+ const kind={over:()=>true,winner:m=>m.wa>m.wb?m.a:m.b,name:n=>fateMark(fate.get(n),club(n)),own:m=>m.a===you||m.b===you,score:m=>[m.wa,m.wb,m.ot]};
  const stages=bracketParts(d).map(part=>{
   const cols=layoutColumns(STAGES.map((t,n)=>({title:part.titles?.[n]||t,list:series.filter(m=>m.n===n&&part.pick(m))})).filter(c=>c.list.length));
   return historyView==='list'?drawList(part.title,cols,part.named,kind):drawBracket(part.title,cols,part.named,kind);

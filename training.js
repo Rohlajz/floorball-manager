@@ -22,19 +22,21 @@ const trainTeams=()=>Object.keys(TRAIN_TEAMS).filter(t=>t==='main'||(t==='youth'
 function training(){
  if(!G.training?.week)G.training={...G.training,week:[...DEFAULT_WEEK]};
  for(const t of[...RES,'youth'])if(!G.training[t])G.training[t]=[...DEFAULT_WEEK];
- for(const week of[G.training.week,...RES.map(k=>G.training[k]),G.training.youth])week.forEach((k,day)=>{if(!SESSIONS[k])week[day]=DEFAULT_WEEK[day];});
+ const pre=G.training.pre||(G.training.pre={});for(const t of['main',...RES,'youth'])if(!pre[t])pre[t]=[...PRE_WEEK];
+ for(const week of[...Object.values(pre),G.training.week,...RES.map(k=>G.training[k]),G.training.youth])week.forEach((k,day)=>{if(!SESSIONS[k])week[day]=DEFAULT_WEEK[day];});
  return G.training;
 }
-const weekOf=t=>training()[t==='main'?'week':t];
-const sessionKey=(date,t='main')=>weekOf(t)[new Date(date).getUTCDay()];
+// (the pre-season has a week of its own for each team)
+const weekOf=(t,pre=false)=>pre?training().pre[t]:training()[t==='main'?'week':t];
+const sessionKey=(date,t='main')=>weekOf(t,preOn(date))[new Date(date).getUTCDay()];
 // the players who train as one group, and the sides they play for
 const trainSides=t=>t==='youth'?['youth',...YSIDES]:[t];
 const trainList=t=>t==='main'?G.squad:trainSides(t).flatMap(teamList);
 const mainMatchOn=date=>!!nextGame()&&date===nextDate();
 const sideMatchOn=(kind,date)=>(RES.includes(kind)?resIndex(kind)>=0:teamList(kind).length>0)&&sideMatches(kind).some(m=>m.date===date);
 // today's session of a group, or nothing on its match day. Youth sides that play do not train that day.
-const sessionOn=(date,t='main',side=t)=>summerBreak(date)||(t==='main'?mainMatchOn(date):sideMatchOn(side,date))?null:SESSIONS[sessionKey(date,t)];
-function setSession(day,key){if(SESSIONS[key]){weekOf(trainTeam)[day]=key;save();}}
+const sessionOn=(date,t='main',side=t)=>summerBreak(date)||(t==='main'?mainMatchOn(date):side==='youth'&&!!youthFriendly(date)||sideMatchOn(side,date))?null:SESSIONS[sessionKey(date,t)];
+function setSession(day,key){if(SESSIONS[key]){weekOf(trainTeam,trainPre??preSeason())[day]=key;save();}}
 // what each man of your teams does today: [player, his group, the session or nothing]
 const trainingToday=()=>Object.keys(TRAIN_TEAMS).flatMap(t=>trainSides(t).flatMap(side=>{
  const list=t==='main'?G.squad:teamList(side);if(!list.length)return[];
@@ -59,7 +61,7 @@ function trainDay(){
  }
  G.lastSession={date:G.date,better};
 }
-let trainView='plan';
+let trainView='plan',trainPre=null;
 // every player of the club in one list, sorted by the column you click; a second click turns it round
 let trainSort={key:'rating',dir:-1};
 const POSITION_ORDER=['GK','LD','RD','C','LW','RW'];
@@ -78,10 +80,11 @@ function trainingPage(){
  const teams=trainTeams();if(!teams.includes(trainTeam))trainTeam='main';
  const t=trainTeam,list=trainList(t),avg=Math.round(list.reduce((s,p)=>s+(p.fit??100),0)/(list.length||1)),tired=list.filter(p=>(p.fit??100)<65).length;
  const who=`<div class="row chips">${teams.map(k=>`<button data-trainteam="${k}" class="${k===t?'on':''}" aria-pressed="${k===t}">${TRAIN_TEAMS[k]}</button>`).join('')}</div>`;
+ const pre=trainPre??preSeason(),when=`<div class="row chips">${[[0,'During the season'],[1,'Pre-season']].map(([v,title])=>`<button data-trainpre="${v}" class="${pre===!!v?'on':''}" aria-pressed="${pre===!!v}">${title}</button>`).join('')}</div>`;
  const rows=Array.from({length:7},(_,k)=>{
-  const date=today()+(k+1)*DAY,day=new Date(date).getUTCDay(),key=sessionKey(date,t),match=t==='main'?mainMatchOn(date):t!=='youth'&&sideMatchOn(t,date);
+  const date=today()+(k+1)*DAY,day=new Date(date).getUTCDay(),key=weekOf(t,pre)[day],match=pre!==preOn(date)?false:t==='main'?mainMatchOn(date):t!=='youth'&&sideMatchOn(t,date);
   return`<div class="trainday"><div><b>${DAY_NAMES[day]}</b><small>${dayShort(date)}</small></div><i aria-hidden="true">${match?'🏆':SESSIONS[key].icon}</i>
   <div><select data-session="${day}" aria-label="Session">${Object.entries(SESSIONS).map(([v,s])=>`<option value="${v}" ${v===key?'selected':''}>${s.name}</option>`).join('')}</select><small>${match?'Match day: this time there is no training.':SESSIONS[key].about}</small></div></div>`;}).join('');
- return`${tabs}${who}<div class="card"><h2>Training week <small>${TRAIN_TEAMS[t]}</small></h2><small>${t==='youth'?'All your youth teams train together. A youth team with a match that day does not train.':'Only the players of this team train here.'} The week repeats until you change it.</small>${rows}</div>
+ return`${tabs}${who}${when}<div class="card"><h2>${pre?'Pre-season training week':'Training week'} <small>${TRAIN_TEAMS[t]}</small></h2><small>${t==='youth'?'All your youth teams train together. A youth team with a match that day does not train.':'Only the players of this team train here.'} The week repeats until you change it.</small>${pre?' <small>It is used from the end of all play-offs until 31 July.</small>':''}${rows}</div>
  <div class="card"><h2>Squad condition</h2><p>Average fitness <b>${avg}%</b></p><p>Players below 65% <b>${tired}</b></p></div>`;
 }

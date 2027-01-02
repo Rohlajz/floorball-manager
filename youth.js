@@ -206,7 +206,7 @@ function signYouth(p,i){
   send('transfer','Club secretary',`Offer for ${p.name} refused`,G.news);
   return false;
  }
- meetPlayer(p);book('buys',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,i);
+ meetPlayer(p);book('buys',value(p));noteMove(p,G.clubs[0].name+' U19',value(p));c.youth=c.youth.filter(q=>q!==p);G.clubs[0].youth.push(p);fillYouth(c,i);
  G.news=`${tagName(p)} is now ours.`;
  send('transfer','Club secretary',`${p.name} joins the youth team`,G.news);
  return true;
@@ -326,15 +326,18 @@ const teamPool=kind=>{
  // whom the coaches lend each other
  if(kind!=='main'&&teamCoach(kind))for(const p of coachLent(kind))if(!pool.includes(p))pool.push(p);
  // for a cup match the first team may take anyone from the B and C teams
- if(kind==='main'&&myResIds().length){const cup=cupDay();for(const p of RES.flatMap(teamList))if(!pool.includes(p)&&(cup||G.lineup.includes(p.id))){p.fit??=100;pool.push(p);}}
+ // and for a friendly match any player of the club, in the first team as in the juniors
+ if(kind==='youth'&&preSeason())for(const p of YSIDES.flatMap(teamList))if(!pool.includes(p))pool.push(p);
+ if(kind==='main'){const pre=preSeason(),cup=cupDay()||pre,add=(list,all)=>{for(const p of list)if((all||G.lineup.includes(p.id))&&!pool.includes(p)){p.fit??=100;pool.push(p);}};add(RES.flatMap(teamList),cup);add(myJuniors(),pre);}
  return pool;
 };
 // the next match of the first team is a cup match
 const cupDay=()=>{const c=cupMine();return!!c&&nextDate()===c.date;};
 // after the cup, those who only came up for it leave the first-team lineup
 function dropCupPlayers(){
- if(!myResIds().length||cupDay())return;
- G.lineup.forEach((id,slot)=>{const p=RES.flatMap(teamList).find(q=>q.id===id);if(p&&!teamsOf(p).includes('main')){G.lineup[slot]=null;G.lineup[slot]=coverFor(slot)?.id??null;}});
+ if(cupDay()||preSeason())return;
+ const lent=[...RES.flatMap(teamList),...myJuniors()];
+ G.lineup.forEach((id,slot)=>{const p=lent.find(q=>q.id===id);if(p&&!teamsOf(p).includes('main')){G.lineup[slot]=null;G.lineup[slot]=coverFor(slot)?.id??null;}});
 }
 // takes out of the first-team lineup anyone who may no longer play there, and fills his place
 function tidyLineup(){
@@ -419,7 +422,7 @@ function moveJunior(p,to){
  tidyLineup();
 }
 // ---- at most two skaters and one goalkeeper from your other teams in any match ----
-const GUEST_MAX=2,GUEST_GK=1,guestMax=gk=>gk?GUEST_GK:GUEST_MAX;
+const GUEST_MAX=2,GUEST_GK=1,guestMax=gk=>preSeason()?99:gk?GUEST_GK:GUEST_MAX;
 // The official limit counts only players from the club's other teams in the same category: men in a men's
 // team, juniors in a junior side. Juniors may fill as many places in a men's team as you like.
 const isGuest=(p,kind)=>{if(!p)return false;const home=homeTeam(p)||yKindOf(p)||kind;return home!==kind&&isJunior(home)===isJunior(kind);};
@@ -433,6 +436,7 @@ function guestSeat(used,p,kind){
 let guestRefused=false;
 function guestLine(list,kind){
  const warn=guestRefused;guestRefused=false;
+ if(preSeason())return'<p class="guests"><span>Friendly matches: no limit for players from your other teams.</span></p>';
  return`<p class="guests${warn?' warn':''}"><span>${isJunior(kind)?'Players from other junior teams':'Players from other men’s teams'}</span>: <b>${guestCount(list,kind)}/${GUEST_MAX}</b> · <span>Goalkeepers</span>: <b>${guestCount(list,kind,true)}/${GUEST_GK}</b>${warn?` <small>${isJunior(kind)?'Only two players and one goalkeeper from your other junior teams can be in the lineup.':'Only two players and one goalkeeper from your other men’s teams can be in the lineup. Youth players do not count.'}</small>`:''}</p>`;
 }
 // takes the extra ones out of the first-team lineup and puts your own in
@@ -506,7 +510,7 @@ function awayFor(kind){
   const m=G.jr&&jrCalendar().find(m=>m.date>=today()&&jrOpen(m)),c=m?jrClash(m):{};
   return p=>!!(c.main&&withMain(p)||c.b&&myBList().includes(p));
  }
- const n=nextGame(),clash=RES.includes(kind)&&!G.po&&!n?.cup&&bClash(G.round,kind);
+ const n=nextGame(),clash=RES.includes(kind)&&!G.po&&!n?.cup&&!n?.friendly&&bClash(G.round,kind);
  return p=>!!(clash&&withMain(p));
 }
 function teamPage(kind,action){

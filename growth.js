@@ -31,7 +31,7 @@ function growthAhead(p){
  if(t){
   const main=t==='first',group=main?'main':isJunior(t)?'youth':t,back=p.out?.back||0,hall=.875+G.fac.training*.125,busy=new Set(main?[...league,cup?.date]:sideMatches(t).map(m=>m.date));
   const help=learnsAt(p.age)*hall*(1+staffPower(TRAIN_COACH[group])*.08+(p.gk?staffPower(TRAIN_GKCOACH[group])*.1:0))*SESSION_LEARN;
-  if(!G.po?.done)for(let d=Math.max(today()+DAY,Date.UTC(seasonStartYear(),7,10));d<=end;d+=DAY)if(d>=back&&!busy.has(d))learn(d,help*SESSIONS[sessionKey(d,group)].develop,'training');
+  for(let d=today()+DAY;d<=end;d+=DAY)if(d>=back&&!busy.has(d))learn(d,help*SESSIONS[sessionKey(d,group)].develop,'training');
   const older=p.age<=30,points=(date,chance)=>{if(older)add(date,chance*pointOf(p),'matches');};
   if(main){
    // how often he plays: his share so far, or his place in the lineup when the season has hardly begun
