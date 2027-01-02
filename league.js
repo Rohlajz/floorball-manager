@@ -200,6 +200,7 @@ function dayPasses(){
  // a share of the lost fitness comes back, so tired players recover fastest
  const share=(recoveryShare(G.fac.medical)+staffPower('doctor')*.004)*(sessionOn(G.date)?.recover??1);
  for(const p of G.squad)p.fit=Math.min(100,p.fit+Math.ceil((100-p.fit)*share));
+ numberNew();
  trainDay();
  reserveDay();
  healthDay();
@@ -866,6 +867,8 @@ function adjustClubs(){
   if(!realOnly(c)||G.season>3)planSquad(c,c.level);
  });
  for(const[i,c]of G.clubs.entries())if(i&&!c.gone&&!mine.includes(i)&&DEPTH[divOf(c.div).tier]&&c.players?.length)fillSquad(c,i);
+ // (another position counts other skills: nobody is better than his own potential)
+ for(const c of G.clubs)for(const p of c.players||[])if(p.pot<rating(p))p.pot=rating(p);
 }
 // a club behind its aim signs men from smaller clubs, the best it can get at its level; in the first two summers real
 // players only

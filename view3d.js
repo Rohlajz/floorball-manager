@@ -501,7 +501,7 @@ function drawScene(dt){
   f.root.position.set(x,p.hop?Math.sin(Math.PI*p.hop.k)*1.1:cheer>1?Math.abs(Math.sin(cheer))*.24:0,z);// those a side does not use at three against three sit it out on the bench, out of the picture
   f.root.visible=!p.hide&&!p.idle;if(p.idle)f.label.visible=false;
   // turn smoothly towards the running direction
-  const want=-Math.atan2(p.fy,p.fx),diff=Math.atan2(Math.sin(want-f.angle),Math.cos(want-f.angle));
+  const want=-Math.atan2(p.fy,p.fx),diff=wrapPi(want-f.angle);
   f.angle+=diff*Math.min(1,dt*12);f.body.rotation.y=f.angle;
   f.stride+=v*dt*.06*(speed>1?.6:1);
   if(f.keep){moveKeeper(p,f,dt,v);return;}
@@ -519,11 +519,11 @@ function drawScene(dt){
   // with the ball he lifts his head and looks from one side to the other
   if(f.neck){
    let turn=0;
-   if(ball.owner===p&&p.look!==undefined){const d=-p.look-f.angle;turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.35,1.35);}
+   if(ball.owner===p&&p.look!==undefined){const d=-p.look-f.angle;turn=clamp(wrapPi(d),-1.35,1.35);}
    // everybody else keeps an eye on the ball
-   else if(f.rig&&!partying()){const d=-Math.atan2(ball.y-p.y,ball.x-p.x)-f.angle;turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.2,1.2);}
+   else if(f.rig&&!partying()){const d=-Math.atan2(ball.y-p.y,ball.x-p.x)-f.angle;turn=clamp(wrapPi(d),-1.2,1.2);}
    // past the stands he looks up at them
-   if(p.pump&&partying()){const d=-(party?.stand||-1)*Math.PI/2-f.angle;turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.2,1.2);}
+   if(p.pump&&partying()){const d=-(party?.stand||-1)*Math.PI/2-f.angle;turn=clamp(wrapPi(d),-1.2,1.2);}
    f.gaze=(f.gaze||0)+(turn-(f.gaze||0))*Math.min(1,dt*9*Math.max(1,speed));f.neck.rotation.y=f.gaze;
    f.neck.rotation.z=p.sad&&partying()?-.55:f.neck.userData.tilt||0;
   }

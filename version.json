@@ -1,6 +1,14 @@
 {
- "version": "2027-01-02.0248",
+ "version": "2027-01-02.0355",
  "notes": [
+  "A career takes up about eight times less room in the browser, so it can be saved for many more seasons, also on an iPhone, and saving holds up the page less. Careers already started are converted by themselves",
+  "If the browser has no room to save your career, the game says so",
+  "Fixed: a downloaded career was sometimes refused when it was uploaded again",
+  "Fixed: in the later seasons of a career the Settings page could fail to open or mix up some league matches",
+  "Fixed: the Sell button did nothing when you had too many players",
+  "Fixed: some juniors of clubs with many teams had no shirt number",
+  "League statistics show every goalkeeper with at least one match in that league, and players who changed clubs are counted in each league with what they did there",
+  "Second goalkeepers of the other teams get some matches too",
   "Free hits are never taken behind a goal line: the ball goes to the nearer corner mark and stays on its spot until it is played",
   "Home page: the fixtures are as long as the league table beside them",
   "Fixed: a match could freeze when a replay was shown soon after a timeout",

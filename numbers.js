@@ -2,8 +2,16 @@
 const tagName=p=>`#${p.num} ${p.name}`;
 function numberList(list){
  const used=new Set();
- // a club with more than 99 players has to share
- if(list.length>99){for(const p of list)if(!(p.num>=1&&p.num<=99))p.num=1+rnd(99);return;}
+ // a club with more than 99 players has to share, but never two players of one team
+ if(list.length>99){
+  const teams=new Map(),all=new Set(list.map(p=>p.num));
+  for(const p of list){const t=teamOf(p);teams.has(t)?teams.get(t).push(p):teams.set(t,[p]);}
+  for(const team of teams.values())for(const[i,p]of team.entries())if(!(p.num>=1&&p.num<=99)||team.some((q,k)=>k<i&&q.num===p.num)){
+   const free=[...Array(99)].map((_,i)=>i+1).filter(n=>!team.some(q=>q!==p&&q.num===n)),rare=free.filter(n=>!all.has(n));
+   p.num=pick(rare.length?rare:free);all.add(p.num);
+  }
+  return;
+ }
  for(const p of list){
   if(!(p.num>=1&&p.num<=99)||used.has(p.num)){
    const free=[...Array(99)].map((_,i)=>i+1).filter(n=>!used.has(n)&&!list.some(q=>q.num===n));
@@ -21,15 +29,31 @@ const playsUp=p=>(p.teams||[]).some(k=>k!=='youth')||coachUp(p);
 function numberAll(){
  // a new career hands out the same numbers every time
  fixed('num|'+G.clubs[0].name,()=>numberList(myMenList()));
- const youth=myYouthList(),men=new Set(myMenList().map(p=>p.num)),up=youth.filter(playsUp);
- for(const p of up)if(men.has(p.num))p.num=0;
- fixed('num|youth|'+G.clubs[0].name,()=>numberList(youth));
- for(const p of up)if(men.has(p.num))p.num=pick([...Array(99)].map((_,i)=>i+1).filter(n=>!men.has(n)&&!youth.some(q=>q.num===n)));
+ fixed('num|youth|'+G.clubs[0].name,numberJuniors);
  // players on the market keep theirs unless someone in your club wears it
  for(const p of G.market)if(!p.num)p.num=1+rnd(99);
  const own=new Set([0,...myResIds(),...juniorSides().filter(k=>k!=='youth').map(yIndex)]);
  G.clubs.forEach((c,i)=>{if(!own.has(i))fixed('num|'+c.name,()=>numberList([...c.players||[],...c.youth||[]]));});
 }
+// Nobody in a junior team has the number of a team-mate, and whoever also plays for the men none of theirs either.
+// Apart from that every junior has his own as long as there are enough: with many teams, men included, juniors of two
+// different teams may share one. A number that is good stays
+function numberJuniors(){
+ const team=new Map(),all=[...Array(99)].map((_,i)=>i+1);for(const k of juniorSides())for(const p of teamList(k))team.set(p,k);
+ const list=[...team.keys()],up=new Set(list.filter(playsUp)),men=up.size?new Set(myMenList().map(p=>p.num)):null,done=[];
+ const meet=(p,q)=>team.get(p)===team.get(q)||up.has(p)&&up.has(q);
+ for(const p of[...up,...list.filter(p=>!up.has(p))]){
+  const bad=!(p.num>=1&&p.num<=99)||up.has(p)&&men.has(p.num)||done.some(q=>q.num===p.num&&meet(p,q));
+  if(bad||done.some(q=>q.num===p.num)){
+   const open=all.filter(n=>!(up.has(p)&&men.has(n))&&!list.some(q=>q!==p&&q.num===n&&meet(p,q))),rare=open.filter(n=>!list.some(q=>q!==p&&q.num===n));
+   if(rare.length)p.num=p.gk&&bad&&rare.includes(1)?1:pick(rare);
+   else if(bad)p.num=open.length?pick(open):1+rnd(99);
+  }
+  done.push(p);
+ }
+}
+// somebody who has just come into one of your teams gets his number at once
+function numberNew(){yEnsure();if([...myMenList(),...myYouthList()].some(p=>!(p.num>=1&&p.num<=99)))numberAll();}
 // taking a number someone else wears swaps the two
 function setNumber(id,n){
  const all=[myMenList(),myYouthList()].find(l=>l.some(q=>q.id===id))||[],p=all.find(q=>q.id===id);
@@ -51,9 +75,9 @@ function numbersScreen(){
  const youth=numTeam==='youth',all=youth?myYouthList():myMenList();
  // whose he is, when it is not the first of the teams on the page
  const note=p=>{const t=teamOf(p);return youth?juniorName(t):t==='first'?'A team':resName(t);};
- const tile=n=>{const p=all.find(q=>q.num===n);
-  return p?`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${note(p)?`<small>${note(p)}</small>`:''}</div>`
-   :`<div class="num free" data-numdrop="${n}">${shirt(n)}<small>free</small></div>`;};
+ // (with more than 99 players two of them, in different teams, can have the same one)
+ const tile=n=>{const own=all.filter(q=>q.num===n),one=p=>`<div class="num" data-numdrop="${n}"><span class="shirt grip" data-drag="${p.id}">${shirt(n,p.gk)}</span><span>${p.name}</span>${note(p)?`<small>${note(p)}</small>`:''}</div>`;
+  return own.length?own.map(one).join(''):`<div class="num free" data-numdrop="${n}">${shirt(n)}<small>free</small></div>`;};
  return`<div class="row sub">${[['men','Men teams'],['youth','Youth teams']].map(([v,t])=>`<button data-nums="${v}" class="${numTeam===v?'on':''}" aria-pressed="${numTeam===v}">${t}</button>`).join('')}</div>
  <small>Drag a player's shirt to another number. Onto a free one he takes it; onto another player's the two swap.</small><div class="card nums">${Array.from({length:99},(_,i)=>tile(i+1)).join('')}</div>`;
 }

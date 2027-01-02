@@ -407,7 +407,7 @@ function onTheBall(p,dt,sp,tac){
 }
 // he turns towards what he is playing at, but no further than a man can without running round the ball
 function turnTo(p,x,y,most){
- const now=Math.atan2(p.fy,p.fx),to=Math.atan2(y-p.y,x-p.x),a=now+clamp(Math.atan2(Math.sin(to-now),Math.cos(to-now)),-most,most);p.fx=Math.cos(a);p.fy=Math.sin(a);
+ const now=Math.atan2(p.fy,p.fx),to=Math.atan2(y-p.y,x-p.x),a=now+clamp(wrapPi(to-now),-most,most);p.fx=Math.cos(a);p.fy=Math.sin(a);
 }
 const faceGoal=p=>{const x=GX[1-p.t]-p.x,y=(GY-p.y)*.8,d=hyp(x,y)||1;p.fx=x/d;p.fy=y/d;};
 // a ball that reaches his stick where he can score: first time, before the goalkeeper is across

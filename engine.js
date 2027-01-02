@@ -572,7 +572,7 @@ function steer(p,x,y,max,dt){
  // A skater at speed cannot turn on the spot: he runs an arc, the wider the faster he goes, and
  // keeps most of his pace through it. Only to turn right back does he brake first.
  if(!p.gk&&now>75&&want>75){
-  const from=Math.atan2(p.vy,p.vx),to=Math.atan2(y,x),off=Math.atan2(Math.sin(to-from),Math.cos(to-from));
+  const from=Math.atan2(p.vy,p.vx),to=Math.atan2(y,x),off=wrapPi(to-from);
   if(Math.abs(off)>.05&&Math.abs(off)<2){
    const turn=clamp(off,-grip*.95/now*dt,grip*.95/now*dt),a=from+turn,pace=want*(1-.22*Math.min(1,Math.abs(off)/1.4)),v=now+clamp(pace-now,-grip*.8*dt,grip*.55*dt);
    p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v;return;
@@ -591,7 +591,7 @@ function keeperFace(p,dt){
  if(p.save&&p.save.left>.25&&ball.owner!==p)return;
  const at=to?Math.atan2(to.y-p.y,(to.x-p.x)*dir):0,m=Math.abs(at);
  const want=ball.owner===p?clamp(at,-1.25,1.25):Math.sign(at)*(m<KEEPER_TURN?m:m<1.9?KEEPER_TURN:Math.max(.3,KEEPER_TURN-(m-1.9)*.6));
- const most=(ball.owner===p?p.wind>0?9:3.5:dist(p,ball)<260?7:4)*dt,a=now+clamp(Math.atan2(Math.sin(want-now),Math.cos(want-now)),-most,most);
+ const most=(ball.owner===p?p.wind>0?9:3.5:dist(p,ball)<260?7:4)*dt,a=now+clamp(wrapPi(want-now),-most,most);
  p.fx=Math.cos(a)*dir;p.fy=Math.sin(a);
 }
 // the body turns towards the run, or towards the ball when almost standing
@@ -603,7 +603,7 @@ function faceRun(p,dt){
  let x=p.vx,y=p.vy;
  if(ball.owner!==p&&(s<70||p.one>0)){x=ball.x-p.x;y=ball.y-p.y;}
  else if(s<=30)return;
- const now=Math.atan2(p.fy,p.fx),want=Math.atan2(y,x),turn=Math.atan2(Math.sin(want-now),Math.cos(want-now));
+ const now=Math.atan2(p.fy,p.fx),want=Math.atan2(y,x),turn=wrapPi(want-now);
  const a=now+clamp(turn,-11*dt,11*dt);p.fx=Math.cos(a);p.fy=Math.sin(a);
 }
 // when the ball changes hands everyone needs a moment to read it; clever players need less
@@ -1598,7 +1598,7 @@ function carry(own){
  let want=own.gk||own===freeHit?0:FOREHAND*bladeSide(own);
  if(own===freeHit)own.guard=false;
  if(near){
-  const heading=Math.atan2(own.fy,own.fx),away=Math.atan2(own.y-near.y,own.x-near.x),turn=Math.atan2(Math.sin(away-heading),Math.cos(away-heading));
+  const heading=Math.atan2(own.fy,own.fx),away=Math.atan2(own.y-near.y,own.x-near.x),turn=wrapPi(away-heading);
   want=clamp(turn,-1.9,1.9);
  }
  const deke=own.deke&&played-own.deke.start<1.3?own.deke:null;
@@ -1624,7 +1624,7 @@ function carry(own){
  // by the boards the blade cannot go through them: it comes round to run along them
  if(!rinkRoom(own,at)){
   const first=own.side<0?-1:1;
-  turn:for(let k=1;k<=24;k++)for(const s of[first,-first])if(rinkRoom(own,at+s*k*.13)){at+=s*k*.13;own.side=Math.atan2(Math.sin(at-heading),Math.cos(at-heading));break turn;}
+  turn:for(let k=1;k<=24;k++)for(const s of[first,-first])if(rinkRoom(own,at+s*k*.13)){at+=s*k*.13;own.side=wrapPi(at-heading);break turn;}
  }
  ball.x=own.x+Math.cos(at)*own.reach;ball.y=own.y+Math.sin(at)*own.reach;ball.vx=own.vx;ball.vy=own.vy;
  boards(ball,0);netBall(own.x,own.y);
@@ -1800,7 +1800,8 @@ function beatKeeper(p,dt,sp){
 // once he has seen where the ball is going. What he cannot reach in time may still hit his body.
 const STICK_ARC=2.3,CATCH=9,SWEET=[3,20],SWING_TIME=.08,LEGS=12;
 const stickSpeed=p=>175+p.ctl*.9,reachOf=p=>23+p.ctl/14+(p.one>0?REACH_ON-16:0);
-const wrapPi=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// an angle brought back to between minus half a turn and half a turn
+const TURN=2*Math.PI,wrapPi=a=>a-TURN*Math.round(a/TURN);
 // where it is when nothing is going on: in front of him on his own side
 function bladeRest(p){const a=Math.atan2(p.fy,p.fx)+.62*bladeSide(p);return[Math.cos(a)*24,Math.sin(a)*24];}
 // how long after the ball last changed its way he needs to see where it is going: hardly any time for the man

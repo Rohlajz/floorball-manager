@@ -137,6 +137,7 @@ function clauseCard(){
 function facilityTraining(p){
  for(const[f,skill]of[['gym','phy'],['analysis','int']])
   if(p.age<=30&&p[skill]<95&&Math.random()<(G.fac[f]-1)*.015)p[skill]++;
+ if(p.pot<rating(p))p.pot=rating(p);
 }
 function facilityCards(){
  return`${stadiumCard()}

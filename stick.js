@@ -259,7 +259,7 @@ const grips={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),d
 // he runs with one hand on the stick when the ball is not near
 const HOLD={at:.62,far:1.55,x:.56,z:-.17,hands:1.38,gap:.52,lean:.42,twist:.16,bend:.1,crouch:.8,wide:.2,solo:150};
 const freshGrip=s=>({at:.6*s,far:1.5,high:0,hands:1.44,turn:.9*s,low:1,top:1,lowAt:.5,air:0,wide:.1,T:v3(0,2,0),B:v3(0,3.6,0),free:[v3(.3,1.6,-.45),v3(.3,1.6,.45)],lean:-.4,twist:.15*s,bend:.07*s,crouch:.5,grab:0,face:1,solo:0,room:0,left:0,hit:null,beat:0});
-const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const wrap=a=>wrapPi(a);
 function holdStick(p,f,dt,v){
  const s=f.side,r=f.rig,q=f.grip||(f.grip=freshGrip(s)),G=grips,g=HOLD,quick=Math.max(1,speed),near=rate=>1-Math.exp(-dt*rate*quick),joy=partying();
  let holds=ball.owner===p&&state!=='timeout'&&hyp(ball.x-p.x,ball.y-p.y)<60;

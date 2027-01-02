@@ -116,38 +116,77 @@ const starters=()=>{const pool=teamPool('main');return G.lineup.map(id=>pool.fin
 const ready=()=>starters().length===DRESSED&&starters().every(Boolean)&&new Set(G.lineup).size===DRESSED;
 
 // ---- saving ----
-// A career is three megabytes of text. Writing it after every click held up the page each time, so a save is only
-// noted here, and the text is put together in small pieces while nothing else is going on. Whatever changes the career
-// meanwhile makes it start again, and leaving the page writes at once what is still missing.
-let saveDue=false,saveRun=null,saveTimer=0;
+// A career is several megabytes of text. Writing it after every click held up the page each time, so a save is only
+// noted here, and the text is put together and packed (pack.js) in small pieces while nothing else is going on. Whatever
+// changes the career meanwhile makes it start again, and leaving the page writes at once what is still missing.
+let saveDue=false,saveRun=null,saveTimer=0,packs=true;
+const saveRoom={},PACK_SEEN='floorball-manager-packed';
 function save(){numberAll();if(noCareer)return;saveDue=true;saveRun=null;if(!saveTimer)saveTimer=setTimeout(savePiece,200);}
+function saveStart(){
+ trackRatings();
+ return{g:G,pack:packer(saveRoom),keys:Object.keys(G).filter(k=>k!=='clubs'),text:'{',at:0,club:0};
+}
+// one small piece of it; true when that was the last one (the clubs, by far the most of it, come last)
+function saveStep(run){
+ if(run.at<run.text.length)run.pack.add(run.text.slice(run.at,run.at+=40000));
+ else if(run.keys.length){const k=run.keys.shift(),t=JSON.stringify(G[k]);run.at=0;run.text=t===undefined?'':JSON.stringify(k)+':'+t+',';if(!run.keys.length)run.text+='"clubs":[';}
+ else if(run.club<G.clubs.length)run.pack.add((run.club?',':'')+JSON.stringify(G.clubs[run.club++]));
+ else{run.pack.add(']}');return true;}
+ return false;
+}
 function savePiece(){
  saveTimer=0;if(!saveDue)return;
- const end=performance.now()+7;
- if(!saveRun){
-  trackRatings();
-  const{clubs,...rest}=G;
-  saveRun={g:G,at:0,clubs:[],rest:JSON.stringify(rest)};
- }
- while(saveRun.at<G.clubs.length&&performance.now()<end)saveRun.clubs.push(JSON.stringify(G.clubs[saveRun.at++]));
- if(saveRun.at<G.clubs.length||saveRun.g!==G){if(saveRun.g!==G)saveRun=null;saveTimer=setTimeout(savePiece,8);return;}
- const text=saveRun.rest.slice(0,-1)+',"clubs":['+saveRun.clubs.join(',')+']}';
- saveRun=null;saveDue=false;
- try{localStorage.setItem(KEY,text);}catch(e){slimDown();}
+ const end=performance.now()+7;let done=false;
+ if(saveRun?.g!==G)saveRun=saveStart();
+ while(!done&&performance.now()<end)done=saveStep(saveRun);
+ if(!done){saveTimer=setTimeout(savePiece,8);return;}
+ const run=saveRun;saveRun=null;saveDue=false;
+ if(!keepCareer(run.pack))slimDown();
 }
 // writes at once whatever has not been written yet
-function saveNow(){if(!saveDue||noCareer)return;clearTimeout(saveTimer);saveTimer=0;saveDue=false;saveRun=null;trackRatings();if(!store())slimDown();}
+function saveNow(){
+ if(!saveDue||noCareer)return;
+ clearTimeout(saveTimer);saveTimer=0;saveDue=false;
+ const run=saveRun?.g===G?saveRun:saveStart();saveRun=null;
+ while(!saveStep(run));
+ if(!keepCareer(run.pack))slimDown();
+}
 addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
-function store(){try{localStorage.setItem(KEY,JSON.stringify(G));return true;}catch(e){return false;}}
-// a very long career may outgrow the browser's storage: the least important things go first, until it fits again
+function keepCareer(p){
+ let text=p.done();
+ // the very first one in this browser is read back before it is trusted
+ let seen=null;try{seen=localStorage.getItem(PACK_SEEN);}catch(e){}
+ if(packs&&!seen)try{packs=p.same(text);}catch(e){packs=false;}
+ if(!packs)text=JSON.stringify(G);
+ try{localStorage.setItem(KEY,text);}catch(e){return false;}
+ if(packs&&!seen)try{localStorage.setItem(PACK_SEEN,'1');}catch(e){}
+ saveLost(false);return true;
+}
+function store(){const run=saveStart();while(!saveStep(run));return keepCareer(run.pack);}
+// A very long career may still outgrow the browser's storage: the least important things go first, until it fits again.
+// When even a small one does not fit, the browser has no room for this page at all (a private window, or a full disk):
+// nothing is thrown away then, and the manager is told to keep his career in a file
 function slimDown(){
- const games=test=>G.clubs.forEach((c,i)=>{if(test(c))for(const g of c.games||[])delete g.k;});
- for(const less of[()=>games(c=>c.div!==G.clubs[0].div),()=>games(()=>true),()=>G.clubs.forEach((c,i)=>{if(i)for(const p of[...c.players||[],...c.youth||[]]){delete p.rh;delete p.rx;}}),
-  ()=>G.clubs.forEach((c,i)=>{if(i)for(const p of c.players||[])delete p.cr;}),()=>{for(const r of G.results||[])delete r.st;}]){less();if(store())return;}
+ let size=0;try{size=pack(JSON.stringify(G)).length;}catch(e){}
+ if(size>1.5e6){
+  const games=test=>G.clubs.forEach((c,i)=>{if(test(c))for(const g of c.games||[])delete g.k;});
+  for(const less of[()=>games(c=>c.div!==G.clubs[0].div),()=>games(()=>true),()=>G.clubs.forEach((c,i)=>{if(i)for(const p of[...c.players||[],...c.youth||[]]){delete p.rh;delete p.rx;}}),
+   ()=>G.clubs.forEach((c,i)=>{if(i)for(const p of c.players||[])delete p.cr;}),()=>{for(const r of G.results||[])delete r.st;}]){less();if(store())return;}
+ }
+ saveLost(true);
+}
+// the bar that says so stays until a save succeeds
+function saveLost(lost){
+ let bar=document.getElementById('unsaved');
+ if(!lost){bar?.remove();return;}
+ if(bar)return;
+ bar=document.body.appendChild(Object.assign(document.createElement('div'),{id:'unsaved'}));bar.setAttribute('role','alert');
+ bar.innerHTML='<p><span>This browser has no room to save your career.</span> <span>Download it, so that you do not lose it.</span></p><button>Download career</button>';
+ bar.querySelector('button').onclick=downloadCareer;
 }
 function load(){
- let kept=null;try{kept=localStorage.getItem(KEY);G=JSON.parse(kept);}catch(e){G=null;}
+ let kept=null;try{kept=unpack(localStorage.getItem(KEY));G=JSON.parse(kept);}catch(e){G=null;}
  if(!G){noCareer=choosing=true;newGame();return;}
  if(kept.includes('"gkp"'))splitAllKeepers(G);
  startCareerRows();
@@ -210,7 +249,7 @@ function side(i){
  if(i===0){dropCupPlayers();capMain();}
  const c=G.clubs[i];
  // fifteen skaters and the first goalkeeper take part
- const six=i===0?starters():resKind(i)?matchLineup(resKind(i)):buildLines(clubFit(i));
+ const six=i===0?starters():resKind(i)?matchLineup(resKind(i)):keeperTurn(i,buildLines(clubFit(i)));
  return{name:c.name,special:specialFor(six,i===0),tactics:i===0?G.tactics:[c.tactics,c.tactics,c.tactics],lineup:six.slice(0,GK1+1).map((p,k)=>({...(i===0?fit(atPos(p,k)):atPos(p,k)),name:tagName(p),ovr:rating(p)})),
   // the second goalkeeper does not play, but he is on the bench for the goals
   reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
@@ -584,6 +623,7 @@ function drawPage(){
  dropCupPlayers();
  inboxSync();
  sponsorMail();
+ numberNew();
  let h='';
  if(tab==='Home')h+=homePage();
  if(tab==='Messages')h+=messagesPage();
@@ -802,7 +842,7 @@ $('office').onclick=e=>{
  else if(d.hview)historyView=d.hview;
  else if(d.sendscout)sendScout(d.sendscout);
  else if(d.up){const f=FACILITIES[d.up],cost=f.cost[G.fac[d.up]-1];if(!cost||G.money<cost)return;book('upgrades',cost);G.fac[d.up]++;}
- else if(d.sell){const p=G.squad.find(q=>q.id==d.sell);const price=Math.round(value(p)*.8);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
+ else if(d.sellnow){const p=G.squad.find(q=>q.id==d.sellnow);if(!p||!canSell(p)||justJoined(p))return;const price=Math.round(value(p)*.8);sellPlayer(p,price);send('transfer','Club secretary',`${p.name} sold`,`${tagName(p)} has left the club for ${eur(price)}.`);}
  else if(d.talks)startTalks(+d.talks);
  else if(d.pretalk)startPre(+d.pretalk);
  else if(d.offer)makeOffer();

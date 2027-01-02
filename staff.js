@@ -122,6 +122,7 @@ const fireStaff=role=>{const m=G.staff[role];delete G.staff[role];if(m)freeStaff
 function staffTraining(p){
  for(const[role,skill]of[['fitness','phy'],['analyst','int']])
   if(p.age<=30&&p[skill]<95&&Math.random()<staffPower(role)*.01)p[skill]++;
+ if(p.pot<rating(p))p.pot=rating(p);
 }
 // five stars, filled as far as the rating reaches
 const staffStars=m=>`<span class="stars" title="${staffRating(m)} of 99"><i style="width:${staffRating(m)/99*100}%">★★★★★</i>★★★★★</span>`;

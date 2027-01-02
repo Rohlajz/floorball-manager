@@ -97,8 +97,16 @@ function seasonLine(p){
  if(p.ls?.season!==G.season)p.ls={season:G.season,g:0,a:0,gp:0,pim:0};
  return p.ls;
 }
-// the fifteen skaters and first goalkeeper who take part, as in a match that is played out
-const turnout=i=>(resKind(i)?matchLineup(resKind(i)):i?buildLines(clubFit(i)):starters()).slice(0,GK1+1).filter(Boolean);
+// Computer teams give their second goalkeeper a match now and then in the regular season, the more often the less he is
+// behind the first. The club and the round decide it, so that the same man stands in goal before, during and after a match
+function keeperTurn(i,list){
+ const[a,b]=[list[GK1],list[GK1+1]];if(!a||!b||G.po)return list;
+ const gap=rating(a)-rating(b),share=gap<3?36:gap<6?26:gap<10?17:10;
+ if(nameHash(`gk|${G.clubs[i].name}|${G.season}|${G.round}`)%100>=share)return list;
+ const out=[...list];out[GK1]=b;out[GK1+1]=a;return out;
+}
+// the fifteen skaters and the goalkeeper who take part, as in a match that is played out
+const turnout=i=>(resKind(i)?matchLineup(resKind(i)):i?keeperTurn(i,buildLines(clubFit(i))):starters()).slice(0,GK1+1).filter(Boolean);
 function draw(pool,weight){
  let r=Math.random()*pool.reduce((s,p)=>s+weight(p),0);
  return pool.find(p=>(r-=weight(p))<=0)||pool.at(-1);
@@ -196,8 +204,30 @@ function startStats(){
  for(const p of G.squad)for(const r of p.log||[])if(r.season===G.season&&r.phase!=='Cup'){addLine(p,'gp',r.z);addLine(p,'g',r.b||0);addLine(p,'a',r.a||0);addLine(p,'pim',r.tm||0);}
 }
 let statSort='pts',statKind='skaters',statSortGk='pct',statPhase='season';
-// the regular season and the play-offs are two tables
-const statLine=p=>p.ls?.season!==G.season?null:statPhase==='po'?p.ls.po:p.ls;
+// What everybody has done this season in the teams of one league, the regular season and the play-offs apart. A man who
+// has changed clubs counts in each league with what he did there. His card has a row for every team; the matches for
+// your first team have none: they are what is left of his season when the rows are taken away
+function leagueLines(d,gk){
+ const at=new Map(members(d.id).map(i=>[G.clubs[i].name,i])),po=statPhase==='po',mine=new Set(ownPlayers()),out=[];
+ const KEYS=['gp','g','a','pim','sv','ga'],none=()=>({gp:0,g:0,a:0,pim:0,sv:0,ga:0});
+ const look=(p,i)=>{
+  if(!p.gk===gk||p.ls?.season!==G.season)return;
+  const all=po?p.ls.po:p.ls;if(!all?.gp)return;
+  const line={i:-1,p,...none()},rest={...none(),...all},rows=p.cr?.filter(r=>r[0]===G.season&&!!r[8]===po);
+  for(const r of rows||[]){
+   const k=at.get(r[1]);if(k!==undefined)line.i=k;
+   for(const key of KEYS){const n=r[CR_AT[key]]||0;rest[key]-=n;if(k!==undefined)line[key]+=n;}
+  }
+  // (in a very long career the rows of other clubs' players may have been cleared away: then it was for his club)
+  const own=rows||mine.has(p)?0:i;
+  if(rest.gp>0&&at.get(G.clubs[own]?.name)===own){if(line.i<0||own===i)line.i=own;for(const key of KEYS)line[key]+=rest[key];}
+  if(line.gp>0)out.push(line);
+ };
+ G.squad.forEach(p=>look(p,0));
+ G.clubs.forEach((c,i)=>{if(i)(c.players||[]).forEach(p=>look(p,i));(c.youth||[]).forEach(p=>look(p,i));});
+ for(const p of[...G.market||[],...(G.loanedOut||[]).map(l=>l.p)])look(p,-1);
+ return out;
+}
 const statPhases=d=>{if(!hasBracket(d)){statPhase='season';return'';}return`<div class="row">${[['season','Regular season'],['po','Play-offs']].map(([v,t])=>`<button data-lphase="${v}" class="${statPhase===v?'on':''}" aria-pressed="${statPhase===v}">${t}</button>`).join('')}</div>`;};
 const statNone=()=>statPhase==='po'&&!G.po?'<p>The play-offs have not started.</p>':'<p>No matches played yet.</p>';
 const statKinds=()=>`<div class="row">${[['skaters','Field players'],['gk','Goalkeepers']].map(([v,t])=>`<button data-lkind="${v}" class="${statKind===v?'on':''}" aria-pressed="${statKind===v}">${t}</button>`).join('')}</div>`;
@@ -205,18 +235,17 @@ const statKinds=()=>`<div class="row">${[['skaters','Field players'],['gk','Goal
 function keeperTable(d){
  const phases=statPhases(d);
  const pct=r=>r.sv+r.ga?r.sv/(r.sv+r.ga):-1,value={pct,sv:r=>r.sv,ga:r=>-r.ga,gp:r=>r.gp};
- const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>p.gk&&statLine(p)?.gp>0).map(p=>{const s=statLine(p);return{i,p,gp:s.gp,sv:s.sv||0,ga:s.ga||0};}));
+ const rows=leagueLines(d,true);
  rows.sort((x,y)=>value[statSortGk](y)-value[statSortGk](x)||pct(y)-pct(x)||y.gp-x.gp||x.p.name.localeCompare(y.p.name,'cs'));
- rows.splice(100);
  const head=(k,label,title)=>`<th title="${title}" aria-sort="${statSortGk===k?k==='ga'?'ascending':'descending':'none'}"><button class="sorthead${statSortGk===k?' on':''}" data-lsortgk="${k}">${label}${statSortGk===k?k==='ga'?' ↑':' ↓':''}</button></th>`;
- return`<div class="card scroll"><h2>${d.name}: goalkeeper statistics</h2>${phases}${statKinds()}<small>GP matches, SV shots saved, GA goals conceded, SV% share of shots saved. Press a heading to sort.</small>
+ return`<div class="card scroll"><h2>${d.name}: goalkeeper statistics</h2>${phases}${statKinds()}<small><span>Every goalkeeper with at least one match in this league.</span> <span>GP matches, SV shots saved, GA goals conceded, SV% share of shots saved. Press a heading to sort.</span></small>
  ${rows.length?`<table class="stats"><tr><th>#</th><th class="left">Player</th>${head('gp','GP','Matches played')}${head('sv','SV','Shots saved')}${head('ga','GA','Goals conceded')}${head('pct','SV%','Save percentage')}</tr>${rows.map((r,n)=>`<tr class="${r.i?'':'me'}"><td>${n+1}.</td><td class="left"><span class="who"><span title="${G.clubs[r.i].name}">${crest(G.clubs[r.i].name,16)}</span> <button class="name" data-card="${r.p.id}">${r.p.name}</button></span></td><td>${r.gp}</td><td>${r.sv}</td><td>${r.ga}</td><td><b>${savePct(r.sv,r.ga)}</b></td></tr>`).join('')}</table>`:statNone()}</div>`;
 }
 function statsTable(d){
  if(statKind==='gk')return keeperTable(d);
  const phases=statPhases(d);
  const value={pts:r=>r.g+r.a,g:r=>r.g,a:r=>r.a,gp:r=>r.gp,pim:r=>r.pim};
- const rows=members(d.id).flatMap(i=>playersOf(i).filter(p=>!p.gk&&statLine(p)?.gp>0).map(p=>{const s=statLine(p);return{i,p,g:s.g,a:s.a,gp:s.gp,pim:s.pim||0};}));
+ const rows=leagueLines(d,false);
  rows.sort((x,y)=>value[statSort](y)-value[statSort](x)||value.pts(y)-value.pts(x)||y.g-x.g||x.p.name.localeCompare(y.p.name,'cs'));
 // the first hundred, by whichever column is sorted on
  rows.splice(100);

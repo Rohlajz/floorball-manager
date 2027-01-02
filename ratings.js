@@ -105,13 +105,14 @@ function applyEdits(){
 function baseWorld(){
  if(editBase)return editBase;
  const keep=G;skipEdits=fixedStart=true;
- try{seeded('world',()=>startWorld());editBase=G;}
+ // (nothing remembered about the clubs of the career may be mixed with those of this world, and the other way round)
+ try{withoutLore(()=>seeded('world',()=>startWorld()));editBase=G;}
  finally{G=keep;skipEdits=fixedStart=false;setLayout(choosing?'real':G.layout||'old');fitSizes();}
  return editBase;
 }
 // looks at the base world as if it were the game, for the helpers that read it
 // (nothing saved in the editor is put on its players: the editor shows each change on a copy)
-function inBase(fn){const w=baseWorld(),keep=G,skip=skipEdits;G=w;skipEdits=true;try{return fn(w);}finally{G=keep;skipEdits=skip;}}
+function inBase(fn){const w=baseWorld(),keep=G,skip=skipEdits;G=w;skipEdits=true;try{return withoutLore(()=>fn(w));}finally{G=keep;skipEdits=skip;}}
 const edClubs=w=>w.clubs.map((c,i)=>({c,i})).filter(({c,i})=>i&&!c.gone&&c.players?.length);
 // ---- choosing a team: men or juniors, then the region, the league and the team ----
 // (no women's and no under-17 teams are in the game yet: they are listed, and cannot be chosen)
@@ -176,7 +177,7 @@ function editorWindow(){
   const list=(k,label,options)=>`<div><small>${label}</small><select data-ed="${k}" aria-label="${label}">${options.map(([o,t])=>`<option value="${o}" ${o===v[k]?'selected':''}>${t}</option>`).join('')}</select></div>`;
   const name=k=>k==='fac'?'Faceoff':k==='cnf'?'Confidence':NAMES[k];
   return`<div class="shade ed"><div class="player profile" role="dialog" aria-label="${esc2(p.name)}">
- <div class="phead">${face(p,72)}<span class="jersey">#${p.num}</span><div class="pname"><h2>${esc2(p.name)}</h2><small>${esc2(shown)}</small></div>
+ <div class="phead">${face(p,72)}${p.num?`<span class="jersey">#${p.num}</span>`:''}<div class="pname"><h2>${esc2(p.name)}</h2><small>${esc2(shown)}</small></div>
  <div class="prate"><div><small>Rating</small><b class="${grade(rating(p))}">${rating(p)}</b></div><div><small>Potential</small><input class="edpot" data-ed="pot" type="number" min="5" max="99" value="${v.pot}" aria-label="Potential"></div></div><button data-edclose="1" aria-label="Close">✕</button></div>
  <div class="covr"><div class="cleft">${cobweb(edKeys(p).map(k=>[name(k),v[k]]))}<div class="facts">${edKeys(p).map(k=>num(k,name(k),5,99)).join('')}</div></div>
  <div class="cright"><div class="facts">${box('name','Name',v.name,'maxlength="30"')}${p.num?num('num','Squad number',1,99):''}${p.gk?'':list('pos','Position',['LD','RD','LW','C','RW'].map(o=>[o,POSNAME[o]]))}${list('hand','Stick handling',Object.entries(HAND))}${num('age','Age',15,junior?YOUTH_AGE:45)}${box('born','Date of birth (day/month)',v.born,'maxlength="5"')}${box('city','Place of birth',v.city,'maxlength="30"')}${num('h','Height (cm)',140,220)}${num('w','Weight (kg)',40,130)}${box('nat','Nationality',v.nat,'maxlength="30"')}${num('since','Member since',1990,2040)}${junior?'':num('until','Contract until',2026,2040)}</div></div></div>

@@ -61,7 +61,7 @@ function trimSquad(){
 function overCard(){
  const i=myReserve();
  const acts=p=>{const off=mainSpare(p)?'':'disabled',away=!canSell(p)||justJoined(p)?'disabled':'',loan='loan|'+p.id;
-  return`${RES.filter(k=>resIndex(k)>=0).map(k=>`<button data-down="${p.id}" data-kind="${k}" ${off||teamList(k).length>=MAX?'disabled':''}>Send to ${resName(k)}</button> `).join('')}<button data-act="${loan}" ${away}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sell="${p.id}" ${away}>Sell ${eur(value(p)*.8)}</button>`;};
+  return`${RES.filter(k=>resIndex(k)>=0).map(k=>`<button data-down="${p.id}" data-kind="${k}" ${off||teamList(k).length>=MAX?'disabled':''}>Send to ${resName(k)}</button> `).join('')}<button data-act="${loan}" ${away}>${pending===loan?'Press again to loan':'Loan out'}</button> <button data-sellnow="${p.id}" ${away}>Sell ${eur(value(p)*.8)}</button>`;};
  return`<div class="card hero scroll"><h2>Too many players: ${G.squad.length} of ${MAX}</h2><p>Remove ${G.squad.length-MAX} before you can go on: ${i>=0?'send someone to the B team, ':''}loan someone out or sell someone.</p><div class="row"><button class="go" data-trim="1">${pending==='trim'?'Press again to confirm':`Let the assistant choose: ${G.squad.length-MAX} least useful`}</button></div><table><tr><th class="left">Player</th><th>Position</th><th>Now</th></tr>${[...G.squad].sort((a,c)=>rating(a)-rating(c)).map(p=>`<tr><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${acts(p)}</div></td><td>${p.pos}</td><td>${rating(p)}</td></tr>`).join('')}</table></div>`;
 }
 function heroCard(){
@@ -380,8 +380,9 @@ const careerButtons=()=>`<div class="row careerrow">${noCareer?'':'<button data-
  ${careerFile?`<div class="card"><h2>${careerFile.career.clubs[0].name}</h2><p>Loading this career erases the one you have now.</p><div class="row"><button class="go" data-career="load">Erase and load</button><button data-career="cancel">Cancel</button></div></div>`:''}
  ${careerNote?`<small role="status">${careerNote}</small>`:''}`;
 // a career file is only data: nothing in it may work as part of the page
-// (messages carry a little plain formatting; any other tag, or anything that could run, is refused)
-const safeTag=/<\/?(b|i|u|em|strong|small|br|p|span|div|table|tbody|thead|tr|td|th|ul|ol|li|h[1-6])(\s+(class|title|colspan)="[^"<>=]*")*\s*\/?>/gi;
+// (messages carry a little plain formatting, and names that open a player's card; any other tag, or anything that
+// could run, is refused)
+const safeTag=/<\/?(b|i|u|em|strong|small|br|p|span|div|table|tbody|thead|tr|td|th|ul|ol|li|h[1-6]|button)(\s+(class|title|colspan)="[^"<>=]*"|\s+data-card="\d+")*\s*\/?>/gi;
 const unsafeText=v=>/\bon[a-z]+\s*=|javascript:/i.test(v)||/<[a-z!\/?]/i.test(v.replace(safeTag,''));
 function readCareer(text){
  let bad=false;
@@ -421,7 +422,7 @@ function loadCareer(){
  };
  try{
   delete data.career.live;
-  localStorage.setItem(KEY,JSON.stringify(data.career));localStorage.removeItem(LIVE);
+  localStorage.setItem(KEY,pack(JSON.stringify(data.career)));localStorage.removeItem(LIVE);
   open();
   if(data.photos&&typeof data.photos==='object'){PHOTOS=data.photos;savePhotos();}
   careerNote='Career loaded.';
