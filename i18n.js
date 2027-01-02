@@ -190,6 +190,9 @@ Positioning~Postavení
 Reflexes~Reflexy
 Distribution~Rozehrávka
 Goalkeeping~Chytání
+Reactions~Reakce
+Shot stopping~Chytání střel
+Movement~Pohyb
 Tactics~Taktika
 Training~Trénink
 Motivation~Motivace
@@ -717,6 +720,10 @@ a loan fee of~poplatek za hostování
 a signing fee of~podpisový bonus
 a fee of~částku
 and {} per month~a {1} měsíčně
+{} has thought it over. It would take a signing fee of {} and {} per month. The terms hold for 5 days.~{1} si to rozmyslel. Chtěl by podpisový bonus {2} a {3} měsíčně. Podmínky platí 5 dní.
+{} has thought it over. It would take {} per month. The terms hold for 5 days.~{1} si to rozmyslel. Chtěl by {2} měsíčně. Podmínky platí 5 dní.
+{} has thought it over. It would take a signing fee of {} and {} per month.~{1} si to rozmyslel. Chtěl by podpisový bonus {2} a {3} měsíčně.
+{} has thought it over. It would take {} per month.~{1} si to rozmyslel. Chtěl by {2} měsíčně.
 {} thought it over. It would take {}.{}~{1}: po zvážení by bylo potřeba {2}.{3}
 him and~jeho a
 Our offer for {} is too far from what would persuade {}.{}~Naše nabídka na hráče {1} je daleko od toho, co by přesvědčilo {2}.{3}
@@ -1301,7 +1308,7 @@ Our offer to {} is far below what he expects.~Naše nabídka pro {1} je hluboko 
 Counter offer from {}~Protinávrh: {1}
 {} says no~{1} říká ne
 The finances cannot carry these terms.~Finance tyto podmínky neunesou.
-{} want {} too~{1} chce také hráče {2}
+{} want {} too~{1} má také zájem: {2}
 They offer {} per month and a signing fee of {}. You can raise yours before he decides.~Nabízejí {1} měsíčně a bonus {2}. Můžete svou nabídku zvýšit, než se rozhodne.
 {}{} per month~{1}{2} měsíčně
 Staff offers waiting~Čekající nabídky realizačnímu týmu
@@ -1924,6 +1931,64 @@ These are the baskets of the next round. The points are filled in as it is playe
 The tables follow the points of this round: the first team of a basket goes up, the last one goes down. Teams level on points are split by the goals of the round, then by the whole season.~Tabulky se řídí body z tohoto kola: první tým koše postupuje, poslední sestupuje. Při shodě bodů rozhoduje skóre v tomto kole, potom celá sezóna.
 The statistics of this match were not saved. From now on they are saved for every match of every team.~Statistiky tohoto zápasu se neuložily. Od teď se ukládají u každého zápasu všech týmů.
 Former player~Bývalý hráč
+Send to U19 A?~Poslat do U19 A?
+Send to U19 A:~Poslat do U19 A:
+Send to U19 B?~Poslat do U19 B?
+Send to U19 B:~Poslat do U19 B:
+Send to U19 C?~Poslat do U19 C?
+Send to U19 C:~Poslat do U19 C:
+Which team will he join?~Ke kterému týmu přijde?
+He joins the team:~Přichází do týmu:
+You keep paying his wage.~Mzdu mu platíte dál.
+There is no place left for him in that team.~V tom týmu už pro něj není místo.
+No team of yours has a place for him.~Žádný z vašich týmů pro něj nemá místo.
+Your offers already out would fill that team.~Vaše odeslané nabídky by ten tým zaplnily.
+Your squad is full ({}). Sell, loan or release a player from his player card before you sign anyone.~Soupiska je plná ({1}). Než někoho podepíšete, prodejte, půjčte nebo uvolněte hráče z jeho karty.
+A player on loan can still join one of your other teams.~Hráč na hostování může přijít do jiného z vašich týmů.
+{} moves to U19 {} and plays only for it.~{1} přejde do U19 {2} a bude hrát jen za ni.
+rating~hodnocení
+Does not want a new contract~Nechce novou smlouvu
+He leaves when his contract runs out on 30 June.~Odejde, až mu 30. června skončí smlouva.
+He is looking for a job in a better league.~Hledá si práci v lepší lize.
+He is not interested: he is looking for a job in a much better league than yours.~Nemá zájem: hledá si práci v mnohem lepší lize, než je ta vaše.
+His club relies on him in a better league.~Jeho klub v lepší lize s ním počítá.
+He is too good for this league: he does not want a new contract and waits for an offer from a better one~Na tuto ligu je příliš dobrý: nechce novou smlouvu a čeká na nabídku z lepší ligy
+{} does not want a new contract~{1} nechce novou smlouvu
+He thinks he is too good for the {}.~Myslí si, že je na tuto soutěž příliš dobrý ({1}).
+He waits for an offer from a club in a better league.~Čeká na nabídku klubu z lepší ligy.
+If nobody comes, he leaves when his contract runs out on 30 June.~Pokud se nikdo neozve, odejde, až mu 30. června skončí smlouva.
+You can still sell him before that.~Ještě předtím ho můžete prodat.
+{} does not want a new contract with us.~{1} s námi nechce podepsat novou smlouvu.
+He may sign with {} on {}.~Dne {2} může podepsat smlouvu s týmem {1}.
+Simulate the play-offs~Odehrát celé play-off
+Continue the play-offs~Pokračovat v play-off
+Name or club~Jméno nebo klub
+Min rating~Hodnocení od
+Staff: {}~Realizační tým: {1}
+Money for staff: {}~Peníze na realizační tým: {1}
+all staff cost {} per month~celý realizační tým stojí {1} měsíčně
+Under contract~Má smlouvu
+He has already signed for next season.~Na příští sezónu už podepsal smlouvu.
+Staff cannot be bought from other clubs: you can only sign somebody whose contract is running out.~Členy realizačního týmu nelze od jiných klubů koupit: podepsat můžete jen toho, komu končí smlouva.
+A free agent can start at once.~Kdo je bez klubu, může nastoupit hned.
+From 1 March you can talk to the staff whose contracts end this season.~Od 1. března můžete jednat s členy realizačních týmů, kterým v této sezóně končí smlouva.
+His contract runs until {}. Staff cannot be bought, only signed when a contract runs out.~Smlouvu má do roku {1}. Členy realizačního týmu nelze koupit, jen podepsat, když jim končí smlouva.
+He is not interested: his club plays too far above yours.~Nemá zájem: jeho klub hraje mnohem výš než váš.
+He does not want to leave his club.~Nechce odejít ze svého klubu.
+You can talk to him from 1 March, his contract ends this season.~Jednat s ním můžete od 1. března, smlouva mu končí v této sezóně.
+The job is already filled for next season.~Místo je na příští sezónu už obsazené.
+He works for his club until the season ends and joins us on 1 July.~Do konce sezóny pracuje ve svém klubu a k nám nastoupí 1. července.
+{} signs for next season~{1} podepsal smlouvu na příští sezónu
+He joins us on 1 July.~K nám nastoupí 1. července.
+Until then he works for {}.~Do té doby pracuje v klubu {1}.
+New staff have arrived~Do realizačního týmu přišly posily
+The staff who signed with us in the spring start work today.~Ti, kteří s námi na jaře podepsali smlouvu, dnes začínají pracovat.
+Staff who join us next season~Realizační tým: příchody na příští sezónu
+Comes from~Přichází z klubu
+Expected wage~Očekávaný plat
+End of the contract~Konec smlouvy
+What he can do for you~Co pro vás může dělat
+They offer {} per month. You can raise yours before he decides.~Nabízejí {1} měsíčně. Svou nabídku můžete zvýšit, než se rozhodne.
 Matches of the series~Zápasy série
 ‹ Back to the series~‹ Zpět na sérii
 The first to win {} matches.~Hraje se na {1} vítězné zápasy.
@@ -2205,7 +2270,6 @@ this career, since season {}~tato kariéra, od sezóny {}
 Number of supporters: {} % of what the club began with.~Počet fanoušků: {} % toho, s čím klub začínal.
 Good seasons and titles make it grow.~Roste díky dobrým sezonám a titulům.
 Play-off final~Finále play-off
-Expected crowd:~Očekávaná návštěva:
 {} players leave the club~{} hráčů odchází z klubu
 1 player leaves the club~1 hráč odchází z klubu
 There is no place for them in your teams any more.~Ve vašich týmech už pro ně není místo.

@@ -1,6 +1,6 @@
 // ---- the Progress tab of the player card: how he has grown, and how much he should grow this season ----
 // the rating before it is rounded
-const exactRating=p=>p.gk?p.gkp*.7+GK_SKILLS.reduce((s,k)=>s+p[k],0)*.1:SKILLS.reduce((s,k)=>s+p[k],0)/SKILLS.length;
+const exactRating=p=>p.gk?keeping(p)*.7+GK_SKILLS.reduce((s,k)=>s+p[k],0)*.1:SKILLS.reduce((s,k)=>s+p[k],0)/SKILLS.length;
 // Your own players are followed to the day: p.rx is {s: season, l: [[day, rating in tenths], ...]} with an entry
 // for every change. Everybody has p.rh, the whole numbers month by month (see trackRatings).
 const dayNo=t=>Math.round(t/DAY);

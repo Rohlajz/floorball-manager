@@ -158,6 +158,12 @@ function offerDay(){
   const list=G.squad.filter(p=>canSell(p)&&!p.noOffers&&!p.saleList&&!justJoined(p)&&!open(p));
   if(list.length)sale(list[rnd(list.length)],.9,1.4);
  }
+ // clubs from better leagues know who is too good for yours and waits for them
+ for(const p of G.squad)if(!p.noOffers&&!p.saleList&&Math.random()<.01&&canSell(p)&&outgrown(p)&&!open(p)){
+  const c=betterClubs(p),to=c[rnd(c.length)];if(!to)continue;
+  const price=Math.round(value(p)*(.95+Math.random()*.45)*(1+Math.max(0,myDiv().tier-divOf(to.div).tier)*.12)/10)*10;
+  send('transfer',to.name,`Offer of ${eur(price)} for ${p.name}`,`We would like to sign ${tagName(p)} (${p.pos}, rating ${rating(p)}) for ${eur(price)}. The offer is open for your next two matches.`,{offer:{pid:p.id,price,until:G.day+2,state:'open'}});
+ }
  // listed players draw offers much more often; up to three clubs can be waiting for an answer about the same man
  for(const p of myPlayers()){
   if(p.noOffers||justJoined(p)||Math.random()>=(p.saleList?.06:0)+(p.loanList?.06:0)||!canLeave(p)||offersFor(p).length>=3)continue;

@@ -27,6 +27,9 @@ const STAFF={
 const STAFF_SHARE=[.004,.008,.014,.022,.032],STARS=5;
 // how many people look for each job, and about how good they are
 const CANDIDATES=[16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,93];
+// Those without a club in a new career: the best of them work somewhere, and come on the market when their contract
+// runs out
+const FREE_RATINGS=[16,20,23,26,30,33,36,40,43,46,50,53,56,60,63,66,70,73,76,80];
 // five stars are worth three points of effect
 const starPower=q=>q*3/STARS,pct=n=>Math.round(n*10)/10;
 const staffRating=m=>Math.max(1,Math.min(99,Math.round(m.stats.reduce((s,v)=>s+v,0)/m.stats.length)));
@@ -37,7 +40,7 @@ let staffTab='A';
 const staffPower=role=>starPower(G.staff?.[role]?.q||0);
 // the market knows people by their job only; the team is chosen when you negotiate. Each list of
 // candidates is kept under the first job named here, followed by what he can be signed as
-const JOB_ROLES={youth:['assistant','youth','bcoach','ccoach','dcoach','ecoach'],assistant:['assistant','yassist','bassist','cassist','dassist','eassist'],gkcoach:['gkcoach','ygk','bgk','cgk','dgk','egk'],fitness:['fitness','yfit','bfit','cfit','dfit','efit'],doctor:['doctor','ydoctor','bdoctor','cdoctor','ddoctor','edoctor'],physio:['physio','yphysio','bphysio','cphysio','dphysio','ephysio'],analyst:['analyst','yanalyst','banalyst','canalyst','danalyst','eanalyst'],scout1:['scout1'],scout2:['scout2']};
+const JOB_ROLES={youth:['assistant','youth','bcoach','ccoach','dcoach','ecoach'],assistant:['assistant','yassist','bassist','cassist','dassist','eassist'],gkcoach:['gkcoach','ygk','bgk','cgk','dgk','egk'],fitness:['fitness','yfit','bfit','cfit','dfit','efit'],doctor:['doctor','ydoctor','bdoctor','cdoctor','ddoctor','edoctor'],physio:['physio','yphysio','bphysio','cphysio','dphysio','ephysio'],analyst:['analyst','yanalyst','banalyst','canalyst','danalyst','eanalyst'],scout1:['scout1','scout2'],scout2:['scout2','scout1']};
 const JOB_ORDER=['youth','assistant','gkcoach','fitness','doctor','physio','analyst','scout1','scout2'];
 const jobRole=job=>job==='youth'?'youth':JOB_ROLES[job][0];
 const TEAM_NAME={A:'Main team',Youth:'Youth team',B:'B team',C:'C team',D:'D team',E:'E team'};
@@ -74,7 +77,7 @@ function addStaff(){
    for(let i=0;keep.size<CANDIDATES.length&&i<by.length*2;i++)keep.add(by[Math.floor(i*by.length/CANDIDATES.length)%by.length]);
    pool=by.filter(c=>keep.has(c));
   }else if(all.length<CANDIDATES.length){
-   const wanted=[...CANDIDATES];
+   const wanted=[...FREE_RATINGS];
    for(const c of pool){const r=staffRating(c);wanted.splice(wanted.reduce((best,v,i)=>Math.abs(v-r)<Math.abs(wanted[best]-r)?i:best,0),1);}
    pool.push(...wanted.map(r=>makeStaffer(job,r)));
   }
@@ -89,7 +92,8 @@ function addStaff(){
  }
 }
 // the list a man is on, given something he can be signed as
-const jobKey=(role,id)=>JOB_ORDER.find(j=>JOB_ROLES[j].includes(role)&&G.staffPool[j]?.some(c=>c.id===id));
+// (somebody at another club: the job he does there)
+const jobKey=(role,id)=>clubMan(id)?[clubMan(id).job].find(j=>JOB_ROLES[j].includes(role)):JOB_ORDER.find(j=>JOB_ROLES[j].includes(role)&&G.staffPool[j]?.some(c=>c.id===id));
 // the job he already does for you, if any
 const jobOf=id=>Object.keys(G.staff||{}).find(k=>G.staff[k].id===id);
 // a good man is less keen on a lower team, and more so the lower it is
@@ -104,16 +108,17 @@ function switchMood(role,c){
 const turnsDownSwitch=(role,c)=>(c.id*7+role.length*3+(G.season||1)*5)%10<Math.floor(teamStep(role,c)*2);
 // talks with a staff candidate
 const staffKey=(role,id)=>'staff-'+role+'-'+id;
-const candidate=(role,id)=>G.staffPool[jobKey(role,id)]?.find(c=>c.id===id);
+const candidate=(role,id)=>clubMan(id)||G.staffPool[jobKey(role,id)]?.find(c=>c.id===id);
 const staffFee=(role,q)=>Math.max(10,Math.round(staffWage(q,role)/10)*10);
 const staffPay=(role,m)=>m.wage||staffWage(m.q,role);
 // staff leave when their deal runs out
 function renewStaff(){
  const gone=[];
- for(const[role,m]of Object.entries(G.staff||{}))if(m.until<G.season){gone.push(`${m.name} (${fullName(role).replace(/^(?!B |C )./,x=>x.toLowerCase())})`);delete G.staff[role];}
+ for(const[role,m]of Object.entries(G.staff||{}))if(m.until<G.season){gone.push(`${m.name} (${fullName(role).replace(/^(?!B |C )./,x=>x.toLowerCase())})`);freeStaff(role,m);delete G.staff[role];}
  if(gone.length)send('staff','Club secretary',`${gone.length} staff contract${gone.length>1?'s':''} ran out`,`${gone.join(', ')} left the club. You can sign staff in Transfers.`,{tab:'Staff',action:'Open staff'});
+ staffSummer();
 }
-const fireStaff=role=>{delete G.staff[role];};
+const fireStaff=role=>{const m=G.staff[role];delete G.staff[role];if(m)freeStaff(role,m);};
 function staffTraining(p){
  for(const[role,skill]of[['fitness','phy'],['analyst','int']])
   if(p.age<=30&&p[skill]<95&&Math.random()<staffPower(role)*.01)p[skill]++;
@@ -122,13 +127,7 @@ function staffTraining(p){
 const staffStars=m=>`<span class="stars" title="${staffRating(m)} of 99"><i style="width:${staffRating(m)/99*100}%">★★★★★</i>★★★★★</span>`;
 const staffGrade=m=>`${staffStars(m)} <b class="grade">${staffRating(m)}</b>`;
 const staffStats=(role,m)=>`<div class="sstats">${STAFF[role].stats.map((t,i)=>`<span>${t}<b class="${m.stats[i]>=70?'good':m.stats[i]>=50?'mid':'low'}">${m.stats[i]}</b></span>`).join('')}</div>`;
-let trTab='players',trRole='all',staffSort='',staffBack=false,staffWant='';
-// a tap on a heading sorts by it, a second tap turns the order round; until then the list goes by role
-const STAFF_SORTS={role:'Role',stars:'Stars',rating:'Rating',wage:'Wage per month'};
-function sortStaff(k){staffBack=staffSort===k&&!staffBack;staffSort=k;}
-// numbers start with the highest, roles in the order of the staff list
-const staffArrow=k=>(k==='role')!==staffBack?'↑':'↓';
-const staffHead=k=>`<th${k==='role'?' class="left"':''} aria-sort="${staffSort!==k?'none':staffArrow(k)==='↑'?'ascending':'descending'}"><button class="sorthead${staffSort===k?' on':''}" data-stsort="${k}" title="Sort by ${STAFF_SORTS[k].toLowerCase()}">${STAFF_SORTS[k]}${staffSort===k?' '+staffArrow(k):''}</button></th>`;
+let trTab='players',staffWant='';
 // a club without a B team has no use for its coach, nor for a page with the B team's staff
 const hasTeam=x=>!RES.includes(x.toLowerCase())||resIndex(x.toLowerCase())>=0;
 const jobs=()=>Object.entries(STAFF).filter(([k])=>hasTeam(STAFF[k].team));
@@ -141,29 +140,7 @@ function staffPage(){
  <div class="card"><h2>${staffTab==='Youth'?'Youth staff':staffTab+' team staff'} <small>${roles.filter(([k])=>G.staff[k]).length} of ${roles.length} signed · all staff cost ${eur(staffWages())} per month</small></h2></div>
  <div class="facs">${roles.map(card).join('')}</div>`;
 }
-const transferTabs=()=>`<div class="row sub">${[['players','Players'],['staff','Staff']].map(([v,t])=>`<button data-trtab="${v}" class="${trTab===v?'on':''}">${t}</button>`).join('')}</div>`;
+// men and women, and under that the players and the staff. (No women's teams are in the game yet)
+const transferTabs=()=>`<div class="row trgroups"><button class="on" aria-pressed="true">Men</button><button disabled>Women<small>Not in the game yet</small></button></div><div class="row sub">${[['players','Players'],['staff','Staff']].map(([v,t])=>`<button data-trtab="${v}" class="${trTab===v?'on':''}">${t}</button>`).join('')}</div>`;
 // the roles of one job that your club has a team for
 const rolesOf=job=>{const open=new Set(jobs().map(([r])=>r));return JOB_ROLES[job].filter(r=>open.has(r));};
-function staffList(list_){
- const list=list_.flatMap(j=>[...G.staffPool[j]].sort((a,b)=>staffRating(b)-staffRating(a)).map(c=>[j,STAFF[jobRole(j)],c]));
- if(!staffSort)return list;
- const value={role:([j])=>JOB_ORDER.indexOf(j),stars:([,,c])=>staffRating(c),rating:([,,c])=>staffRating(c),wage:([j,,c])=>staffWants(JOB_ROLES[j][0],c,'2',false).pay}[staffSort];
- const way=(staffSort==='role'?1:-1)*(staffBack?-1:1);
- return list.sort((a,b)=>way*(value(a)-value(b))||staffRating(b[2])-staffRating(a[2]));
-}
-function staffButtons(job,c){
- const has=jobOf(c.id);if(has)return`Signed as ${fullName(has).replace(/^(?!B |C )./,x=>x.toLowerCase())}`;
- if(staffInterest(c).no)return'<button disabled>Not interested</button>';
- const roles=rolesOf(job),bid=Object.values(staffBids()).find(b=>b.id===c.id),open=roles.filter(r=>!brokenOff(staffKey(r,c.id)));
- if(bid?.state==='agreed')return`<button class="go" data-sok="${bid.role}">Confirm move</button>`;
- const role=bid?.role||(open.includes(staffWant)?staffWant:open[0]);
- return`<button data-stalks="${role||roles[0]}|${c.id}" ${role?'':'disabled'}>${!role?'Talks broke off':bid?'Offer out':'Negotiate'}</button>`;
-}
-function staffMarket(){
- const list=JOB_ORDER.filter(j=>trRole==='all'||trRole===j);
- const options=[['all','All staff'],...JOB_ORDER.map(j=>[j,STAFF[jobRole(j)].name])];
- const effect=(j,q)=>j==='youth'?`Picks the lineup · player development +${pct(starPower(q)*7)}%`:STAFF[jobRole(j)].effect(q);
- return staffBidsCard()+`<div class="card"><div class="filters"><label>Role<select data-trrole="1">${options.map(([v,t])=>`<option value="${v}" ${trRole===v?'selected':''}>${t}</option>`).join('')}</select></label></div><small>Staff are made-up people. You choose his team when you negotiate, and a signed one replaces whoever has that job. The better he is, the bigger the club and the higher the team he wants. All staff cost ${eur(staffWages())} per month.</small></div>
- <div class="card scroll"><h2>Staff</h2><table><tr>${staffHead('role')}<th class="left">Name</th>${staffHead('stars')}${staffHead('rating')}${staffHead('wage')}<th class="left">Stats</th><th></th></tr>${staffList(list).map(([j,s,c])=>{const q=starsOf(c),mine=!!jobOf(c.id);
-  return`<tr class="${mine?'me':''}"><td class="left">${s.name}</td><td class="left"><b>${c.name}</b></td><td>${staffStars(c)}</td><td><b class="grade">${staffRating(c)}</b></td><td>${eur(staffWants(JOB_ROLES[j][0],c,'2',false).pay)}</td><td class="left">${staffStats(jobRole(j),c)}<small>${effect(j,q)}</small></td><td>${staffButtons(j,c)}</td></tr>`;}).join('')}</table></div>`;
-}

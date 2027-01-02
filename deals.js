@@ -61,7 +61,7 @@ const appeal=(o,offer,want)=>Math.min(offer.fee/Math.max(1,want.fee),o.type==='l
 // how hard a bargain he drives, the same every time you ask
 const moodOf=id=>.95+(id*7%13)/100;
 // what would be accepted: shown in the talks, and met in full it is a yes
-function expected(o,years){const w=wanted(o,years,myDiv().tier,G.squad,moodOf(o.p.id));return{fee:up(w.fee,10),pay:o.type==='loan'?w.pay:Math.round(up(w.pay,1)),m:w.m,why:w.why};}
+function expected(o,years,team='main'){const at=joinAt(team),w=wanted(o,years,at.tier,at.list,moodOf(o.p.id));return{fee:up(w.fee,10),pay:o.type==='loan'?w.pay:Math.round(up(w.pay,1)),m:w.m,why:w.why};}
 // close offers are sometimes taken
 const says=r=>r>=1||r>=.92&&Math.random()<.2+(r-.92)*7.5?'yes':r>=.65?'counter':'no';
 const up=(v,step)=>Math.ceil(v/step-1e-9)*step;
@@ -108,16 +108,18 @@ function turnDownSale(b,o,who){
  send('transfer','Club secretary',who==='club'?`${club} will not sell ${o.p.name}`:`${o.p.name} turns down a transfer`,
   who==='club'?`${club} have thought it over and will only lend ${o.p.name}. They are not selling him.`:`${o.p.name} does not want to leave ${club} for good. A loan is still possible.`);
 }
+// the club a player is at now, for its logo beside the message
+const clubOfMan=id=>G.clubs.find((c,i)=>i&&c.players?.some(p=>p.id===id))?.name||'';
 function breakOff(b,name){
  dropBid(b);G.broken=G.broken||{};G.broken[b.id]=brokenKey();
- send('transfer','Club secretary',`Talks with ${name} break off`,'Three offers were not enough. You can try again after the next match.');
+ send('transfer','Club secretary',`Talks with ${name} break off`,'Three offers were not enough. You can try again after the next match.',{club:clubOfMan(b.id)});
 }
 // not accepted: remember what they would take, or that they are not interested
 function answer(b,name,verdict,ask,text){
  b.tries++;
  if(b.tries>=3)return breakOff(b,name);
  Object.assign(b,{state:verdict,ask:verdict==='counter'?ask:null,text,until:G.date+5*DAY,rivals:[]});
- send('transfer','Club secretary',verdict==='counter'?`Counter offer for ${name}`:`Offer for ${name} refused`,text+(verdict==='counter'?' The terms hold for 5 days.':' You can try a better offer.'),{bid:b.id});
+ send('transfer','Club secretary',verdict==='counter'?`Counter offer for ${name}`:`Offer for ${name} refused`,text+(verdict==='counter'?' The terms hold for 5 days.':' You can try a better offer.'),{bid:b.id,club:clubOfMan(b.id)});
 }
 // a rival gets him: he leaves his club for theirs
 function joinRival(o,offer){
@@ -142,8 +144,10 @@ function cannot(b,o){
  if(b.kind==='pre')return !o?'He is no longer available.':preBlocked(o)==='Squad full'?'Your squad for next season would be full.':b.pay>preWageRoom(b.id)?'His wage does not fit next season\'s budget.':'';
  if(b.kind==='renew'){const p=ownPlayer(b.id);return p&&G.squad.includes(p)&&b.pay>wage(p)&&wageBill()-wage(p)+b.pay>budget().wage?'His raise no longer fits the budget.':'';}
  if(tooHigh(o?.club))return'He is not interested: his league is too far above yours.';
- if(G.squad.length>=MAX)return'Your squad is full.';
- if(b.kind==='loan'&&loans()>=MAX_LOANS)return'Your loan limit is reached.';
+ if(b.kind==='loan'){
+  if(loans()>=MAX_LOANS)return'Your loan limit is reached.';
+  if(!loanTeams(o.p).some(t=>t[0]===(b.team||'main')))return'There is no place left for him in that team.';
+ }else if(G.squad.length>=MAX)return'Your squad is full.';
  if(b.fee>budget().transfer)return'The money for the fee is no longer there.';
  if(wageBill()+b.pay>budget().wage)return'His wage no longer fits the budget.';
  return'';
@@ -167,7 +171,7 @@ function agreeBid(b,o){
  if(o.club===null)b.player=o.p;
  bids().push(b);
  const fee=b.kind==='loan'?'Loan fee':o.club===null?'Signing fee':'Transfer fee';
- send('transfer','Club secretary',`Confirm the move: ${b.name}`,`<p><span>Everyone has agreed on the deal for ${b.name}.</span> <span>${fee}: ${eur(b.fee)}.</span> <span>Wage per month: ${eur(b.pay)}.</span></p><p><span>Press Confirm move to complete it. The deal holds for 14 days.</span></p>`,{bid:b.id});
+ send('transfer','Club secretary',`Confirm the move: ${b.name}`,`<p><span>Everyone has agreed on the deal for ${b.name}.</span> <span>${fee}: ${eur(b.fee)}.</span> <span>Wage per month: ${eur(b.pay)}.</span>${b.kind==='loan'?` <span>He joins the team:</span> <b>${sideTitle(b.team||'main')}</b>`:''}</p><p><span>Press Confirm move to complete it. The deal holds for 14 days.</span></p>`,{bid:b.id,club:clubOfMan(b.id)});
 }
 function confirmBid(b){
  let o=bidOffer(b);
@@ -175,8 +179,8 @@ function confirmBid(b){
  if(!o){const i=G.clubs.findIndex((c,i)=>i&&c.players?.some(q=>q.id===b.id));if(i>0)o={p:G.clubs[i].players.find(q=>q.id===b.id),type:b.kind,club:i};}
  dropBid(b);
  const why=o?cannot(b,o):'He is no longer available.';
- if(why){send('transfer','Club secretary','A deal falls through',`${why} The move for ${b.name} is off.`);return;}
- signPlayer(o,b.fee,b.pay,b.kind==='loan'?0:+b.years);
+ if(why){send('transfer','Club secretary','A deal falls through',`${why} The move for ${b.name} is off.`,{club:clubOfMan(b.id)});return;}
+ signPlayer(o,b.fee,b.pay,b.kind==='loan'?0:+b.years,b.team);
 }
 function renewWants(p,years,mood){
  const length=LONG_DEAL[years]*(p.age>31&&years>=3?.95:1),l=loyalty(p);
@@ -193,8 +197,8 @@ function decide(b){
   return answer(b,p.name,verdict,ask,verdict==='counter'?`${p.name} has thought it over. He would stay for ${eur(ask.pay)} per month.`:`${p.name} is not tempted by ${eur(b.pay)} per month.`);
  }
  const o=bidOffer(b);
- if(!o){dropBid(b);send('transfer','Club secretary',`${b.name} is no longer available`,'Our offer was never answered.');return;}
- const want=wanted(o,b.years,myDiv().tier,G.squad,b.mood),mine=appeal(o,b,want);
+ if(!o){dropBid(b);send('transfer','Club secretary',`${b.name} is no longer available`,'Our offer was never answered.',{club:clubOfMan(b.id)});return;}
+ const at=joinAt(b.kind==='loan'?b.team:'main'),want=wanted(o,b.years,at.tier,at.list,b.mood),mine=appeal(o,b,want);
  let best=null,score=0;
  for(const r of b.rivals){
   const c=G.clubs.find(c=>c.name===r.club);if(!c)continue;
@@ -322,7 +326,7 @@ function bidsCard(renew){
  const rows=list.map(b=>{
   const days=Math.max(1,Math.round((b.due-today())/DAY)),money=b.kind==='renew'||b.kind==='pre'?`${eur(b.pay)} per month`:b.kind==='loan'?`${eur(b.fee)} loan fee`:`${eur(b.fee)} · ${eur(b.pay)} per month`;
   const rivals=b.rivals.filter(r=>r.told).map(r=>r.club),status=b.state==='sent'?`Answer in about ${days} day${days>1?'s':''}${rivals.length?` · also bidding: ${rivals.join(', ')}`:''}`:b.text;
-  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal',pre:'Pre-contract'}[b.kind]}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-bidok="${b.id}">Confirm move</button>`:`<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-bidoff="${b.id}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
+  return`<tr><td class="left"><button class="name" data-card="${b.id}"><b>${b.name}</b></button></td><td>${{sale:'Transfer',loan:'Loan',free:'Signing',renew:'Renewal',pre:'Pre-contract'}[b.kind]}${b.kind==='loan'?`<br><small>${sideTitle(b.team||'main')}</small>`:''}</td><td>${money}</td><td class="left wrap">${status}</td><td><div class="acts">${b.state==='counter'?`<button class="mini blue" data-bidok="${b.id}">Accept terms</button>`:''}${b.state==='agreed'?`<button class="mini blue" data-bidok="${b.id}">Confirm move</button>`:`<button class="mini" data-bidedit="${b.id}">${b.state==='sent'?'Change offer':'New offer'}</button>`}<button class="mini" data-bidoff="${b.id}">${b.state==='agreed'?'Call off':'Withdraw'}</button></div></td></tr>`;
  }).join('');
  return`<div class="card scroll"><h2>Offers waiting <small>${list.length}</small></h2><small>Answers arrive as the days pass, in Messages.</small><table><tr><th class="left">Player</th><th>Deal</th><th>Your offer</th><th class="left">Status</th><th></th></tr>${rows}</table></div>`;
 }

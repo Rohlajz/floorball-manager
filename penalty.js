@@ -7,7 +7,7 @@ const{penaltyRun,penaltyOver}=(()=>{
  const LANE=26,CALM=.8;
  const roll=(a,b)=>a+Math.random()*(b-a),mix2=(a,b,k)=>a*k+b*(1-k);
  // his hands, his shot, and what the goalkeeper has against them; a confident man has a little more of everything
- const hands=p=>mix2(p.ctl,p.int,.62)+shot.nerve*.15,hits=p=>mix2(p.sho,p.int,.76)+shot.nerve*.15,wall=k=>mix2(k.gkp,k.int,.6);
+ const hands=p=>mix2(p.ctl,p.int,.62)+shot.nerve*.15,hits=p=>mix2(p.sho,p.int,.76)+shot.nerve*.15,wall=k=>mix2(keeping(k),k.int,.6);
  // what this side has tried against this goalkeeper so far, and what the man himself did last time
  const before=()=>shootout?shootout.list.filter(x=>x.t===shot.t&&x.way):[];
  function plan(){
@@ -44,7 +44,7 @@ const{penaltyRun,penaltyOver}=(()=>{
  function odds(s,inside,high){
   const{p,keeper:k,t}=shot,dir=t?-1:1,line=GX[1-t],front=(line-ball.x)*dir,v=pace(p,front),gap=(k.x-ball.x)*dir;
   if(front<14)return 0;
-  const at=clamp(gap/front,0,1),time=Math.max(.01,gap/v),slow=reaction(k)+(shot.bitten>0?.06:0),late=time-slow,err=miss(p,front),ky=k.y+(shot.bitten>0?k.vy*Math.min(time,slow)*.8:0),slides=SLIDE*(.72+k.gkp/280)*Math.max(0,late)*.8;
+  const at=clamp(gap/front,0,1),time=Math.max(.01,gap/v),slow=reaction(k)+(shot.bitten>0?.06:0),late=time-slow,err=miss(p,front),ky=k.y+(shot.bitten>0?k.vy*Math.min(time,slow)*.8:0),slides=SLIDE*(.72+k.mov/280)*Math.max(0,late)*.8;
   let sum=0;
   for(const[z,w]of SPOTS){
    const end=s*(GW-inside*GS)+z*err,wide=Math.abs(end)-(GW-POST_R);if(wide>1.5)continue;

@@ -28,8 +28,31 @@ function offers(){
  });
  return[...free,...listed];
 }
-const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0)+sentDownWages();
-const loans=()=>G.squad.filter(p=>p.loan).length;
+const wageBill=()=>G.squad.reduce((s,p)=>s+wage(p),0)+sentDownWages()+loanedJuniors().reduce((s,p)=>s+wage(p),0);
+// ---- players on loan from other clubs, in any of your teams ----
+const loanedIn=()=>myPlayers().filter(p=>p.loan),loanedJuniors=()=>myJuniors().filter(p=>p.loan),loans=()=>loanedIn().length;
+// your teams, as on the home page: [key, name]
+const loanSides=()=>homeTeams().filter(([k])=>!isYSide(k)||yIndex(k)>0),sideTitle=k=>loanSides().find(t=>t[0]===k)?.[1]||'Main team';
+const sideFull=k=>isJunior(k)?YOUTH_MAX:MAX;
+// the teams that have a place for him; the juniors only take those who are young enough
+const loanTeams=p=>loanSides().filter(([k])=>(!isJunior(k)||p.age<=YOUTH_AGE)&&teamList(k).length<sideFull(k));
+// how many more a team can take once the offers already out are answered
+const placesLeft=(k,skip)=>sideFull(k)-teamList(k).length-sentBids(skip).filter(b=>b.kind!=='renew'&&b.kind!=='pre'&&(b.team||'main')===k).length;
+const sideClub=k=>k==='main'?G.clubs[0]:isJunior(k)?juniorClub(k):G.clubs[resIndex(k)];
+// What a player thinks of a team depends on its league and on whom he would play with. The juniors count as the
+// men's league their best players would fit in
+function joinAt(k){
+ if(!loanSides().some(t=>t[0]===k))k='main';
+ const level=isJunior(k)&&youthStrength(juniorClub(k));
+ return{list:teamList(k),tier:isJunior(k)?[1,2,3,4,5,6].reduce((a,t)=>Math.abs(LEVEL[t]-level)<Math.abs(LEVEL[a]-level)?t:a,6):divOf(sideClub(k).div).tier};
+}
+// he keeps his wage in whichever team he plays, and nobody may take him for one of your own
+function keepLoan(p,pay){
+ if(!p.loan)return;
+ if(pay)p.salary=pay;
+ delete p.fromYouth;
+ if(RES.some(k=>teamList(k).includes(p)))p.fromMain=true;else delete p.fromMain;
+}
 // a man playing two or more leagues above you will not come down
 const tooHigh=club=>club>0&&divOf(G.clubs[club].div).tier<=myDiv().tier-2;
 // Some men want to stay where they are, whatever their club has planned: they believe in a future there.
@@ -58,13 +81,14 @@ function blocked(o){
  if(tooHigh(o.club))return'Not interested';
  if(o.club!==null&&wantsToStay(o.p)&&!bidFor(o.p.id))return stayWord(o.p);
  // a player out on loan does not take up a place
- if(G.squad.length>=MAX)return'Squad full';
+ if(o.type==='loan'?!loanTeams(o.p).length:G.squad.length>=MAX)return'Squad full';
  if(o.type==='loan'&&loans()>=MAX_LOANS)return'Loan limit';
  return brokenOff(o.p.id)?'Talks broke off':'';
 }
-function signPlayer(o,fee,pay,years){
+function signPlayer(o,fee,pay,years,team='main'){
  const p=o.p;
- meetPlayer(p);book('buys',fee);noteMove(p,G.clubs[0].name,o.club===null?0:fee,o.type==='loan');
+ if(o.type!=='loan'||!loanSides().some(t=>t[0]===team))team='main';
+ meetPlayer(p);book('buys',fee);noteMove(p,sideClub(team).name,o.club===null?0:fee,o.type==='loan');
  G.pre=preSigned().filter(x=>x.id!==p.id);delete p.pre;delete p.suitor;
  p.salary=pay;if(years)p.until=seasonYear()+years-1;
  if(o.club===null)G.market=G.market.filter(q=>q!==p);
@@ -75,20 +99,24 @@ function signPlayer(o,fee,pay,years){
   else{c.players.splice(c.players.indexOf(p),1);callUp(o.club,c.players);}
   G.listed=G.listed.filter(l=>l.id!==p.id);
   if(o.type==='loan')p.loan={from:c.name,stand:stand?.id};
-  if(G.squad.some(q=>q.num===p.num))p.num=0;
+  if((team==='main'?G.squad:isJunior(team)?myYouthList():myMenList()).some(q=>q.num===p.num))p.num=0;
  }
- p.fit=100;p.goals=p.goals||0;G.squad.push(p);numberAll();
+ p.fit=100;p.goals=p.goals||0;
+ if(team==='main')G.squad.push(p);
+ else{delete p.teams;delete p.pick;(isJunior(team)?sideClub(team).youth:sideClub(team).players).push(p);keepLoan(p);}
+ numberAll();
  const what=o.type==='loan'?`joins on loan from ${G.clubs[o.club].name} until the end of the season`:o.club===null?'signs for us':`joins us from ${G.clubs[o.club].name}`;
- send('transfer','Club secretary',`${p.name} ${o.type==='loan'?'arrives on loan':'signed'}`,`${tagName(p)} ${what} for ${eur(fee)}. His wage is ${eur(pay)} per month${years?`, contract until ${p.until}`:''}.`,{tab:'Squad',action:'Open squad'});
+ send('transfer','Club secretary',`${p.name} ${o.type==='loan'?'arrives on loan':'signed'}`,`${tagName(p)} ${what} for ${eur(fee)}. His wage is ${eur(pay)} per month${years?`, contract until ${p.until}`:''}.${o.type==='loan'?`<p><span>He joins the team:</span> <b>${sideTitle(team)}</b></p>`:''}`,{tab:'Squad',action:'Open squad'});
  headline('Transfers',`${G.clubs[0].name} sign ${p.name}`,`The ${p.age}-year-old ${what}.`);
 }
 // loaned players go home at the end of the season
 function returnLoans(){
- const back=G.squad.filter(p=>p.loan);
+ const back=loanedIn();
  for(const p of back){
   const c=G.clubs.find(c=>c.name===p.loan.from),k=c?c.players.findIndex(q=>q.id===p.loan.stand):-1;
-  G.squad=G.squad.filter(q=>q!==p);G.lineup=G.lineup.map(id=>id===p.id?null:id);
-  delete p.loan;delete p.salary;if(k>=0)c.players[k]=p;else if(c)c.players.push(p);
+  const team=teamOf(p);leaveSquad(p);
+  if(RES.includes(team)){const b=G.clubs[resIndex(team)];topUp(b.players,b.level);}
+  delete p.loan;delete p.salary;delete p.fromMain;delete p.teams;delete p.pick;if(k>=0)c.players[k]=p;else if(c)c.players.push(p);
  }
  return back.length?` Back from loan to their clubs: ${back.map(p=>p.name).join(', ')}.`:'';
 }
@@ -156,7 +184,7 @@ function transferResults(){
  const TYPE={free:'Free agent',sale:'For sale',loan:'For loan',pre:'Contract ending',other:'Not listed'};
  const early=mf.type==='pre'&&!preOpen()?'<div class="card"><b>From 1 March you can talk to players whose contracts end this season.</b></div>':'';
  return`${early}<small>Transfer budget ${eur(budget().transfer)} · wages ${eur(wageBill())} of ${eur(budget().wage)} per month · squad ${G.squad.length}/${MAX} · loans ${loans()}/${MAX_LOANS}</small>
- ${G.squad.length>=MAX?`<div class="card"><b>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign or loan anyone.</b></div>`:''}
+ ${G.squad.length>=MAX?`<div class="card"><b><span>Your squad is full (${MAX}). Sell, loan or release a player from his player card before you sign anyone.</span>${loanSides().length>1?' <span>A player on loan can still join one of your other teams.</span>':''}</b></div>`:''}
  <div class="card scroll trlist"><h2>${found.length} players <small>${found.length>100?'showing the first 100':''}</small></h2><table><tr><th>Position</th><th class="left">Player name</th>${trHead('nat','Nat.','Nationality')}${trHead('rating','OVR / POT','Current rating and scouted potential')}${trHead('age','Age','Age')}<th class="left">Club</th><th class="left">Until</th>${trHead('wage','Wage','Wage')}<th></th></tr>${found.slice(0,100).map(o=>{const pre=o.type==='pre',why=pre?preBlocked(o):blocked(o);return`<tr><td>${o.p.pos}</td><td class="left">${face(o.p,18)}<button class="name" data-card="${o.p.id}">${o.p.name}</button></td><td title="${nationality(o.p)}">${o.p.real?'–':'CZ'}</td><td><b>${rating(o.p)}</b> / ${potText(o.p)}</td><td>${o.p.age}</td><td class="left">${o.club===null?'Free agent':`<button class="name" data-team="${o.club}" title="Open the team page">${crest(G.clubs[o.club].name,16)}${G.clubs[o.club].name}</button> <small>${TYPE[o.type]}</small>${wantsToStay(o.p)?` <small class="stays" title="${stayWhy(o.p)}">${stayWord(o.p)}</small>`:''}`}</td><td class="left">${o.club===null?'–':contractEnd(o.p)}</td><td>${eur(offerWage(o))}</td><td><button ${pre?'data-pretalk':'data-talks'}="${o.p.id}" ${why?`disabled title="${why}"`:''}>Negotiate</button></td></tr>`;}).join('')}</table></div>`;
 }
 function transferPage(){

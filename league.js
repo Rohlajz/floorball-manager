@@ -212,6 +212,7 @@ function dayPasses(){
  playoffDay();
  dailyMail();
  preDay();
+ ambitionDay();
  offerDay();
  coachDay();
  tooOldNote();
@@ -736,8 +737,8 @@ const grows=p=>p.age<=21?12:p.age<=24?8:p.age<=27?4:0;
 function summerTraining(p,lost=0,worn=0){
  const gap=p.pot-rating(p);if(lost&&p.age>=18&&p.age<=27&&gap>1)p.pot-=Math.round(gap*Math.min(.8,lost*2*Math.random()));
  for(let k=grows(p);k>0;k--)develop(p);
- if(worn&&p.age>=24)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])if(Math.random()<worn)p[k]=Math.max(25,p[k]-1-(worn>1&&Math.random()<worn-1?1:0));
- if(p.age>30){for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));}
+ if(worn&&p.age>=24)for(const k of skillsOf(p))if(Math.random()<worn)p[k]=Math.max(25,p[k]-1-(worn>1&&Math.random()<worn-1?1:0));
+ if(p.age>30){for(const k of skillsOf(p))p[k]=Math.max(25,p[k]-rnd(4));}
  if(p.age>27)p.pot=rating(p);
 }
 // a young player with a lot still to learn
@@ -766,7 +767,7 @@ function aiTransfers(){
  const month=new Date(today()).getUTCMonth(),deals=month===7?2+rnd(3):month===8?1+rnd(2):rnd(10)<4?1:0;
  const mine=myResIds(),open=G.clubs.map((c,i)=>i).filter(i=>{const c=G.clubs[i];return i&&!c.gone&&c.div!=='REG'&&!mine.includes(i)&&c.players?.length;});
  // nobody the manager is dealing with, or lent out, changes club behind his back
- const taken=new Set([...(G.listed||[]),...bids(),...preSigned()].map(x=>x.id).concat(G.squad.map(p=>p.loan?.stand)));
+ const taken=new Set([...(G.listed||[]),...bids(),...preSigned()].map(x=>x.id).concat(loanedIn().map(p=>p.loan.stand)));
  const free=q=>!wantsToStay(q)&&!q.fromMain&&!q.fromYouth&&!q.loan&&!q.pre&&q.moved!==G.season&&!taken.has(q.id);
  const done=[];
  for(let n=0,tries=0;n<deals&&tries<deals*8;tries++){

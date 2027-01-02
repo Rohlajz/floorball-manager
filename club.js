@@ -20,26 +20,44 @@ let G,tab='Home',card=null,shownDiv=null,teamShown=null,leaguePick=null,leagueVi
 
 function makePlayer(level,gk){
  const a=()=>Math.round(clamp(level+rnd(25)-12,25,95));
- return withPotential({id:G.nextId++,name:czechName(),age:17+rnd(18),gk:!!gk,...bio(gk),...Object.fromEntries(SKILLS.map(k=>[k,a()])),gkp:gk?a():20,fit:100,goals:0});
+ const p={id:G.nextId++,name:czechName(),age:17+rnd(18),gk:!!gk,...bio(gk),...Object.fromEntries(SKILLS.map(k=>[k,a()]))};
+ if(gk)splitKeeping(p,a());
+ return withPotential(Object.assign(p,{fit:100,goals:0}));
 }
 // young players have the most room to grow; some are far better prospects than others
 function withPotential(p){
  const room=p.age<=20?8+rnd(22):p.age<=23?4+rnd(15):p.age<=27?rnd(7):0;
  p.pot=Math.min(95,rating(p)+room);return p;
 }
-// what a goalkeeper is judged on (besides goalkeeping itself)
-const GK_SKILLS=['int','phy','dis'];
-const rating=p=>Math.round(p.gk?p.gkp*.7+GK_SKILLS.reduce((s,k)=>s+p[k],0)*.1:SKILLS.reduce((s,k)=>s+p[k],0)/SKILLS.length);
+// What a goalkeeper is judged on: first of all how soon he reacts (rea), how well he stops what comes to him (stp)
+// and how quickly he gets across his goal (mov), which only goalkeepers have, then the three he shares with the others
+const GK_OWN=['rea','stp','mov'],GK_SKILLS=['int','phy','dis'];
+const skillsOf=p=>p.gk?[...SKILLS,...GK_OWN]:SKILLS,keeping=p=>(p.rea+p.stp+p.mov)/3;
+// The three used to be one number. It is split the same way every time, by his name, so that their average is that
+// number: some live by their reflexes, others by being in the way or by their legs
+function splitKeeping(p,g){
+ const most=Math.max(0,Math.min(95-g,g-5)),by=k=>nameHash(k+'|'+p.name)%13-6;
+ let a=clamp(by('rea'),-most,most),b=clamp(by('stp'),-most,most);
+ if(Math.abs(a+b)>most)b=-b;
+ p.rea=g+a;p.stp=g+b;p.mov=g-a-b;delete p.gkp;
+}
+// every player of a career saved before that, wherever he is kept
+function splitAllKeepers(x){
+ if(!x||typeof x!=='object')return;
+ if(x.gkp!==undefined){if(x.gk)splitKeeping(x,x.gkp);else delete x.gkp;}
+ for(const k in x)splitAllKeepers(x[k]);
+}
+const rating=p=>Math.round(p.gk?keeping(p)*.7+GK_SKILLS.reduce((s,k)=>s+p[k],0)*.1:SKILLS.reduce((s,k)=>s+p[k],0)/SKILLS.length);
 // how good he is at winning the draw: a stat of its own for centres. Until it has been trained it
 // follows from ball control, intelligence and strength, with a knack of his own on top
 // confidence: how cool he stays when it is him against the goalkeeper. A man's own nature, the same in every
 // career; it does not count towards his rating
 const confidenceOf=p=>p.cnf??clamp(Math.round(rating(p)*.5+p.int*.5)+nameHash(p.name||'')%31-15,25,95);
 // how good he is at penalty shots, or a goalkeeper at stopping them
-const penSkill=p=>Math.round(p.gk?p.gkp*.65+p.int*.35:(confidenceOf(p)+p.ctl+p.sho+p.int)/4);
+const penSkill=p=>Math.round(p.gk?keeping(p)*.65+p.int*.35:(confidenceOf(p)+p.ctl+p.sho+p.int)/4);
 const faceoffSkill=p=>p.fac??clamp(Math.round(p.ctl*.45+p.int*.3+p.phy*.25)+((p.id||0)*31)%17-8,25,95);
 // tired players play worse
-const fit=p=>{const k=.75+.25*p.fit/100;const q={...p,gkp:p.gkp*k};for(const s of SKILLS)if(s!=='dis')q[s]*=k;return q;};
+const fit=p=>{const k=.75+.25*p.fit/100;const q={...p};for(const s of skillsOf(p))if(s!=='dis')q[s]*=k;return q;};
 
 // every new career starts from the same numbers: while the world is built the dice are loaded, and
 // each club has its own throws, so its ratings do not depend on which club you take
@@ -128,7 +146,10 @@ function slimDown(){
  for(const less of[()=>games(c=>c.div!==G.clubs[0].div),()=>games(()=>true),()=>G.clubs.forEach((c,i)=>{if(i)for(const p of[...c.players||[],...c.youth||[]]){delete p.rh;delete p.rx;}}),
   ()=>G.clubs.forEach((c,i)=>{if(i)for(const p of c.players||[])delete p.cr;}),()=>{for(const r of G.results||[])delete r.st;}]){less();if(store())return;}
 }
-function load(){try{G=JSON.parse(localStorage.getItem(KEY));}catch(e){G=null;}if(!G){noCareer=choosing=true;newGame();return;}
+function load(){
+ let kept=null;try{kept=localStorage.getItem(KEY);G=JSON.parse(kept);}catch(e){G=null;}
+ if(!G){noCareer=choosing=true;newGame();return;}
+ if(kept.includes('"gkp"'))splitAllKeepers(G);
  startCareerRows();
  for(const i of myResIds())topUp(G.clubs[i].players,G.clubs[i].level); // never under 15 and 2
  // the page was left in the middle of a match
@@ -194,7 +215,7 @@ function side(i){
   // the second goalkeeper does not play, but he is on the bench for the goals
   reserve:six[GK1+1]?{...atPos(six[GK1+1],GK1+1),name:tagName(six[GK1+1]),gk:true}:null};
 }
-function closeTop(){if(squadPick){squadPick=false;return;}if(newsShown!==null){newsShown=null;return;}if(leaguePick){leaguePick=null;return;}if(fixturesAll&&card===null&&teamShown===null){fixturesAll=false;return;}if(card!==null&&(teamShown!==null||talk))card=null;else if(squadShown)squadShown=null;else card=teamShown=talk=null;}
+function closeTop(){if(staffShown!==null&&card===null&&teamShown===null){staffShown=null;return;}if(squadPick){squadPick=false;return;}if(newsShown!==null){newsShown=null;return;}if(leaguePick){leaguePick=null;return;}if(fixturesAll&&card===null&&teamShown===null){fixturesAll=false;return;}if(card!==null&&(teamShown!==null||talk))card=null;else if(squadShown)squadShown=null;else card=teamShown=talk=null;}
 // 3 points for a win, 2 after overtime, 1 for losing in overtime
 // 'SO' after a shootout, 'OT' after overtime, false in normal time
 const endedBy=()=>shootout?'SO':overtime>0?'OT':false;
@@ -477,7 +498,11 @@ function shutReport(){
 function develop(p){
  const before=rating(p),old={...p};
  const focus=focusOf(p);
- for(let i=0;i<2;i++){const k=p.gk&&Math.random()<.6?'gkp':focus&&Math.random()<.7?focus:pick(p.gk?GK_SKILLS:SKILLS);p[k]=Math.min(95,p[k]+1);}
+ for(let i=0;i<2;i++){
+  // (a goalkeeper mostly works on his own three: three points, wherever they fall)
+  if(p.gk&&Math.random()<.6){for(let n=0;n<GK_OWN.length;n++){const k=pick(GK_OWN),to=p[k]<95?k:GK_OWN.find(x=>p[x]<95)||k;p[to]=Math.min(95,p[to]+1);}continue;}
+  const k=focus&&Math.random()<.7?focus:pick(p.gk?GK_SKILLS:SKILLS);p[k]=Math.min(95,p[k]+1);
+ }
  if(rating(p)>p.pot){Object.assign(p,old);return false;}
  if(p.pos==='C'&&!p.gk&&Math.random()<.5)p.fac=Math.min(95,faceoffSkill(p)+1);
  if(Math.random()<.12)p.cnf=Math.min(95,confidenceOf(p)+1);
@@ -494,7 +519,8 @@ function countPicks(){
 function startSeason(){withoutLore(nextSeason);}
 function nextSeason(){
  jrFinish();juniorSnapshot();juniorMoves();const pos=table().indexOf(G.clubs[0])+1;const won=prize(pos)+playoffPrize(),bonus=judgeGoal(pos);growFans(pos,table().length,champion()===0);hallSeason(pos);newLedger();closeBids();closeStaffBids();const back=returnLoanedOut();updateSponsors();for(const d of Object.values(G.sponsors||{})){d.earned=0;d.paid=0;}book('prize',won);if(bonus)book('goal',bonus);G.season++;renewStaff();
- for(const p of G.squad){p.age++;if(p.age>30)for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=Math.max(25,p[k]-rnd(4));
+ // (a man on loan gets older with his own club)
+ for(const p of G.squad){if(p.loan)continue;p.age++;if(p.age>30)for(const k of skillsOf(p))p[k]=Math.max(25,p[k]-rnd(4));
   if(p.age>27)p.pot=rating(p);}
  const home=back+returnLoans()+releaseExpired(),arrived=preArrive();const tierWas=myDiv().tier,moved=promoteAndRelegate()+applyClause(tierWas),gone=home+youthNewSeason()+(G.squad.length>MAX?` Your squad now has ${G.squad.length} players; you cannot sign anyone until it is under ${MAX}.`:'');adjustClubs();newSeason();buildJuniors();refreshMarket();buildListings();shownDiv=null;G.news='A new season begins.'+moved+gone;G.results=[];send('board','Club chairman',`Season ${seasonName()} begins`,`Last season you finished ${pos}. Prize money of ${eur(won)} is in the account.${moved}${gone}`);preConfirmations(arrived);
  if(openSlots().length){sponsorMail();tab='Messages';msgFilter='all';openMsg=G.messages[0].id;}
@@ -545,7 +571,7 @@ function settleMatch(){
 }
 
 // ---- office screens ----
-const NAMES={sho:'Shooting',pas:'Passing',ctl:'Ball control',def:'Defending',int:'Intelligence',phy:'Physical condition',dis:'Discipline'};
+const NAMES={rea:'Reactions',stp:'Shot stopping',mov:'Movement',sho:'Shooting',pas:'Passing',ctl:'Ball control',def:'Defending',int:'Intelligence',phy:'Physical condition',dis:'Discipline'};
 function render(){if(!choosing)setLayout(G.layout||'old');G?withLore(drawPage):drawPage();}
 function drawPage(){
  $('office').className=choosing?'setup':'';
@@ -573,7 +599,7 @@ function drawPage(){
  const mark=document.querySelector?.('.brand .logo');if(mark){mark.classList.add('own');mark.innerHTML=crest(G.clubs[0].name,36);}
  $('head').innerHTML=`<h1><span>${PAGE_NAMES[tab]||tab}</span>${squadTitle()}</h1><div class="meta"><span>Season ${seasonName()}</span><span>${myDiv().name}</span><span>Round ${Math.min(G.round+1,roundsTotal())}/${roundsTotal()}</span>${nextGame()?`<span>${dayLong(today())}</span>`:''}<span class="money">${eur(G.money)}</span>${tab==='Home'?'<button id="gearbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙️</button>':''}</div>`;
  $('tabs').innerHTML=navButtons();
- if(tab==='Squad')h+=`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
+ if(tab==='Squad')h+=squadBar()+`<div class="row sub">${[['lineup','Lineup'],['tactics','Tactics']].map(([v,t])=>`<button data-sub="${v}" class="${squadTab===v?'on':''}">${t}</button>`).join('')}</div>`;
  if(tab==='Squad'&&squadTab==='tactics')h+=tacticsScreen();
  if(tab==='Squad numbers')h+=numbersScreen();
  if(tab==='Squad'&&squadTab==='lineup')h+=`<div class="row">${[['lines','Lines'],['special','Special lineups']].map(([v,t])=>`<button data-linev="${v}" class="${lineView===v?'on':''}">${t}</button>`).join('')}</div>`;
@@ -585,6 +611,7 @@ function drawPage(){
  if(tab==='Transfers')h+=transferTabs()+(trTab==='staff'?staffMarket():transferPage());
  if(tab==='Club')h+=clubPage();
  if(tab==='Youth')h+=youthScreen();
+ if(tab==='Transfers'&&trTab==='staff'&&!talk)h+=staffCard();else staffShown=null;
  if(talk&&(talk.kind!=='staff'||tab==='Transfers'||tab==='Scouting'||tab==='Contracts'))h+=talkCard();
  $('view').innerHTML=h;
  if(tab==='Home'&&fixturesAll)$('view').innerHTML+=seasonFixtures();
@@ -601,12 +628,13 @@ function drawPage(){
  mountHall();
 }
 // a sale must leave five skaters and a goalkeeper
-const canSell=p=>!p.loan&&G.squad.filter(q=>q.gk===p.gk).length>(p.gk?2:LINES*5);
+const mainSpare=p=>G.squad.filter(q=>q.gk===p.gk).length>(p.gk?2:LINES*5),canSell=p=>!p.loan&&mainSpare(p);
 
 $('office').oninput=e=>{
  if(e.target.dataset.budget){budgetInput(e.target);return;}
  const t=e.target.dataset.talk;if(t){talk[t]=fromEur(e.target.value);for(const el of $('view').querySelectorAll(`[data-talk="${t}"]`))if(el!==e.target)el.value=e.target.value;const note=$('view').querySelector(`[data-change="${t}"]`);if(note)note.innerHTML=changeText(t);markOver();return;}
  if(!e.target.dataset.search)return;
+ if(e.target.dataset.search==='staff'){sf.q=e.target.value;$('stResults').innerHTML=staffResults();return;}
  mf.q=e.target.value;$('trResults').innerHTML=transferResults();
 };
 $('office').onchange=e=>{
@@ -624,7 +652,7 @@ $('office').onchange=e=>{
  if(d.edteam){edTeam=e.target.value;edNote='';render();return;}
  if(d.budget){save();render();return;}
  if(d.talk){if(talk)talk[d.talk]=fromEur(e.target.value);return;}
- if(d.trrole){trRole=e.target.value;render();return;}
+ if(d.sf){sf[d.sf]=e.target.value;if(d.sf==='role')staffWant='';render();return;}
  if(d.logoteam){logoTeam=e.target.value;return;}
  if(d.cmpclub){cmp.club=+e.target.value;cmp.id=0;render();return;}
  if(d.stoneview){stonePick=+e.target.value;render();return;}
@@ -652,7 +680,7 @@ $('office').onclick=e=>{
  else if(d.fixtures)fixturesAll=true;
  else if(d.fx)fxTeam=d.fx;
  else if(d.lgteam)lgTeam=d.lgteam;
- else if(d.tab){fixturesAll=false;jrlTour=null;
+ else if(d.tab){fixturesAll=false;jrlTour=null;staffShown=null;if(d.sttab)trTab='staff';
   // the Squads button opens the window with your teams over the one you had open last
   squadPick=d.tab==='Squad'&&!!b.closest('#tabs')&&ownSquads().length>1?'ask':false;if(!(squadPick&&tab==='Youth'&&!youthClub))tab=d.tab;
   card=teamShown=talk=null;youthClub=+(d.youthclub||0);leaguePick=tab==='Leagues'&&b.closest('#tabs')?'country':null;if(d.full){shownDiv=d.lgdiv||null;leagueView='table';if(d.lgjr)openJuniors(d.lgjr);}}
@@ -730,7 +758,7 @@ $('office').onclick=e=>{
  else if(d.lsortgk)statSortGk=d.lsortgk;
  else if(d.lkind)statKind=d.lkind;
  else if(d.lphase)statPhase=d.lphase;
- else if(d.day){if(overLimit()){tab='Home';render();return;}playDays(d.day==='resume'?(tab='Home',halted?.date||today()+DAY):d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
+ else if(d.day){if(overLimit()){tab='Home';render();return;}if(d.day==='allpo'||d.day==='resume'&&halted?.until){tab='Home';playDays(seasonEndDay(),'po');return;}playDays(d.day==='resume'?(tab='Home',halted?.date||today()+DAY):d.day==='po'?nextPlayoffDay():d.day==='match'?nextDate():d.day==='week'?Math.min(today()+7*DAY,seasonEndDay()):today()+DAY);return;}
  else if(d.go==='instant'){playMatch('quick');return;}
  // building the hall takes a moment: say so first, and let the screen be drawn before starting
  else if(d.go){const wait=$('preparing');wait.hidden=false;setTimeout(()=>{try{playMatch(d.go);}finally{wait.hidden=true;}},40);return;}
@@ -744,6 +772,7 @@ $('office').onclick=e=>{
  else if(d.renew)renewStaffTalks(d.renew);
  else if(d.stalks){const[role,q]=d.stalks.split('|');startStaffTalks(role,+q);}
  else if(d.years&&talk)talk.years=d.years;
+ else if(d.loanto&&talk)talk.team=d.loanto;
  else if(d.fire)fireStaff(d.fire);
  else if(d.names){downloadNames();return;}
  else if(d.namesup){uploadNames();return;}
@@ -763,8 +792,10 @@ $('office').onclick=e=>{
  else if(d.spick){const[k,i]=d.spick.split('|');sponsorPick[k]=+i;}
  else if(d.spsign)signSponsors();
  else if(d.stab)staffTab=d.stab;
- else if(d.findstaff){tab='Transfers';trTab='staff';staffWant=d.findstaff;trRole=JOB_ORDER.find(j=>JOB_ROLES[j].includes(d.findstaff)&&(j===d.findstaff||!JOB_ROLES[d.findstaff]))||'all';talk=null;}
- else if(d.trtab){trTab=d.trtab;talk=null;}
+ else if(d.findstaff){tab='Transfers';trTab='staff';staffWant=d.findstaff;sf={...SF_EMPTY,role:marketJob(JOB_ORDER.find(j=>JOB_ROLES[j].includes(d.findstaff)&&(j===d.findstaff||!JOB_ROLES[d.findstaff]))||'all')};talk=null;}
+ else if(d.trtab){trTab=d.trtab;talk=staffShown=null;}
+ else if(d.staffcard)staffShown=+d.staffcard;
+ else if(d.sfclear)sf={...SF_EMPTY};
  else if(d.hseason)historyOpen=historyOpen?.season===+d.hseason?null:{season:+d.hseason,div:null};
  else if(d.hdiv)historyOpen.div=d.hdiv;
  else if(d.hview)historyView=d.hview;

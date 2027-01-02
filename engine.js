@@ -266,10 +266,10 @@ function changeOver(p){
 }
 // the gap between the two sides' ratings is widened, so the better team wins more often
 const EDGE=.1;
-const power=l=>l.reduce((s,p)=>s+(p.gk?p.gkp:(p.sho+p.pas+p.ctl+p.def+p.int+p.phy)/6),0)/l.length;
+const power=l=>l.reduce((s,p)=>s+(p.gk?keeping(p):(p.sho+p.pas+p.ctl+p.def+p.int+p.phy)/6),0)/l.length;
 let assists=[];
 function sharpen(l,by){
- return l.map(p=>{const q={...p};for(const k of['sho','pas','ctl','def','int','phy','gkp'])q[k]=clamp(q[k]+by,5,99);return q;});
+ return l.map(p=>{const q={...p};for(const k of['sho','pas','ctl','def','int','phy',...(p.gk?GK_OWN:[])])q[k]=clamp(q[k]+by,5,99);return q;});
 }
 let edge=0;
 // your lineup was changed during the match
@@ -313,7 +313,7 @@ function log(t,text){
 // the words of the coach lift the team for the next minutes of the clock
 let timeOuts=[],timeOut=null,morale=[0,0];
 // running, also while a window holds the match
-const inTimeout=()=>state==='timeout'||state==='pause'&&paused==='timeout';
+const inTimeout=()=>!!timeOut&&(state==='timeout'||state==='pause'&&paused==='timeout');
 // the seconds left of the break, for the scoreboards
 const timeoutClock=()=>clockText(Math.max(0,Math.ceil(timeOut.length-timeOut.elapsed-.001)));
 const freshTimeouts=()=>[{asked:false,used:false},{asked:false,used:false}];
@@ -329,7 +329,8 @@ function startTimeout(t){
  state='timeout';msg='Timeout: '+names[t];
 }
 function updateTimeout(dt){
- const x=timeOut;x.elapsed+=dt;
+ const x=timeOut;if(!x){state='play';return;}
+ x.elapsed+=dt;
  const back=x.elapsed>x.length-1.5,k=Math.min(1,dt*3);
  players.forEach((p,i)=>{
   if(p.out||p.idle||p.hide||p.hop)return;
@@ -529,7 +530,7 @@ function passSpot(p,q,sure){
 function passTo(p,q,sure,pace=1){
  const d=dist(p,q);
  // (a goalkeeper plays it with his hand: the nearer the man, the surer it comes to him)
- const off=()=>(Math.random()-.5)*(p.gk?(100-Math.max(p.pas,p.gkp))*clamp(d/420,.12,1):(100-p.pas)*(sure?.4:1.3));
+ const off=()=>(Math.random()-.5)*(p.gk?(100-Math.max(p.pas,keeping(p)))*clamp(d/420,.12,1):(100-p.pas)*(sure?.4:1.3));
  ball.shot=null;
  const speed=(p.gk&&d<ROLL_FAR?clamp(d*1.5+190,230,560):clamp(d*1.7+170,320,620))*pace,over=!p.gk&&d>AIR&&laneGap(p,q)<BLOCKED;
  const[tx,ty]=passSpot(p,q,sure);
@@ -727,13 +728,13 @@ function throwOut(k,q){
  if(k.rolls){ball.h=.12;ball.vh=0;}
  else if(!far)throwDown(.58);
  // now and then a poorer goalkeeper lobs it too far
- else if(Math.random()<clamp((78-k.gkp)/300,.02,.2))throwDown(1.07);
+ else if(Math.random()<clamp((78-k.stp)/300,.02,.2))throwDown(1.07);
  else throwDown(.41);
 }
 // the other goal stands empty: bounce it down the rink at the net
 function longShot(k){
  const t=k.t,x=GX[1-t];
- release(k,x-k.x,GY+(Math.random()-.5)*(110-k.gkp)*1.6-k.y,820);
+ release(k,x-k.x,GY+(Math.random()-.5)*(110-k.stp)*1.6-k.y,820);
  throwDown(.41);ball.shot=t;ball.thrown=t;k.swing=.45;k.rolls=false;
  tally.shots[t]++;tally.byPeriod[t][period-1]++;log(t,'Long shot by '+k.name);
 }
@@ -908,7 +909,7 @@ function ai(p,dt){
  if(p.gk){
   const own=GX[p.t];
   if(p.coming){goTo(p,own+dir*11,GY,sp*1.1,dt);if(hyp(p.x-own-dir*11,p.y-GY)<24)p.coming=false;p.hold=0;return;}
-  const quick=115+p.gkp*.9,o=ball.owner;
+  const quick=115+p.mov*.9,o=ball.owner;
   if(ball.owner!==p){
    // A shot: it takes him a moment to see it, longer through a crowd. Then he slides across to where it
    // is going to pass him, a hand or a leg ahead of his body
@@ -918,7 +919,7 @@ function ai(p,dt){
      // (one who has gone the wrong way at a penalty shot cannot stop at once)
      const gone=!!shot&&shot.bitten>0;
      if(sinceStruck()<reaction(p)+(gone?.06:0)){p.vx*=.6;p.vy*=gone?.96:.6;return;}
-     const need=ball.y+ball.vy*when-p.y,height=(ball.h||0)+(ball.vh||0)*when-GRAVITY*when*when/2,top=SLIDE*(.72+p.gkp/280);
+     const need=ball.y+ball.vy*when-p.y,height=(ball.h||0)+(ball.vh||0)*when-GRAVITY*when*when/2,top=SLIDE*(.72+p.mov/280);
      if(!ball.dived){
       ball.dived=true;
       p.save=Math.abs(need)<60?{side:Math.sign(need*p.fx)||1,reach:clamp(Math.abs(need)/21,.15,1),high:height>.65,left:when+.35}:null;
@@ -1625,7 +1626,7 @@ function carry(own){
 // the small area belongs to the goalkeeper; in the big one he may use his hands
 // the time since the ball was struck, and how long the goalkeeper needs to see where it goes
 const sinceStruck=()=>shot?shot.after:played-(ball.struck??-9);
-const reaction=k=>shot?clamp(.07+(100-k.gkp)/900+shot.nerve/900-(k.int-60)/1500,.04,.22):0.055+(100-k.gkp)/900+(ball.hidden?0.08:0);
+const reaction=k=>shot?clamp(.07+(100-k.rea)/900+shot.nerve/900-(k.int-60)/1500,.04,.22):0.055+(100-k.rea)/900+(ball.hidden?0.08:0);
 // how fast he slides across his goal, and how fast and how far his arms and legs go out from his body
 const SLIDE=85,LIMB=85,SET=2,HOLES=.77,CAUGHT=.45,OPEN_PLAY=.109;
 // A ball going past him: does he get something to it? "away" is how far from the middle of his body it
@@ -1634,16 +1635,16 @@ const SLIDE=85,LIMB=85,SET=2,HOLES=.77,CAUGHT=.45,OPEN_PLAY=.109;
 // at a penalty shot he is set and has nobody else to watch: so much further he reaches
 const DUEL={body:3,set:3.2,read:4};
 function saveChance(k,away,z,late){
- const ready=clamp(.35+late/.14,0,1),low=!!shot&&shot.down>0,body=(z>1.15||low&&z>.8?.6:1)*(7+k.gkp/48+(shot?DUEL.body:0)),set=(SET+k.gkp/35+(shot?Math.max(0,DUEL.set+(shot.refused?DUEL.read:0)+(k.gkp-70)/8):0))*(1-.3*Math.min(1,Math.abs(k.vy)/130)),out=Math.min(7+k.gkp/10.5,set+LIMB*Math.max(0,late));
+ const ready=clamp(.35+late/.14,0,1),low=!!shot&&shot.down>0,body=(z>1.15||low&&z>.8?.6:1)*(7+k.stp/48+(shot?DUEL.body:0)),set=(SET+k.stp/35+(shot?Math.max(0,DUEL.set+(shot.refused?DUEL.read:0)+(k.stp-70)/8):0))*(1-.3*Math.min(1,Math.abs(k.vy)/130)),out=Math.min(7+k.stp/10.5,set+LIMB*Math.max(0,late));
  // (at a penalty shot, when he has gone down for a fake, there is room between his legs)
  // In open play a shot he has watched all the way from far out he nearly always has, and so one from a sharp angle,
  // where there is little of the goal to see past him. What beats him is being made to move: a ball struck while he
  // was still on his way across finds the gaps that open as he goes.
  const seen=shot?1:clamp((late-.12)/.1,0,1),wide=shot?0:clamp((Math.abs(ball.vy)/(hyp(ball.vx,ball.vy)||1)-.7)/.25,0,1),moved=shot?0:ball.moved||0;
- if(away<=body)return low&&away<4.5&&z<.5?.64:Math.min(.97,(shot?.77:HOLES-OPEN_PLAY+.18*seen+.1*wide-CAUGHT*moved)+.13*ready+(shot?(k.gkp-70)/500:0));
+ if(away<=body)return low&&away<4.5&&z<.5?.64:Math.min(.97,(shot?.77:HOLES-OPEN_PLAY+.18*seen+.1*wide-CAUGHT*moved)+.13*ready+(shot?(k.stp-70)/500:0));
  if(away>body+out)return 0;
  const u=(away-body)/out;
- return Math.min(.97,((shot?.855:.79-OPEN_PLAY+.16*seen+.06*wide-CAUGHT*.8*moved)-(shot?.445:.55)*u*u)*(.74+.26*ready)*(z>1.15?.85:1)*(.8+k.gkp/400)*(shot?1+(k.gkp-70)/150:1));
+ return Math.min(.97,((shot?.855:.79-OPEN_PLAY+.16*seen+.06*wide-CAUGHT*.8*moved)-(shot?.445:.55)*u*u)*(.74+.26*ready)*(z>1.15?.85:1)*(.8+k.stp/400)*(shot?1+(k.stp-70)/150:1));
 }
 const getsTo=(k,away,z)=>ball.luck<saveChance(k,away,z,sinceStruck()-reaction(k));
 const AREA={deep:24,half:30},CREASE={back:16,deep:81,half:61};
@@ -1772,7 +1773,7 @@ function beatKeeper(p,dt,sp){
   // the goalkeeper moves to cover what he is shown; the better he reads the game, the less
   if(!d.bitten&&t>.1){
    d.bitten=true;
-   if(Math.random()<.25+(p.ctl+p.int-net.gkp*2)/300){net.bite={y:-side*GW*.7,until:played+.42};net.save={side:-side*net.fx||1,reach:.55,high:false,left:.32};}
+   if(Math.random()<.25+(p.ctl+p.int-net.rea*2)/300){net.bite={y:-side*GW*.7,until:played+.42};net.save={side:-side*net.fx||1,reach:.55,high:false,left:.32};}
   }
   return true;
  }
@@ -2002,7 +2003,7 @@ function looseBall(dt,on){
      legPlay(p);continue;
     }
     // what hits his body he usually holds; anything else goes off to the side, away from the goal
-    if(mayCatch(p)&&(speed<230||Math.random()<clamp(.42+p.gkp/260-(speed-450)/1100-Math.abs(lat)/32,.06,.85))){take(p);p.cd=0;return;}
+    if(mayCatch(p)&&(speed<230||Math.random()<clamp(.42+p.stp/260-(speed-450)/1100-Math.abs(lat)/32,.06,.85))){take(p);p.cd=0;return;}
     const g=p.t?-1:1,off=lat*p.fx||Math.random()-.5;
     ball.touch=p.t;touched(p,true);ball.x=p.x+g*(p.r+3);ball.y=p.y+clamp(off,-14,14);ball.vx=g*speed*(.1+Math.random()*.22);ball.vy=Math.sign(off)*speed*(.14+Math.random()*.3);
    }else if(!p.gk&&!shot&&p.cd<=0&&z<=KNEE+.1&&Math.abs(z-(p.sh||0))<.32&&hyp(ball.x-p.x-p.sx,ball.y-p.y-p.sy)<CATCH

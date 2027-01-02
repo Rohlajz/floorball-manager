@@ -135,12 +135,12 @@ function clearReserves(){
 function tooOldNote(){
  const d=new Date(G.date);if(d.getUTCMonth()!==4||d.getUTCDate()<2||G.oldNote===G.season)return;
  G.oldNote=G.season;
- const list=[...G.clubs[0].youth||[],...YSIDES.flatMap(k=>G.clubs[yIndex(k)]?.youth||[])].filter(p=>p.age>=YOUTH_AGE).sort((a,b)=>rating(b)-rating(a));if(!list.length)return;
+ const list=[...G.clubs[0].youth||[],...YSIDES.flatMap(k=>G.clubs[yIndex(k)]?.youth||[])].filter(p=>p.age>=YOUTH_AGE&&!p.loan).sort((a,b)=>rating(b)-rating(a));if(!list.length)return;
  send('staff','Youth coordinator',`${list.length} junior${list.length>1?'s':''} will be too old for the youth team`,`<p><span>On 30 June they turn senior.</span> <span>Those who are good enough move up to your other teams, the rest leave the club.</span> <span>If you want to keep somebody, take him up now on his card.</span></p><p>${list.slice(0,24).map(p=>`<button class="name" data-card="${p.id}">${p.name}</button> <span>(${p.pos}, ${rating(p)})</span>`).join('<br>')}</p>`,{tab:'Youth',action:'Open squad'});
 }
 function youthScreen(){
  if(RES.includes(youthView)&&resIndex(youthView)<0)youthView='youth';
- const tabs='';
+ const tabs=youthClub===0?squadBar():'';
  if(RES.includes(youthView))return tabs+reserveCards(youthView);
  // your club's junior squads, divided like the men's first, B and C teams
  yEnsure();
@@ -152,13 +152,13 @@ function youthScreen(){
  // a B team has no page of its own: it is shown with its main club
  const i=mainOf(youthClub)>=0?mainOf(youthClub):youthClub,c=G.clubs[i];
  const action=p=>i===0
-  ?`<td><button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)?'':'disabled'}>Release</button></td>`
+  ?`<td><button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)&&!p.loan?'':'disabled'}>Release</button></td>`
   :`<td>${youthWord(youthInterest(p,i).m)}</td><td>${turnedDown(p)?'<small>Offer refused</small>':`<button data-scout="${p.id}" ${budget().transfer>=value(p)&&G.clubs[0].youth.length<YOUTH_MAX?'':'disabled'}>Sign ${eur(value(p))}</button>`}</td>`;
  if(i===0){
-  const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)?'':'disabled'}>Release</button>`;
+  const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&youthSpare(p)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${youthSpare(p)&&!p.loan?'':'disabled'}>Release</button>`;
   if(side){
    const kind='y'+side.x.toLowerCase(),d=G.clubs[side.i];
-   const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&jrlCanMove(side.i,0,p.id,true)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${jrlCanMove(side.i,0,p.id,true)?'':'disabled'}>Release</button>`;
+   const act=p=>`<button data-promote="${p.id}" ${G.squad.length<MAX&&jrlCanMove(side.i,0,p.id,true)?'':'disabled'}>Promote</button> <button data-release="${p.id}" ${jrlCanMove(side.i,0,p.id,true)&&!p.loan?'':'disabled'}>Release</button>`;
    return`${tabs}${sideRow}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 ${side.x} <small>${d.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(d))}</small></h2><small>${jrlName(side.k)}</small><br><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection(kind,act)}<div class="card scroll"><h2>Move to another youth team</h2>${jrlSquadTable(side.i,jrlMoveButtons)}</div>`;
   }
   return`${tabs}${sideRow}<div class="card"><h2>${crest(c.name,28)}${c.name} U19 <small>${c.youth.length}/${YOUTH_MAX} · average ${Math.round(youthStrength(c))}</small></h2><small>Youth players earn no wage. Promote them to use them in first-team matches; they leave at 20 if you do not.</small></div>${teamSection('youth',act)}${sides.length?`<div class="card scroll"><h2>Move to another youth team</h2>${jrlSquadTable(0,jrlMoveButtons)}</div>`:''}`;
@@ -224,7 +224,7 @@ function youthAction(d){
  else if(d.promote||d.release){
   const id=+(d.promote||d.release),club=[mine,...YSIDES.map(k=>G.clubs[yIndex(k)]).filter(Boolean)].find(c=>c.youth.some(q=>q.id===id));
   const p=club?.youth.find(q=>q.id===id);
-  if(!p||!(club===mine?youthSpare(p):jrlCanMove(G.clubs.indexOf(club),0,id,true))||d.promote&&G.squad.length>=MAX)return;
+  if(!p||!(club===mine?youthSpare(p):jrlCanMove(G.clubs.indexOf(club),0,id,true))||(d.promote?G.squad.length>=MAX:p.loan))return;
   club.youth=club.youth.filter(q=>q!==p);
   if(d.promote){if(G.squad.some(q=>q.num===p.num))p.num=0;G.squad.push(p);p.fit=100;numberAll();}else tidyLineup();
  }
@@ -268,7 +268,7 @@ function callUpReserve(id){
  const p=b.players.find(q=>q.id===id);if(!p)return;
  const slot=G.lineup.includes(p.id)?G.lineup.indexOf(p.id):placeFor(p);
  b.players.splice(b.players.indexOf(p),1);
- delete p.fromMain;p.fit=p.fit??100;p.until=Math.max(p.until||0,FIRST_YEAR+G.season);
+ delete p.fromMain;p.fit=p.fit??100;if(!p.loan)p.until=Math.max(p.until||0,FIRST_YEAR+G.season);
  G.squad.push(p);
  if(slot>=0&&!isOut(p))G.lineup[slot]=p.id;
  // the B team always has enough to play
@@ -278,7 +278,7 @@ function callUpReserve(id){
 }
 function sendDown(id,kind='b'){
  const i=resIndex(kind),b=G.clubs[i],p=G.squad.find(q=>q.id===id);
- if(i<0||!p||!canSell(p)||b.players.length>=MAX)return;
+ if(i<0||!p||!mainSpare(p)||b.players.length>=MAX)return;
  const slot=G.lineup.indexOf(p.id);
  p.salary=wage(p);p.fromMain=true;p.teams=(p.teams||[]).filter(k=>k!=='main');
  G.squad=G.squad.filter(q=>q!==p);b.players.push(p);
@@ -295,7 +295,7 @@ function reserveCards(kind){
  const b=G.clubs[r];
  const call=p=>`${placeFor(p)>=0?'<small class="ok">good enough</small> ':''}<button data-callup="${p.id}" ${G.squad.length<MAX?'':'disabled'}>Call up</button>`;
  let h=`<div class="card"><h2>${crest(b.name,28)}${b.name} <small>${divOf(b.div).name}</small></h2><small>“Good enough” means he is better than someone in your starting lineup at his position, and calling him up puts him there.${G.squad.length>=MAX?` <b>Your squad is full (${MAX}): send someone down or sell him first.</b>`:''}</small></div>${teamSection(kind,call)}`;
- if(teamView[kind]==='lineup')h+=`<div class="card scroll"><h2>${G.clubs[0].name}: first team <small>${G.squad.length}/${MAX}</small></h2><small>Players you send down keep their contract and wage.</small><table><tr><th>Place in lineup</th><th class="left">Player</th><th>Age</th><th>Now</th><th>Pot</th><th></th></tr>${[...G.squad].sort((a,b)=>rating(a)-rating(b)).map(p=>`<tr><td>${placeName(p)}</td><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td><button data-down="${p.id}" data-kind="${kind}" ${canSell(p)&&b.players.length<MAX?'':'disabled'}>Send to ${resName(kind)}</button></td></tr>`).join('')}</table></div>`;
+ if(teamView[kind]==='lineup')h+=`<div class="card scroll"><h2>${G.clubs[0].name}: first team <small>${G.squad.length}/${MAX}</small></h2><small>Players you send down keep their contract and wage.</small><table><tr><th>Place in lineup</th><th class="left">Player</th><th>Age</th><th>Now</th><th>Pot</th><th></th></tr>${[...G.squad].sort((a,b)=>rating(a)-rating(b)).map(p=>`<tr><td>${placeName(p)}</td><td class="left"><button class="name" data-card="${p.id}">${tagName(p)}</button>${outMark(p)} <small>${p.pos}</small></td><td>${p.age}</td><td><b>${rating(p)}</b></td><td>${potText(p)}</td><td><button data-down="${p.id}" data-kind="${kind}" ${mainSpare(p)&&b.players.length<MAX?'':'disabled'}>Send to ${resName(kind)}</button></td></tr>`).join('')}</table></div>`;
  return h;
 }
 
@@ -354,16 +354,15 @@ function teamsBlock(p,teams,anyRoom){
  if(teams.includes('youth')&&p.age>YOUTH_AGE)return'Too old for the youth team';
  for(const k of RES)if(teams.includes(k)&&resIndex(k)<0)return`You have no ${resName(k)}`;
  if(from===to)return'';
- if(p.loan)return'He is here on loan';
  if(to==='main'&&G.squad.length>=MAX)return'The main team is full';
  if(RES.includes(to)&&teamList(to).length>=MAX)return`The ${resName(to)} is full`;
  if(to==='youth'&&!anyRoom&&G.clubs[0].youth.length>=YOUTH_MAX)return'The youth team is full';
- if(from==='main'&&!canSell(p))return'The main team needs him';
+ if(from==='main'&&!mainSpare(p))return'The main team needs him';
  if(from==='youth'&&!youthSpare(p))return'The youth team needs him';
  return'';
 }
 function setTeams(p,teams,anyRoom){
- const from=homeTeam(p),to=newHome(p,teams),mine=G.clubs[0];
+ const from=homeTeam(p),to=newHome(p,teams),mine=G.clubs[0],pay=p.salary;
  if(!from||teamsBlock(p,teams,anyRoom))return;
  if(from!==to){
   const res=k=>G.clubs[resIndex(k)],leave=k=>{const b=res(k);b.players.splice(b.players.indexOf(p),1);topUp(b.players,b.level);};
@@ -383,6 +382,7 @@ function setTeams(p,teams,anyRoom){
    }else leave(from);
    delete p.salary;delete p.fromMain;p.fromYouth=true;mine.youth.push(p);
   }
+  keepLoan(p,pay);
  }
  p.teams=teams;
  tidyLineup();
@@ -397,7 +397,6 @@ const juniorSpare=(p,k)=>teamList(k).filter(q=>!q.gk===!p.gk).length>(p.gk?(k===
 // why he cannot be sent to a junior side, or from one to the B or C team; '' when he can
 function juniorBlock(p,to){
  const from=teamOf(p);if(!from||from===to)return'-';
- if(p.loan)return'He is here on loan';
  if(isJunior(to)){
   if(p.age>YOUTH_AGE)return'Too old for the youth team';
   if(teamList(to).length>=YOUTH_MAX)return'The youth team is full';
@@ -406,7 +405,7 @@ function juniorBlock(p,to){
   if(teamList(to).length>=MAX)return`The ${resName(to)} is full`;
  }
  if(isJunior(from))return juniorSpare(p,from)?'':'The youth team needs him';
- return from==='first'&&!canSell(p)?'The main team needs him':'';
+ return from==='first'&&!mainSpare(p)?'The main team needs him':'';
 }
 function moveJunior(p,to){
  if(juniorBlock(p,to))return;
@@ -417,6 +416,7 @@ function moveJunior(p,to){
   const c=juniorClub(from);c.youth=c.youth.filter(q=>q!==p);
   if(isJunior(to))juniorClub(to).youth.push(p);
   else{p.fit??=100;G.clubs[resIndex(to)].players.push(p);}
+  keepLoan(p);
  }
  delete p.teams;
  tidyLineup();

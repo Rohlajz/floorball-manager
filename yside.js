@@ -128,6 +128,6 @@ function yTeam(kind,i){
  const six=buildLines(c.youth),lineup=Array.from({length:GK1+1},(_,j)=>six[j]||c.youth.find(p=>!six.includes(p)&&!!p.gk===(j===GK1))||c.youth[j%c.youth.length]);
  // (another side of your own is as strong as its players are)
  const d=n<0||yDerby(kind,i)?0:Math.round(jrlPower(s.k,n)-youthStrength(c));
- const scaled=(p,slot)=>{const q={...atPos(p,slot)};for(const x of[...SKILLS,...(q.gk?['gkp']:[])])q[x]=clamp(q[x]+d,20,95);return{...fit({...q,fit:p.fit??100}),name:tagName(p),ovr:rating(q)};};
+ const scaled=(p,slot)=>{const q={...atPos(p,slot)};for(const x of skillsOf(q))q[x]=clamp(q[x]+d,20,95);return{...fit({...q,fit:p.fit??100}),name:tagName(p),ovr:rating(q)};};
  return{name:c.name,special:specialFor(lineup,false),tactics:[0,1,2].map(()=>c.tactics||newPlan({})),lineup:lineup.map(scaled),reserve:six[GK1+1]?{...scaled(six[GK1+1],GK1+1),gk:true}:null};
 }

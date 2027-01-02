@@ -37,13 +37,15 @@ const brokenOff=id=>(G.broken||{})[id]===brokenKey();
 function startTalks(id){
  // a man nobody has listed: his club is asked whether it would sell
  if(!offers().some(o=>o.p.id===id)){const u=unlisted().find(o=>o.p.id===id);if(!u||blocked(u))return;G.listed.push({id,club:u.club,loan:false,scouted:true,asked:true});}
- const o=offers().find(o=>o.p.id===id);if(!o||blocked(o)===stayWord(o.p)||tooHigh(o.club)||brokenOff(id)||G.squad.length>=MAX||(o.type==='loan'&&loans()>=MAX_LOANS))return;
+ const o=offers().find(o=>o.p.id===id);if(!o||blocked(o)===stayWord(o.p)||tooHigh(o.club)||brokenOff(id)||(o.type==='loan'?!loanTeams(o.p).length||loans()>=MAX_LOANS:G.squad.length>=MAX))return;
  // an offer already out is where the talks start from
  const b=bidFor(id),had=b&&(b.ask||b);
  // agreed already: all that is left is your confirmation
  if(b?.state==='agreed'){const m=G.messages.find(m=>m.bid===id);card=null;tab='Messages';msgFilter='all';if(m)openMsg=m.id;return;}
- card=null;talk={id,fee:had?had.fee:o.price,wage:had&&o.type!=='loan'?had.pay:offerWage(o),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
+ card=null;talk={id,team:loanTeam(o.p,b?.team),fee:had?had.fee:o.price,wage:had&&o.type!=='loan'?had.pay:offerWage(o),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
+// the team a player on loan is to join: the one chosen before, or the first that has a place for him
+const loanTeam=(p,was)=>{const l=loanTeams(p).map(t=>t[0]);return l.includes(was)?was:l[0]||'main';};
 // the longer the deal, the less a month it takes
 const LONG_DEAL={1:1.08,2:1,3:.96,4:.93,5:.9,6:.88};
 // what the other side will take: longer deals let the player ask a little less
@@ -63,9 +65,10 @@ function makeOffer(){
  const cash=Math.max(0,budget().transfer-heldFees(id)),room=Math.max(0,budget().wage-wageBill()-heldWages(id));
  if(fee>cash){talk.msg=`You can spend ${eur(cash)} on fees${heldFees(id)?' with your other offers out':''}.`;return;}
  if(pay>room){talk.msg=`Your wage budget has room for ${eur(room)} per month. Move money in Club → Budgets.`;return;}
- if(G.squad.length+heldPlaces(id)>=MAX){talk.msg='Your offers already out would fill the squad.';return;}
+ const team=o.type==='loan'?loanTeam(o.p,talk.team):'main';
+ if(placesLeft(team,id)<=0){talk.msg=team==='main'?'Your offers already out would fill the squad.':'Your offers already out would fill that team.';return;}
  if(o.type==='loan'&&loans()+heldPlaces(id,'loan')>=MAX_LOANS){talk.msg='Your offers already out would use every loan place.';return;}
- const data={id,name:o.p.name,kind:o.type,fee,pay,years:o.type==='loan'?'1':talk.years};talk=null;
+ const data={id,name:o.p.name,kind:o.type,fee,pay,years:o.type==='loan'?'1':talk.years,team};talk=null;
  sendBid(data);
 }
 // a new season: players whose deal ran out leave the club
@@ -82,7 +85,8 @@ function releaseExpired(){
   if(down.length)send('transfer','Club secretary',`${down.length} player contract${down.length>1?'s':''} ran out`,`${down.map(p=>p.name).join(', ')} left the club.`,{tab:'Squad',action:'Open squad'});
   return down.length?` Out of contract and gone: ${down.map(p=>p.name).join(', ')}.`:'';
  }
- gone.forEach(preLeave);
+ // one who waited for a better club in vain is free to go anywhere now
+ for(const p of gone)if(!preLeave(p)&&p.amb===G.season-1){delete p.until;delete p.salary;p.num=0;p.freed=G.season;G.market.push(p);}
  G.squad=G.squad.filter(p=>!gone.includes(p));G.lineup=G.lineup.map(id=>gone.some(p=>p.id===id)?null:id);
  // there must always be enough players to field a team
  const level=Math.round(gone.reduce((s,p)=>s+rating(p),0)/gone.length)-8,added=realOnly(G.clubs[0])?(n=>(callUp(0,G.squad),G.squad.length-n))(G.squad.length):topUp(G.squad,level);
@@ -93,7 +97,7 @@ function releaseExpired(){
 }
 // new terms for your own player: no fee, starts next season
 function startRenew(id){
- const p=ownPlayer(id);if(!p||p.loan||p.pre||teamOf(p)==='youth'||isYSide(teamOf(p))||brokenOff(id))return;
+ const p=ownPlayer(id);if(!p||p.loan||p.pre||teamOf(p)==='youth'||isYSide(teamOf(p))||brokenOff(id)||outgrown(p)&&!bidFor(id))return;
  const b=bidFor(id),had=b&&(b.ask||b);
  card=null;talk={kind:'renew',id,wage:had?had.pay:wage(p),years:b?.years||'2',msg:b?.state==='sent'?'You already have an offer out. Sending again replaces it.':'',tries:b?.tries||0};
 }
@@ -191,17 +195,22 @@ function switchDeal(kind){
  const entry=G.listed.find(l=>l.id===talk.id);if(!entry)return;
  setDealKind(entry,kind);
  const next=offers().find(o=>o.p.id===talk.id);
- Object.assign(talk,{fee:next.price,wage:offerWage(next),msg:''});
+ Object.assign(talk,{fee:next.price,wage:offerWage(next),msg:'',team:loanTeam(o.p,talk.team)});
+}
+// which of your teams he is to play for; only those that can take him are shown
+function loanTeamPick(p){
+ const on=loanTeam(p,talk.team);
+ return`<div class="tfield"><label>Which team will he join?</label><div class="seg loanto">${loanTeams(p).map(([k,t])=>`<button data-loanto="${k}" class="${k===on?'on':''}" aria-pressed="${k===on}"><b>${t}</b><small>${teamTable(k)?.name||''}</small></button>`).join('')}</div></div>`;
 }
 function talkCard(){
  if(talk?.kind==='staff')return staffTalkCard();
  if(talk?.kind==='renew')return renewTalkCard();
  if(talk?.kind==='pre')return preTalkCard();
  const o=talk&&offers().find(o=>o.p.id===talk.id);if(!o)return'';
- const p=o.p,loan=o.type==='loan',free=o.club===null,feeName=free?'Signing fee':loan?'Loan fee':'Transfer fee',w=expected(o,talk.years);
+ const p=o.p,loan=o.type==='loan',free=o.club===null,feeName=free?'Signing fee':loan?'Loan fee':'Transfer fee',w=expected(o,talk.years,loan?loanTeam(p,talk.team):'main');
  // who expects what: the club the fee, the player his wage (a free agent both)
  const asks=[[free?'Player expects (signing fee)':'Club expects (fee)',eur(w.fee)],[loan?'Wage (fixed, 100%)':'Player expects (wage)',eur(w.pay)+' per month']];
- return talkWindow({name:p.name,deals:dealButtons(o),send:'Send offer',
+ return talkWindow({name:p.name,deals:dealButtons(o)+(loan?loanTeamPick(p):''),send:'Send offer',
   extra:interestBox(w.m,w.why)+'<small>Meeting what they expect is enough, unless another club offers him something better. The answer takes a few days.</small>',
   sub:`${POSNAME[p.pos]} · ${p.age} · ${free?'Free agent':crest(G.clubs[o.club].name,16)+G.clubs[o.club].name+(loan?' · for loan':o.asked?' · not listed':' · for sale')}`,
   badge:`<div class="ovr"><b>${rating(p)}</b><small>${potText(p)}</small></div>`,

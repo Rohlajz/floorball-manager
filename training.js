@@ -42,7 +42,7 @@ const trainingToday=()=>Object.keys(TRAIN_TEAMS).flatMap(t=>trainSides(t).flatMa
  const list=t==='main'?G.squad:teamList(side);if(!list.length)return[];
  const s=sessionOn(G.date,t,side);return list.map(p=>[p,t,s]);
 }));
-// the skill worked on in the session that is running; goalkeepers keep to goalkeeping
+// the skill worked on in the session that is running; goalkeepers keep to their own work
 let drillSkill=null;
 function focusOf(p){return drillSkill&&!p.gk&&p[drillSkill]<95?drillSkill:null;}
 // how much a player learns: the young ones most. Half of it comes from matches, half from the week's sessions

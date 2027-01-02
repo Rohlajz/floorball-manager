@@ -4,7 +4,8 @@ let reel=[],reelTime=0,replay=null;
 const copyMan=p=>({...p,hop:p.hop&&{...p.hop},deke:p.deke&&{...p.deke},save:p.save&&{...p.save}});
 function clearReel(){reel=[];reelTime=0;}
 function keepFrame(dt){
- if(['off','pause','break','over','party'].includes(state)||state==='goal'&&party&&party.clock>1.1)return;
+ // (a timeout is left out: play goes on exactly from where it stopped)
+ if(['off','pause','break','over','party','timeout'].includes(state)||state==='goal'&&party&&party.clock>1.1)return;
  reelTime+=dt;
  if(state==='goal'&&party&&party.stamp===null)party.stamp=reelTime;
  const last=reel[reel.length-1];
@@ -24,8 +25,8 @@ function showMoment(at,dt){
  players=a.men.map((m,i)=>between(m,b.men[i].id===m.id?b.men[i]:null));
  ball=between(a.ball,b.ball);ball.h=(a.ball.h||0)*(1-k)+(b.ball.h||0)*k;ball.owner=players[a.owner]||null;
  state=a.state;freeHit=players[a.free]||null;speed=1;
- drawView(dt);
- ({players,ball,state,freeHit,speed}=now);
+ // whatever happens while it is drawn, the match itself goes on from where it was
+ try{drawView(dt);}finally{({players,ball,state,freeHit,speed}=now);}
 }
 function startReplay(goal){
  if(reel.length<20)return false;

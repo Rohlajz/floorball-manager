@@ -8,8 +8,8 @@ const preOffer=id=>{const i=clubHome(id),p=i>0&&G.clubs[i].players.find(q=>q.id=
 const preTargets=()=>!preOpen()?[]:G.clubs.flatMap((c,i)=>i&&!c.gone&&!myResIds().includes(i)?(c.players||[]).filter(preTarget).map(p=>({p,type:'pre',club:i,price:0})):[]);
 // money and places for next season: contracts that end make room, players already signed take it
 const preBids=skip=>bids().filter(b=>b.kind==='pre'&&b.state==='sent'&&b.id!==skip);
-const preWageRoom=skip=>budget().wage-wageBill()-heldWages(skip)+G.squad.filter(p=>p.loan||playerEnds(p)).reduce((s,p)=>s+wage(p),0)-[...preSigned(),...preBids(skip)].reduce((s,x)=>s+x.pay,0);
-const preSquad=skip=>G.squad.filter(p=>!p.loan&&!playerEnds(p)).length+preSigned().length+preBids(skip).length+heldPlaces(skip);
+const preWageRoom=skip=>budget().wage-wageBill()-heldWages(skip)+[...G.squad.filter(p=>p.loan||playerEnds(p)),...loanedIn().filter(p=>!G.squad.includes(p))].reduce((s,p)=>s+wage(p),0)-[...preSigned(),...preBids(skip)].reduce((s,x)=>s+x.pay,0);
+const preSquad=skip=>G.squad.filter(p=>!p.loan&&!playerEnds(p)).length+preSigned().length+preBids(skip).length+heldPlaces(skip)-heldPlaces(skip,'loan');
 function preBlocked(o){
  if(tooHigh(o.club))return'Not interested';
  if(wantsToStay(o.p)&&!bidFor(o.p.id))return stayWord(o.p);
@@ -61,6 +61,31 @@ function decidePre(b){
  const ask={fee:0,pay:Math.max(b.pay,Math.round(up(want.pay,1)))};
  answer(b,b.name,verdict,ask,verdict==='counter'?`${b.name} has thought it over. He would sign for ${eur(ask.pay)} per month.`:`${b.name} is not tempted by ${eur(b.pay)} per month.`);
 }
+// ---- a player who is too good for the league you are in ----
+// Sometimes he wants no new contract: he waits for a club from a better league, and if none comes he leaves when his
+// contract runs out. The better he is, the more likely. It is settled for the season; if you go up, he looks at the
+// new league. Not the men who see their future here, those who have just come, and nobody in the Superliga, because
+// there is no better league in the game
+const nextTier=()=>myDiv().tier-(G.po&&myDiv().tier>1&&fates(allSeries(),over).get(0)==='up'?1:0);
+function outgrown(p){
+ const tier=nextTier();if(tier<2||p.loan||p.pre||p.age>33||hopesHere(p)||justJoined(p))return false;
+ const gap=rating(p)-LEVEL[tier];
+ return gap>=6&&luckOf(p,'ambition')<Math.min(.7,.25+(gap-6)*.05);
+}
+const betterClubs=p=>G.clubs.filter((c,i)=>{if(!i||c.gone||myResIds().includes(i)||!c.players?.length)return false;const t=divOf(c.div).tier;return t<myDiv().tier&&LEVEL[t]>=rating(p)-10&&LEVEL[t]<=rating(p)+6;});
+// he says so once, from October on in the last season of his contract
+function ambitionDay(){
+ if(G.date<Date.UTC(seasonYear()-1,9,1)||G.date>=seasonEndDay())return;
+ // the staff the same way: nobody comes for them, they just go
+ for(const[role,m]of Object.entries(G.staff||{}))if(m.until<=G.season&&m.amb!==G.season&&staffBids()[role]?.id!==m.id&&staffOutgrown(m)){
+  m.amb=G.season;
+  send('staff','Club secretary',`${m.name} does not want a new contract`,`<span>Role: ${fullName(role)}.</span> <span>He thinks he is too good for the ${myDiv().name}.</span> <span>He leaves when his contract runs out on 30 June.</span>`,{tab:'Contracts',action:'Open contracts'});
+  return;
+ }
+ const p=G.squad.find(p=>p.amb!==G.season&&!p.loan&&playerEnds(p)&&!bidFor(p.id)&&outgrown(p));if(!p)return;
+ p.amb=G.season;
+ send('transfer','Club secretary',`${p.name} does not want a new contract`,`<span>He thinks he is too good for the ${myDiv().name}.</span> <span>He waits for an offer from a club in a better league.</span> <span>If nobody comes, he leaves when his contract runs out on 30 June.</span> <span>You can still sell him before that.</span>`,{tab:'Contracts',action:'Open contracts'});
+}
 // the other way round: clubs come for your own players
 function preDay(){
  if(!preOpen())return;
@@ -79,11 +104,11 @@ function preDay(){
    p.pre=s.club;delete p.suitor;
    send('transfer','Club secretary',`${p.name} signs with ${p.pre}`,`${tagName(p)} has agreed to join ${p.pre} next season. He plays for us until the season ends and cannot be renewed.`,{tab:'Contracts',action:'Open contracts'});
    headline('Transfers',`${p.pre} sign ${p.name} for next season`,`He leaves ${G.clubs[0].name} when his contract runs out.`);
-  }else if(!justJoined(p)&&Math.random()<.013*loyalty(p).m**2*(p.age>35?.4:1)){
-   const pool=G.clubs.filter((c,i)=>{if(!i||myResIds().includes(i)||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<7&&level>=rating(p)-10&&level<=rating(p)+6;});
+  }else if(!justJoined(p)&&Math.random()<(outgrown(p)?.03:.013*loyalty(p).m**2*(p.age>35?.4:1))){
+   const waits=outgrown(p),pool=waits?betterClubs(p):G.clubs.filter((c,i)=>{if(!i||myResIds().includes(i)||c.gone||!c.players?.length)return false;const t=divOf(c.div).tier,level=LEVEL[t];return t<7&&level>=rating(p)-10&&level<=rating(p)+6;});
    if(!pool.length)continue;
    p.suitor={club:pool[rnd(pool.length)].name,day:G.date+10*DAY};
-   send('transfer','Club secretary',`${p.suitor.club} are talking to ${p.name}`,`${tagName(p)} is in the last months of his contract. Unless you renew it, he may sign with ${p.suitor.club} on ${dayShort(p.suitor.day)}.`,{tab:'Contracts',action:'Open contracts'});
+   send('transfer','Club secretary',`${p.suitor.club} are talking to ${p.name}`,waits?`<span>${tagName(p)} does not want a new contract with us.</span> <span>He may sign with ${p.suitor.club} on ${dayShort(p.suitor.day)}.</span>`:`${tagName(p)} is in the last months of his contract. Unless you renew it, he may sign with ${p.suitor.club} on ${dayShort(p.suitor.day)}.`,{tab:'Contracts',action:'Open contracts'});
   }
  }
 }
@@ -91,8 +116,8 @@ function preDay(){
 function preLeave(p){
  const to=G.clubs.find(c=>c.name===(p.pre||p.suitor?.club));
  delete p.pre;delete p.suitor;
- if(!to||!to.players)return;
- p.num=0;delete p.salary;p.until=seasonYear()+1;to.players.push(p);noteMove(p,to.name,0);
+ if(!to||!to.players)return false;
+ p.num=0;delete p.salary;p.until=seasonYear()+1;to.players.push(p);noteMove(p,to.name,0);return true;
 }
 // the new season: players who agreed to join you leave their clubs and wait for your confirmation
 function preArrive(){

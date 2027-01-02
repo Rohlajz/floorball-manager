@@ -50,7 +50,7 @@ function balanceYouth(own){
    const d=Math.round(target-youthStrength(c));
    if(!d||(!i&&d<0&&!fixedStart))break;
    for(const p of c.youth){
-    for(const k of[...SKILLS,...(p.gk?['gkp']:[])])p[k]=clamp(p[k]+d,20,95);
+    for(const k of skillsOf(p))p[k]=clamp(p[k]+d,20,95);
     p.pot=Math.max(rating(p),Math.min(95,p.pot+d));
    }
   }

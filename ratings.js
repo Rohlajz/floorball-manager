@@ -23,13 +23,13 @@ const takeEdits=(team,set)=>{if(typeof team==='string'&&set&&typeof set==='objec
 function setRating(p,want,pot){
  for(let n=0;n<60&&rating(p)!==want;n++){
   const step=want-rating(p),by=Math.sign(step)*Math.max(1,Math.abs(step)-1);
-  for(const k of[...SKILLS,'gkp'])if(k!=='gkp'||p.gk)p[k]=Math.max(5,Math.min(99,p[k]+by));
+  for(const k of skillsOf(p))p[k]=Math.max(5,Math.min(99,p[k]+by));
  }
  p.pot=Math.max(pot,rating(p));
 }
 const ratedPlayers=(c,i)=>[...(i?c.players:G.squad),...(!i?(G.loanedOut||[]).map(l=>l.p):[])].filter(p=>p.real&&!p.renamed);
 // ---- what can be changed ----
-const edKeys=p=>[...(p.gk?['gkp',...GK_SKILLS]:SKILLS),...(p.pos==='C'&&!p.gk?['fac']:[]),'cnf'];
+const edKeys=p=>[...(p.gk?[...GK_OWN,...GK_SKILLS]:SKILLS),...(p.pos==='C'&&!p.gk?['fac']:[]),'cnf'];
 const yearBorn=p=>FIRST_YEAR+G.season-1-p.age;
 // the seasons before the career, one line each: [season, team, matches, goals, assists, penalty minutes]
 // (a goalkeeper: [season, team, matches, shots saved, goals conceded])
@@ -58,8 +58,10 @@ function edValues(p){
  return Object.assign(v,{past:pastRows(p),pot:Math.max(p.pot,rating(p)),h:b.h,w:b.w,city:b.city,born:birthDate(p,yearBorn(p)).slice(0,5),nat:nationality(p),since:yearBorn(p)+b.joined,until:contractEnd(p)});
 }
 function editPlayer(p,e){
+ // (saved when goalkeeping was one number: it stands for all of them)
+ if(e.gkp!==undefined){const{gkp,...rest}=e;e={...(p.gk?Object.fromEntries(GK_OWN.map(k=>[k,gkp])):{}),...rest};}
  if(e.name&&e.name!==p.name){p.name=e.name;p.real=p.renamed=true;delete p.history;}
- for(const k of['num','pos','hand','age','h','w','city','born','nat','since','until','fac','cnf',...SKILLS,'gkp'])if(e[k]===undefined)continue;
+ for(const k of['num','pos','hand','age','h','w','city','born','nat','since','until','fac','cnf',...SKILLS,...GK_OWN])if(e[k]===undefined)continue;
   else if(k==='h'||k==='w'||k==='city')profile(p)[k]=e[k];
   else if(k!=='since')p[k]=e[k];
  if(e.since!==undefined)profile(p).joined=e.since-yearBorn(p);
@@ -172,7 +174,7 @@ function editorWindow(){
   const box=(k,label,value,attr='')=>`<div><small>${label}</small><input data-ed="${k}" value="${esc2(value)}" ${attr} aria-label="${label}"></div>`;
   const num=(k,label,min,max)=>box(k,label,v[k],`type="number" min="${min}" max="${max}"`);
   const list=(k,label,options)=>`<div><small>${label}</small><select data-ed="${k}" aria-label="${label}">${options.map(([o,t])=>`<option value="${o}" ${o===v[k]?'selected':''}>${t}</option>`).join('')}</select></div>`;
-  const name=k=>k==='gkp'?'Goalkeeping':k==='fac'?'Faceoff':k==='cnf'?'Confidence':NAMES[k];
+  const name=k=>k==='fac'?'Faceoff':k==='cnf'?'Confidence':NAMES[k];
   return`<div class="shade ed"><div class="player profile" role="dialog" aria-label="${esc2(p.name)}">
  <div class="phead">${face(p,72)}<span class="jersey">#${p.num}</span><div class="pname"><h2>${esc2(p.name)}</h2><small>${esc2(shown)}</small></div>
  <div class="prate"><div><small>Rating</small><b class="${grade(rating(p))}">${rating(p)}</b></div><div><small>Potential</small><input class="edpot" data-ed="pot" type="number" min="5" max="99" value="${v.pot}" aria-label="Potential"></div></div><button data-edclose="1" aria-label="Close">✕</button></div>

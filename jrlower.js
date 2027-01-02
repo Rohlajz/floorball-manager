@@ -42,7 +42,7 @@ function jrlFit(c,k,n){
  c.jrAt=mark;
  for(let pass=0;pass<2;pass++){
   const d=Math.round(jrlPower(k,n)-youthStrength(c));if(!d)break;
-  for(const p of c.youth)if(!p.set?.some(x=>x==='gkp'||x==='pot'||SKILLS.includes(x))){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,15,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
+  for(const p of c.youth)if(!p.set?.some(x=>x==='pot'||skillsOf(p).includes(x))){for(const x of skillsOf(p))p[x]=clamp(p[x]+d,15,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }
  return true;
 }
@@ -232,7 +232,7 @@ function jrlSideClub(side,i){
  if(!c.jrSet){
   c.jrSet=true;fillYouth(c,at,YOUTH_MIN);
   const d=Math.round(jrlPower(side.k,side.n)-youthStrength(c));
-  for(const p of c.youth){for(const x of[...SKILLS,...(p.gk?['gkp']:[])])p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
+  for(const p of c.youth){for(const x of skillsOf(p))p[x]=clamp(p[x]+d,20,95);p.pot=Math.max(rating(p),Math.min(95,p.pot+d));}
  }else fillYouth(c,at,YOUTH_MIN);
  youthEdits(c);
  return at;

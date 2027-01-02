@@ -78,7 +78,7 @@ function coachRest(p,kind){
 // how he sorts them: how good they are today, and a little more for those who can still become much better
 const coachWorth=p=>rating(p)*(.6+.4*(p.fit??100)/100)+(p.age<=23?Math.min(3,Math.max(0,p.pot-rating(p))*.12):0);
 // nobody has told the coaches where he may play
-const coachFree=p=>!chosen(p)&&!!teamCoach(teamOf(p));
+const coachFree=p=>!p.loan&&!chosen(p)&&!!teamCoach(teamOf(p));
 // ---- a match of one of these teams has been played ----
 const PHYSIO={youth:'yphysio',yb:'yphysio',yc:'yphysio',b:'bphysio',c:'cphysio',d:'dphysio',e:'ephysio'};
 const counted=()=>G.sideGames?.s===G.season?G.sideGames:(G.sideGames={s:G.season,n:{},since:{}});
